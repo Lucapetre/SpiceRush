@@ -109,6 +109,18 @@ Include Alpha–Theta in the game's participating roster and wait for eight **SS
 
 Shared HTTP/SSE handling, valuation, stock prediction and supply safeguards live in [strategy_common.py](strategy_common.py). The runner makes one trading decision after receiving the tick, zone, market and contract events for the same frame. It refreshes supplier capacity before deciding, confirms actual ownership after auction closures, reconnects SSE, resets strategy caches on a tick rollback or `GAME_RESET`, honors `Retry-After`, and stops mutations as soon as FINISHED arrives. Contracts always use the configured maximum duration, with no new orders after the penultimate tick; a one-tick maximum duration produces no orders because activation leaves no delivery tick.
 
+### Connect twenty registered bots
+
+[run_twenty_bots.py](run_twenty_bots.py) connects twenty teams using a private credentials file, with `--mode mixed` (ten V3 and ten V4, alternating in file order), `--mode v3`, or `--mode v4`. The twenty-team roster registered in this local session is stored in `.codex/twenty-bots.json`, ignored by Git and readable only by its owner. Run from the repository root:
+
+```sh
+python3 playbot/run_twenty_bots.py --mode mixed --playing-ticks 50 --wait-for-game
+```
+
+The server is started manually. `--wait-for-game` keeps all twenty teams connected for readiness while the previous game is FINISHED, then hands those connections to the real bot processes when LOBBY/AUCTION/PLAYING becomes available. Configure and publish the intended game with **all twenty teams** in its roster before starting the auction manually. For two outposts per player, choose a map with at least forty outposts. A saved eight-player draft is not automatically expanded or published by this launcher.
+
+The optional `--roster PATH` accepts `{"teams": [{"id": 1, "name": "Team Alpha", "apiKey": "YOUR_KEY"}, ...]}` with exactly twenty unique names and keys; it also accepts the array directly. This file holds actual credentials, so keep it outside version control. The launcher reads existing registrations and never creates teams or resets their keys. Local-profile database restarts remove the additional registered teams, so regenerate the roster after such a restart. `--server`, `--log-level`, and `--v4-auto-ticks` work like the eight-bot launcher. Stop the launcher with **Ctrl+C** before reconnecting the same team keys elsewhere.
+
 ### Custom game settings and public API limits
 
 The current public `/game/state` publishes auction settings, store summaries and zone populations, but omits `playingTicks`, simulation tuning and zone membership. Therefore **`--playing-ticks` is required for V1–V3**. V4 supports the automatic estimate described below. The other defaults match the server's default rules and can be overridden when the organizer changes them:
@@ -159,6 +171,56 @@ The game length remains conditional on `--duration-fraction`: at the default `0.
 [tests/test_bot_v4.py](tests/test_bot_v4.py) checks the monetary formulas, horizon-dependent rankings, portfolio synergy, common prices, funding and duration inference. The HTTP/SSE fixtures also run V4 both with an explicit length and with automatic probing.
 
 [tests/test_strategy_replay.py](tests/test_strategy_replay.py) adds a controlled trading regression on the eight-tribe map with identical ownership and starting cash. Its [replay helper](tests/strategy_replay.py) follows single-product contract timing, shopping, ratings and final inventory/refund scoring. It isolates trading decisions; auctions, networking, SSE delays and rate limits are outside this model, so a replay improvement is not a guarantee of winning every live match. Run it from the repository root with `python3 -m unittest discover -s playbot/tests -p test_strategy_replay.py -v`.
+
+### Server map with 40 outposts
+
+[random-forty-outposts-seed-42.zip](../maps/random-forty-outposts-seed-42.zip) is a server-uploadable map with 40 outposts, 10 tribes and 5 suppliers, including browser geometry. It supports the twenty-team launcher above. Its [source folder](../maps/random-forty-outposts-seed-42/) contains editable assets and an equivalent `scenario.json` for the offline benchmark.
+
+```sh
+python3 playbot/export_random_map.py --seed 42 --tribes 10
+python3 playbot/run_randomized_game.py --scenario maps/random-forty-outposts-seed-42/scenario.json --mode mixed
+```
+
+[export_random_map.py](export_random_map.py) writes a ZIP plus its source folder. The export supports single-membership `clusters`, `crowded` and `isolated` scenarios: every visible outpost lies inside precisely its configured tribe circle. Arbitrary hub graphs remain simulator scenarios because they cannot always be represented by the renderer's circles. Import the ZIP in Map Management, select it with all twenty teams in Game Management, publish the game and start the auction manually. The included game configuration defaults to 50 ticks at 2000 ms with a two-outpost limit.
+
+### Randomized 20-player contest benchmark
+
+[run_randomized_game.py](run_randomized_game.py) runs **20 bots and 40 outposts offline**, including auctions and trading. It does not start or connect to a server and needs no API keys or extra packages. From the repository root:
+
+```sh
+python3 playbot/run_randomized_game.py
+python3 playbot/run_randomized_game.py --mode v3
+python3 playbot/run_randomized_game.py --mode v4
+python3 playbot/run_randomized_game.py --games 10 --mode mixed --paired --seed 42 --output results.json
+```
+
+`mixed` (the default) shuffles ten V3 and ten V4 bots into twenty seats. `--paired` runs each map twice, swapping every V3/V4 seat on the second run while preserving the map and seeded scheduler. This gives both versions each seat in the comparison; it does not guarantee a statistically representative tournament. `varied` uses five each of V1, V2, V3 and V4. The live bot implementations are imported directly; the benchmark does not change their policies.
+
+[random_scenarios.py](random_scenarios.py) generates seeded populations, shelf capacities, supplier prices and capacities, starting balances, and tribe membership. `--topology` chooses `crowded` (1–3 tribes by default), `clusters` (separate groups), `hubs` (overlapping memberships), `isolated` (40 separate tribes, one outpost each), or `random` (sample one of these families). `--tribes 1` puts all outposts in one tribe; `--topology isolated` gives 40 independent monopolies. Every tribe has an outpost and every outpost belongs to a tribe. These economic maps describe membership directly; scenario JSON is a simulator format, not a server-uploadable geographic map ZIP.
+
+```sh
+python3 playbot/run_randomized_game.py --topology hubs --tribes 12 --auction zone-parallel
+python3 playbot/run_randomized_game.py --games 10 --ticks-range 50 400 --mode varied
+python3 playbot/run_randomized_game.py --seed 42 --save-scenarios scenarios --output results.json --trace events.jsonl
+python3 playbot/run_randomized_game.py --scenario scenarios/scenario-42.json --mode mixed --paired
+python3 playbot/run_randomized_game.py --games 100 --generate-only --save-scenarios scenarios
+```
+
+`--auction random|sequential|zone-parallel` selects the auction mode (default: random). Sequential store order and action order are seeded. Zone-parallel batches follow the server's first-zone assignment and singleton merging. Bids obey the team-wide cooldown; payment occurs at award, and an ineligible or insolvent leading bidder can fall back to an older eligible bid. Unsold outposts stay unowned, so **40 offered outposts do not guarantee everyone wins two**. The report includes actual holdings and acquisition costs.
+
+The default horizon is `--ticks 50`; `--ticks-range MIN MAX` samples a horizon per map. The virtual tick interval defaults to **2000 ms**, with no real-time sleeping. Changing `--tick-interval-ms` does not change the number of playing ticks. All bots receive the exact horizon and rules in this benchmark; V4's automatic duration discovery is disabled so horizon uncertainty does not confound policy comparisons. Rival prices are private by default, and rivals' stock and contracts are hidden from policy observations. A saved scenario can set `public_prices` to expose prices.
+
+[simulation.py](simulation.py) shares the old trading replay's implementation and models prepaid supplier queues, activation and expiry, shelf overflow, multi-zone whole-unit demand, sales-weighted rating changes, and final cash + inventory + refundable-contract value. Equal-price supplier queue ties use submission order. General HTTP limits, SSE delays, network races and CPU deadlines are outside this model; real-server testing remains necessary. The simulator schedules bidding on virtual auction polls and trading once after each completed playing tick, excluding the terminal tick.
+
+`--output` writes full scenarios, version assignments, per-player score breakdowns and aggregates after each completed run. Net gain subtracts the starting balance, so auction payments count against performance. Ranks and win credit split ties; `win_share` is a version's share of game victories, and `p10_net_gain` is the lower empirical tenth-percentile player outcome. `--trace` optionally writes JSONL with scenario/lineup metadata, round openings/closures, accepted actions, awards, activations, tick scores and final results. It supports later analysis without exposing private state to a bot.
+
+[tests/test_randomized_game.py](tests/test_randomized_game.py) covers generation, reproducibility, auction accounting, privacy, CLI round trips and economic fixtures. [OfflineSimulationParityTest.java](../game-server/src/test/java/com/hackathon/retail/service/OfflineSimulationParityTest.java) runs the same [fixtures](tests/fixtures/simulation_parity.json) through the actual Java shopping, delivery, queue, expiry and scoring implementations, using in-memory repository doubles:
+
+```sh
+python3 -m unittest discover -s playbot/tests -v
+cd game-server
+mvn -q -Dtest=OfflineSimulationParityTest test
+```
 
 To run the original Go bot (Go 1.22+), use:
 

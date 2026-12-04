@@ -1,4 +1,18 @@
-# Hărți de comparație — 16 outpost-uri
+# Hărți de comparație
+
+## Hartă pentru 20 de jucători — 40 de outpost-uri
+
+[random-forty-outposts-seed-42.zip](random-forty-outposts-seed-42.zip) este o hartă importabilă pe server: **40 de outpost-uri, 10 triburi și 5 furnizori**, cu geometrie pentru browser. Triburile sunt disjuncte, iar fiecare outpost aparține unui singur trib. Populațiile, rafturile, prețurile și capacitățile furnizorilor sunt randomizate reproductibil cu seed-ul 42. Sursele editabile și scenariul echivalent pentru simulator sunt în [random-forty-outposts-seed-42/](random-forty-outposts-seed-42/).
+
+Arhiva include un preset de 50 de tick-uri la 2.000 ms și limita de două outpost-uri per echipă. După import, selectează această hartă și toate cele 20 de echipe în Game Management, publică jocul și pornește licitația manual. Harta poate fi regenerată din rădăcina proiectului:
+
+```sh
+python3 playbot/export_random_map.py --seed 42 --tribes 10
+```
+
+[Exportatorul](../playbot/export_random_map.py) poate genera și alte seed-uri și numere de triburi. Sunt suportate topologiile `clusters`, `crowded` și `isolated`; ultima folosește implicit 40 de triburi. Geometria circulară este verificată să coincidă exact cu apartenențele economice.
+
+## Hărți cu 16 outpost-uri
 
 Cele patru arhive de mai jos se importă individual în server. Fiecare are 16 outpost-uri și include geometria pentru afișarea în browser.
 

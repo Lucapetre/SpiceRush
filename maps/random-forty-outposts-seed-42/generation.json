@@ -1,0 +1,33 @@
+{
+  "generator": "playbot/export_random_map.py",
+  "seed": 42,
+  "topology": "clusters",
+  "players": 20,
+  "outposts": 40,
+  "gameConfiguration": {
+    "startingBalance": 80000,
+    "playingTicks": 50,
+    "tickIntervalMs": 2000,
+    "auctionRoundDurationSeconds": 10,
+    "auctionPollIntervalMs": 250,
+    "auctionBidCooldownMs": 500,
+    "auctionMaxStoresPerTeam": 2,
+    "auctionMinBid": 1,
+    "auctionMaxBid": 1000000,
+    "auctionStrategy": "SEQUENTIAL",
+    "maxContractDurationFraction": 0.1,
+    "contractCancelPenaltyPercent": 20,
+    "initialRating": 3.0,
+    "minRating": 0.5,
+    "maxRating": 5.0,
+    "demandPerCustomer": 1.5,
+    "demandElasticityK": 3.0,
+    "fulfillmentTarget": 0.8,
+    "fulfillmentRewardScale": 0.02,
+    "stockoutPenaltyScale": 0.05,
+    "ratingDeltaScale": 0.05,
+    "publicStoreVisibility": false,
+    "exposeQueuedDemand": false,
+    "spectatorPriceVisibility": true
+  }
+}

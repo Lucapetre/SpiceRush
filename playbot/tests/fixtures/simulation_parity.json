@@ -1,0 +1,407 @@
+[
+  {
+    "name": "shared-shelf-rounding-and-unowned-store",
+    "scenario": {
+      "format_version": 1,
+      "seed": 42,
+      "topology": "fixture",
+      "stores": [
+        {
+          "id": 1,
+          "name": "A",
+          "shelfCapacity": 30,
+          "zones": [
+            "X",
+            "Y"
+          ]
+        },
+        {
+          "id": 2,
+          "name": "B",
+          "shelfCapacity": 100,
+          "zones": [
+            "X"
+          ]
+        },
+        {
+          "id": 3,
+          "name": "C",
+          "shelfCapacity": 100,
+          "zones": [
+            "X"
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "id": 1,
+          "name": "X",
+          "population": 100
+        },
+        {
+          "id": 2,
+          "name": "Y",
+          "population": 41
+        }
+      ],
+      "suppliers": [
+        {
+          "id": 9,
+          "name": "S",
+          "productCategory": "PRODUCE",
+          "qualityTier": "STANDARD",
+          "pricePerUnit": 20,
+          "capacityPerTick": 100
+        }
+      ],
+      "rules": {
+        "playing_ticks": 50,
+        "demand_per_customer": 1.5,
+        "elasticity": 3.0,
+        "duration_fraction": 0.1,
+        "cancel_penalty": 0.2,
+        "fulfillment_target": 0.8,
+        "fulfillment_reward": 0.02,
+        "stockout_penalty": 0.05,
+        "rating_scale": 0.05,
+        "min_rating": 0.5,
+        "max_rating": 5.0,
+        "max_contracts": 256,
+        "contract_duration_limit": null
+      },
+      "settings": {
+        "startingBalance": 100000,
+        "roundDurationSeconds": 1,
+        "pollIntervalMs": 100,
+        "bidCooldownMs": 500,
+        "maxStoresPerTeam": 2,
+        "minBid": 1,
+        "maxBid": 1000000
+      },
+      "auction_strategy": "SEQUENTIAL",
+      "tick_interval_ms": 2000,
+      "initial_rating": 3.0,
+      "public_prices": false
+    },
+    "owners": [
+      0,
+      1,
+      null
+    ],
+    "tick": 0,
+    "steps": 1,
+    "initial_stores": {
+      "1": {
+        "price": 40,
+        "quantity": 25
+      },
+      "2": {
+        "price": 30,
+        "quantity": 50
+      }
+    },
+    "contracts": [],
+    "expected": [
+      {
+        "tick": 1,
+        "scores": {
+          "Team 0": 101000,
+          "Team 1": 101380
+        },
+        "revenue": {
+          "Team 0": 1000,
+          "Team 1": 1140
+        },
+        "stores": {
+          "1": {
+            "quantity": 0,
+            "rating": 2.9809150895140664
+          },
+          "2": {
+            "quantity": 12,
+            "rating": 3.0081176470588233
+          },
+          "3": {
+            "quantity": 0,
+            "rating": 3.0
+          }
+        },
+        "contracts": {},
+        "used_capacity": {
+          "9": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "expiry-activation-delivery-and-refund",
+    "scenario": {
+      "format_version": 1,
+      "seed": 42,
+      "topology": "fixture",
+      "stores": [
+        {
+          "id": 1,
+          "name": "A",
+          "shelfCapacity": 30,
+          "zones": [
+            "X",
+            "Y"
+          ]
+        },
+        {
+          "id": 2,
+          "name": "B",
+          "shelfCapacity": 100,
+          "zones": [
+            "X"
+          ]
+        },
+        {
+          "id": 3,
+          "name": "C",
+          "shelfCapacity": 100,
+          "zones": [
+            "X"
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "id": 1,
+          "name": "X",
+          "population": 100
+        },
+        {
+          "id": 2,
+          "name": "Y",
+          "population": 41
+        }
+      ],
+      "suppliers": [
+        {
+          "id": 9,
+          "name": "S",
+          "productCategory": "PRODUCE",
+          "qualityTier": "STANDARD",
+          "pricePerUnit": 20,
+          "capacityPerTick": 10
+        }
+      ],
+      "rules": {
+        "playing_ticks": 50,
+        "demand_per_customer": 1.5,
+        "elasticity": 3.0,
+        "duration_fraction": 0.1,
+        "cancel_penalty": 0.2,
+        "fulfillment_target": 0.8,
+        "fulfillment_reward": 0.02,
+        "stockout_penalty": 0.05,
+        "rating_scale": 0.05,
+        "min_rating": 0.5,
+        "max_rating": 5.0,
+        "max_contracts": 256,
+        "contract_duration_limit": null
+      },
+      "settings": {
+        "startingBalance": 100000,
+        "roundDurationSeconds": 1,
+        "pollIntervalMs": 100,
+        "bidCooldownMs": 500,
+        "maxStoresPerTeam": 2,
+        "minBid": 1,
+        "maxBid": 1000000
+      },
+      "auction_strategy": "SEQUENTIAL",
+      "tick_interval_ms": 2000,
+      "initial_rating": 3.0,
+      "public_prices": false
+    },
+    "owners": [
+      0,
+      1,
+      null
+    ],
+    "tick": 5,
+    "steps": 3,
+    "initial_stores": {
+      "1": {
+        "price": 60,
+        "quantity": 25
+      },
+      "2": {
+        "price": 60,
+        "quantity": 0
+      }
+    },
+    "contracts": [
+      {
+        "contractId": 1,
+        "team": "Team 0",
+        "supplierId": 9,
+        "storeId": 1,
+        "quantityPerTick": 10,
+        "offeredPrice": 20,
+        "durationTicks": 5,
+        "submittedTick": 1,
+        "startTick": 2,
+        "endTick": 6,
+        "status": "ACTIVE"
+      },
+      {
+        "contractId": 2,
+        "team": "Team 1",
+        "supplierId": 9,
+        "storeId": 2,
+        "quantityPerTick": 10,
+        "offeredPrice": 21,
+        "durationTicks": 5,
+        "submittedTick": 5,
+        "startTick": null,
+        "endTick": 10,
+        "status": "QUEUED"
+      },
+      {
+        "contractId": 3,
+        "team": "Team 1",
+        "supplierId": 9,
+        "storeId": 2,
+        "quantityPerTick": 10,
+        "offeredPrice": 20,
+        "durationTicks": 1,
+        "submittedTick": 5,
+        "startTick": null,
+        "endTick": 6,
+        "status": "QUEUED"
+      }
+    ],
+    "expected": [
+      {
+        "tick": 6,
+        "scores": {
+          "Team 0": 100600,
+          "Team 1": 100840
+        },
+        "revenue": {
+          "Team 0": 0,
+          "Team 1": 0
+        },
+        "stores": {
+          "1": {
+            "quantity": 30,
+            "rating": 3.0
+          },
+          "2": {
+            "quantity": 0,
+            "rating": 3.0
+          },
+          "3": {
+            "quantity": 0,
+            "rating": 3.0
+          }
+        },
+        "contracts": {
+          "1": {
+            "status": "EXPIRED",
+            "startTick": 2
+          },
+          "2": {
+            "status": "QUEUED",
+            "startTick": null
+          },
+          "3": {
+            "status": "EXPIRED",
+            "startTick": null
+          }
+        },
+        "used_capacity": {
+          "9": 0
+        }
+      },
+      {
+        "tick": 7,
+        "scores": {
+          "Team 0": 100600,
+          "Team 1": 100840
+        },
+        "revenue": {
+          "Team 0": 0,
+          "Team 1": 0
+        },
+        "stores": {
+          "1": {
+            "quantity": 30,
+            "rating": 3.0
+          },
+          "2": {
+            "quantity": 0,
+            "rating": 3.0
+          },
+          "3": {
+            "quantity": 0,
+            "rating": 3.0
+          }
+        },
+        "contracts": {
+          "1": {
+            "status": "EXPIRED",
+            "startTick": 2
+          },
+          "2": {
+            "status": "ACTIVE",
+            "startTick": 7
+          },
+          "3": {
+            "status": "EXPIRED",
+            "startTick": null
+          }
+        },
+        "used_capacity": {
+          "9": 10
+        }
+      },
+      {
+        "tick": 8,
+        "scores": {
+          "Team 0": 100600,
+          "Team 1": 100872
+        },
+        "revenue": {
+          "Team 0": 0,
+          "Team 1": 0
+        },
+        "stores": {
+          "1": {
+            "quantity": 30,
+            "rating": 3.0
+          },
+          "2": {
+            "quantity": 10,
+            "rating": 3.0
+          },
+          "3": {
+            "quantity": 0,
+            "rating": 3.0
+          }
+        },
+        "contracts": {
+          "1": {
+            "status": "EXPIRED",
+            "startTick": 2
+          },
+          "2": {
+            "status": "ACTIVE",
+            "startTick": 7
+          },
+          "3": {
+            "status": "EXPIRED",
+            "startTick": null
+          }
+        },
+        "used_capacity": {
+          "9": 10
+        }
+      }
+    ]
+  }
+]
