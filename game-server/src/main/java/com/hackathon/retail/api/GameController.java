@@ -119,8 +119,9 @@ public class GameController {
             m.put("financials", visibleFinancials(financials.get(s.getId()), viewer));
             return m;
         }).toList());
-        state.put("zones", (scope == null ? zoneRepo.findAll() : scope.zones()).stream().map(z -> Map.of(
-            "id", z.getId(), "name", z.getName(), "population", z.getPopulation()
+        state.put("zones", (scope == null ? zoneRepo.findAllWithStores() : scope.zones()).stream().map(z -> Map.of(
+            "id", z.getId(), "name", z.getName(), "population", z.getPopulation(),
+            "storeIds", z.getStores().stream().map(Store::getId).toList()
         )).toList());
         return ResponseEntity.ok(state);
     }
