@@ -1,0 +1,122 @@
+[
+ {
+  "name": "spice",
+  "spec": "spice",
+  "origin": "spicebot, setari implicite",
+  "since": 0
+ },
+ {
+  "name": "delta",
+  "spec": "spice:value_haircut=0.6,safety_stock=0.25",
+  "origin": "spicebot, varianta delta",
+  "since": 0
+ },
+ {
+  "name": "evo-G10-06",
+  "spec": "evo:../playbot/trained_models/champion.json",
+  "origin": "colegi: campion antrenat",
+  "since": 0
+ },
+ {
+  "name": "evo-A3",
+  "spec": "evo:spicesim/models/evo-A3.json",
+  "origin": "imbunatatire #2: evo-mutant-A x evo-G7 (+ 1 mutatie)",
+  "since": 2
+ },
+ {
+  "name": "spice-shade2",
+  "spec": "spice:shade_bids=true,min_budget_frac=0.1,queue_patience=false,snipe_window_s=2.0",
+  "origin": "imbunatatire #3 din spice-shade (fara queue_patience, snipe 2.0s)",
+  "since": 3
+ },
+ {
+  "name": "spice-shade",
+  "spec": "spice:shade_bids=true,min_budget_frac=0.1",
+  "origin": "nou: spicebot cu licitatie pe cost de oportunitate",
+  "since": 1
+ },
+ {
+  "name": "evo-A2",
+  "spec": "evo:spicesim/models/evo-A2.json",
+  "origin": "imbunatatire #1 din evo-mutant-A (snipe 3.1s, actual_price_target=F, buffer_stock_only=F)",
+  "since": 1
+ },
+ {
+  "name": "evo-G4",
+  "spec": "evo:../playbot/trained_models/round-winners/g4.json",
+  "origin": "colegi: castigator G4",
+  "since": 0
+ },
+ {
+  "name": "evo-G6",
+  "spec": "evo:../playbot/trained_models/round-winners/g6.json",
+  "origin": "colegi: castigator G6",
+  "since": 0
+ },
+ {
+  "name": "evo-G7",
+  "spec": "evo:../playbot/trained_models/round-winners/g7.json",
+  "origin": "colegi: castigator G7",
+  "since": 0
+ },
+ {
+  "name": "evo-G9",
+  "spec": "evo:../playbot/trained_models/round-winners/g9.json",
+  "origin": "colegi: castigator G9",
+  "since": 0
+ },
+ {
+  "name": "evo-G10-15",
+  "spec": "evo:../playbot/trained_models/finalists/Continue-G10/02-G10-15-contest-timi.json",
+  "origin": "colegi: finalist G10",
+  "since": 0
+ },
+ {
+  "name": "evo-G10-07",
+  "spec": "evo:../playbot/trained_models/finalists/Continue-G10/03-G10-07-contest-timi.json",
+  "origin": "colegi: finalist G10",
+  "since": 0
+ },
+ {
+  "name": "evo-G10-04",
+  "spec": "evo:../playbot/trained_models/finalists/Continue-G10/16-G10-04-elite.json",
+  "origin": "colegi: elita G10",
+  "since": 0
+ },
+ {
+  "name": "spice-sniper",
+  "spec": "spice:base_aggression=0.35,first_store_aggression=0.8,second_store_aggression=0.3,snipe_window_s=1.2",
+  "origin": "nou: licitatie prudenta, atac tarziu",
+  "since": 0
+ },
+ {
+  "name": "evo-G6-r4",
+  "spec": "evo:spicesim/models/evo-G6-r4.json",
+  "origin": "imbunatatire #4: evo-G6 x evo-G4 (+ 1 mutatie)",
+  "since": 4
+ },
+ {
+  "name": "spice-lean",
+  "spec": "spice:safety_stock=0.0,preferred_duration=5,rating_discount=0.9",
+  "origin": "nou: stoc minim, contracte scurte",
+  "since": 0
+ },
+ {
+  "name": "spice-premium",
+  "spec": "spice:premium_step=3,safety_stock=0.2",
+  "origin": "nou: prioritate la furnizori",
+  "since": 0
+ },
+ {
+  "name": "spice-sniper2",
+  "spec": "spice:base_aggression=0.35,first_store_aggression=0.8,second_store_aggression=0.3,snipe_window_s=1.2,shade_bids=true,min_budget_frac=0.1,queue_patience=false",
+  "origin": "imbunatatire #5 din spice-sniper (cost de oportunitate, fara queue_patience)",
+  "since": 5
+ },
+ {
+  "name": "evo-mutant-B",
+  "spec": "evo:spicesim/models/evo-mutant-B.json",
+  "origin": "nou: genom evo pe monopoluri, final precis",
+  "since": 0
+ }
+]

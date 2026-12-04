@@ -1,0 +1,149 @@
+# spicebot: bot Python pentru The Spice Rush
+
+Bot autonom care joacă o partidă completă: licitația pentru magazine, apoi
+faza de comerț (prețuri, contracte cu furnizorii, rating). Toate regulile și
+formulele sunt luate din `docs/GAME_MANUAL.md` și verificate în codul
+serverului (`SimulationEngine`, `ContractRefundCalculator`, `GameController`).
+
+## Rulare
+
+```bash
+cd pybot
+pip install -r requirements.txt          # doar `requests`
+python3 -m spicebot --server http://HOST:8080 --api-key KEY --playing-ticks N
+```
+
+Botul se conectează, așteaptă în LOBBY, joacă licitația și faza PLAYING, apoi
+afișează clasamentul final și se oprește (`--persist` îl ține pornit pentru
+jocurile următoare).
+
+**Setările jocului trebuie cerute organizatorilor.** Valorile implicite sunt
+cele din manual. Dacă organizatorii le schimbă, transmite-le botului:
+
+| Flag | Implicit | Ce este |
+|---|---|---|
+| `--playing-ticks` | dedus | numărul de tickuri de joc. Fără el, botul îl deduce din limita duratei contractelor. |
+| `--demand-per-customer` | 1.5 | cererea per client |
+| `--elasticity-k` | 3 | R = k × prețul mediu al furnizorilor |
+| `--fulfillment-target` / `--fulfillment-reward-scale` / `--stockout-penalty-scale` | 0.8 / 0.02 / 0.05 | rating din onorarea cererii |
+| `--rating-delta-scale` | 0.05 | rating din comparația de preț |
+| `--cancel-penalty-percent` | 20 | penalizarea la anularea unui contract |
+| `--max-contract-fraction` | 0.1 | durata maximă a unui contract, ca fracție din joc |
+
+Flagurile de strategie (`--base-aggression`, `--value-haircut`,
+`--bid-safety-ms`, `--safety-stock`, `--no-cancel-trick` etc.) au valori
+testate și nu trebuie schimbate de obicei. Lista completă: `python3 -m spicebot -h`.
+
+Testele (formulele serverului, exemplele din manual, optimizatorul de preț):
+
+```bash
+cd pybot && python3 -m pytest -q tests
+```
+
+## Planul de joc
+
+Scorul final este cash + stoc × cel mai ieftin preț de furnizor + valoarea de
+rambursare a contractelor active. O echipă fără magazin este DNQ. Prin urmare
+botul urmărește trei lucruri, în ordinea asta:
+
+1. să câștige cel puțin un magazin (evită DNQ);
+2. să nu plătească la licitație mai mult decât aduce magazinul;
+3. să maximizeze profitul din comerț pe fiecare tick.
+
+### 1. Licitația (`auction.py`)
+
+- **Valoarea unui magazin** este profitul pe tick estimat × (T − 2) tickuri.
+  Profitul vine din zonele magazinului: populație, numărul estimat de
+  magazine concurente, raftul și costul unitar real al mărfii (cu trucul de
+  anulare inclus). Când zona e disputată, valoarea primește o reducere
+  (`--value-haircut`).
+- **Plafonul de ofertă** este agresivitate × valoare. Prima victorie
+  contează cel mai mult, de aceea agresivitatea e 0.9 pentru primul magazin
+  și 0.5 pentru al doilea. Din plafon se scad ofertele în care conducem deja
+  și o rezervă de capital de lucru pentru primele contracte.
+- **Selectivitate.** Când sunt mai multe magazine decât locuri libere la
+  ceilalți (deficit < 1), botul sare peste magazinele mai slabe decât
+  magazinul tipic care va mai apărea. Banii rămân pentru cele bune.
+- **Evitarea DNQ.** Dacă botul nu are încă magazin și au mai rămas puține
+  runde, agresivitatea crește. În ultima șansă oferă până la 90% din buget.
+- **Execuție.** Ceasul se sincronizează după headerul `Date` și ora
+  evenimentelor. Ofertele respectă pauza de 500 ms dintre încercări și nu
+  pleacă dacă nu mai ajung înainte de termen (marjă = siguranță + RTT +
+  incertitudinea ceasului). Botul începe jos și urcă în pași care cresc
+  spre final (snipe), conform timpului rămas. Erorile `BID_TOO_LOW`,
+  `ALREADY_LEADING` și `STORE_LIMIT` sunt tratate.
+- Imediat după o victorie, prețul magazinului devine 1.000.000 (blocat), ca
+  să nu existe penalizare de stockout cât raftul e gol.
+
+### 2. Comerțul, pe fiecare tick (`trader.py`, `model.py`)
+
+**Prețul.** Pentru fiecare magazin botul caută prețul întreg care maximizează:
+
+> încasări + valoarea stocului rămas + valoarea schimbării de rating
+
+- Cererea se calculează exact ca pe server, cu rotunjirea din Java:
+  `clienți = round(P·r/Σr)`, `cerere = round(round(clienți·d)·max(0, 1 − p/R))`.
+- **Stocul rămas** valorează cât ar costa să-l cumperi din nou. La final,
+  valorează prețul celui mai ieftin furnizor (așa se punctează) sau prețul
+  de lichidare.
+- **Ratingul** valorează marjă × câți clienți în plus aduce +1 rating ×
+  tickurile rămase, actualizat. Optimizatorul include atât termenul de
+  onorare a cererii, cât și comparația cu prețul rivalilor.
+- Fără stoc, prețul se blochează (1.000.000): zero cerere înseamnă zero
+  penalizare.
+
+**Învățare online.** Parametrii cererii (d, R) se recalibrează din vânzările
+observate, prin regresie pe tickurile în care raftul nu s-a golit. Panta e
+trasă spre valoarea anunțată când datele sunt puține. Prețul se variază
+ușor (±2) ca să se poată măsura panta. Prețul rivalilor se deduce din cum
+s-a schimbat ratingul nostru, sau se citește direct dacă prețurile sunt
+publice.
+
+**Aprovizionarea.**
+
+- La primul tick botul trimite o cerere cu durată imposibilă (respinsă cu
+  400, fără cost) și află din mesaj durata maximă permisă a contractelor.
+- Cantitatea comandată acoperă cererea optimă, minus ce e deja pe drum, plus
+  un stoc de siguranță. E limitată de raft, ca să nu se piardă marfă la
+  livrare.
+- Furnizorii se aleg după costul unitar real. Capacitatea liberă ține cont
+  de presiunea celorlalte echipe și, dacă serverul o publică, de cererea
+  aflată în coadă. Contractele în coadă se activează în ordinea prețului
+  oferit, deci după o activare ratată botul oferă o primă mică, apoi o
+  reduce treptat. Contractele blocate în `QUEUED` se anulează.
+- **Trucul de anulare.** Un contract de D tickuri livrează la s+2…s+D și se
+  plătește integral la semnare. Dacă îl anulezi chiar înainte de ultima
+  livrare, primești înapoi 80% din costul celor 2 tickuri rămase. Costul
+  unitar scade de la D/(D−1)·p la (D−1.6)/(D−2)·p. Exemplu pentru D = 12:
+  1,04·p în loc de 1,09·p. Botul aplică trucul doar când rambursarea
+  valorează mai mult decât marfa pe care ar mai primi-o.
+- **Finalul jocului.** Contractele care trec de ultimul tick se punctează la
+  valoarea de rambursare, ceea ce e echivalent cu trucul. Botul nu mai
+  comandă marfă pe care nu o poate vinde și coboară prețul ca să golească
+  stocul, cât timp asta valorează mai mult decât punctajul pe care îl
+  primește stocul rămas.
+
+## Arhitectură
+
+| Fișier | Rol |
+|---|---|
+| `bot.py` | bucla principală, fazele jocului, rutarea evenimentelor SSE |
+| `auction.py` | evaluarea magazinelor, plafoanele și plasarea ofertelor |
+| `trader.py` | pe tick: observare, calibrare, preț, contracte, anulări |
+| `model.py` | formulele serverului, optimizatorul de preț, calibrarea cererii |
+| `world.py` | harta, magazinele, zonele și furnizorii, descoperite la rulare |
+| `api.py` / `sse.py` | client REST cu reîncercări și sincronizarea ceasului; flux SSE cu reconectare |
+| `config.py` | setări și flaguri din linia de comandă |
+
+Nimic nu e scris de mână pentru o anumită hartă: zonele, magazinele,
+furnizorii și durata maximă a contractelor se descoperă în timpul jocului.
+
+## Rezultate pe serverul local
+
+| Meci | Echipe | Rezultat |
+|---|---|---|
+| m1 | 1 spicebot + 3 boți simpli | spicebot 377.811. Boții simpli: 91.959, iar doi au fost DNQ (100.000). |
+| t2 | 6 spicebot + 14 boți simpli, 50 tickuri | Toate cele 6 instanțe au câștigat câte 2 magazine și au terminat pe primele 6 locuri (198k–296k). Boții simpli: în mare parte DNQ, cel mai bun 60.090. |
+| t3 | 2 spicebot + 4 boți simpli, 30 tickuri | 219.578 și 211.222. Boții simpli: toți DNQ. |
+
+Toate echipele pornesc cu 100.000.
