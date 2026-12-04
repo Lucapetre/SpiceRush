@@ -199,6 +199,38 @@ The game length remains conditional on `--duration-fraction`: at the default `0.
 
 [tests/test_strategy_replay.py](tests/test_strategy_replay.py) adds a controlled trading regression on the eight-tribe map with identical ownership and starting cash. Its [replay helper](tests/strategy_replay.py) follows single-product contract timing, shopping, ratings and final inventory/refund scoring. It isolates trading decisions; auctions, networking, SSE delays and rate limits are outside this model, so a replay improvement is not a guarantee of winning every live match. Run it from the repository root with `python3 -m unittest discover -s playbot/tests -p test_strategy_replay.py -v`.
 
+### Live evolutionary training continued from Ivan
+
+[bot_evo.py](bot_evo.py), [generations.py](generations.py) and [arena_manager.py](arena_manager.py) originate from Ivan's G4 checkpoint (`ab80d47`). They run on this branch alongside the existing V3/V4 bots. Evolution retains V3 and V4 controls, three measured elites and fifteen distinct descendants per round; genomes vary auction discipline, supplier offers, contract cycles, pricing, rating value, buffering and endgame behavior. Selection uses server-archived final net worth rather than revenue alone.
+
+The live continuation uses 20 teams and 40 outposts. G4–G9 used 2-second sequential auctions and 1000 ms playing ticks for screening; the final G10 validation restores **10-second sequential auctions**, **2000 ms playing ticks** and **500 playing ticks**. Maps change between rounds and cover a crowded single tribe, isolated monopolies, duopolies, scarce/abundant supply and exact two-/three-tribe intersections. Long games are tested in G6 (500 ticks), G9 (1000 ticks) and G10 (500 ticks). Individual wins on different maps are not directly comparable; controls and retained parents provide context, and this finite suite does not exhaust every possible map or opponent.
+
+The current [training report](training_runs/continuation/REPORT.md), per-round lineups, lineage, map archives and raw server results are stored in [training_runs/continuation/](training_runs/continuation/). Bot logs are in `.codex/training-logs/`, and credentials remain in `.codex/twenty-bots.json`. Each completed match is archived on the server and can be inspected through Game Management. The runner refuses to reset an unrelated running match and requires all twenty bots to connect before starting its auction.
+
+[continue_training.py](continue_training.py) breeds a generation from the previous completed result and runs its real-server match. Start the server manually, then run one stage at a time:
+
+```sh
+python3 playbot/continue_training.py --generation 10
+```
+
+[bot_trained.py](bot_trained.py) runs the selected saved profile. When the exact horizon is available, supply it. Without it, an Evo/V4 profile uses V4's conditional contract-cap discovery with a provisional 500-tick auction valuation:
+
+```sh
+python3 playbot/bot_trained.py --api-key YOUR_TEAM_KEY --playing-ticks 500
+python3 playbot/bot_trained.py --api-key YOUR_TEAM_KEY --auction-ticks 500
+python3 playbot/bot_trained.py --api-key YOUR_TEAM_KEY --model playbot/trained_models/round-winners/g6.json --playing-ticks 500
+```
+
+`--duration-fraction` must match the organizer's rule for automatic discovery (default 0.1). The actual server cap is kept separate from a genome's shorter preferred contract cycle. Short contracts can reduce upfront financing in long games; they still pay the engine's activation overhead. A bounded rating-planning horizon and inventory-only buffering are additional tested candidate features. Genome files preserve which features each candidate actually used.
+
+[run_evolved_bots.py](run_evolved_bots.py) reconnects the twenty saved finalists using the existing private roster and their individual model files. It requires the exact horizon because the lineup also includes baseline controls:
+
+```sh
+python3 playbot/run_evolved_bots.py --playing-ticks 500 --wait-for-game
+```
+
+The launcher only joins an organizer-configured game; the training runner performs setup and auction start for an explicitly requested training stage. [tests/test_evolution_training.py](tests/test_evolution_training.py) validates checkpoint compatibility, distinct offspring, financing cycles, buffer behavior, duration inference and map geometry.
+
 ### Server map with 40 outposts
 
 [random-forty-outposts-seed-42.zip](../maps/random-forty-outposts-seed-42.zip) is a server-uploadable map with 40 outposts, 10 tribes and 5 suppliers, including browser geometry. It has **20 exclusive outposts and 20 shared outposts across 13 populated two-tribe intersections**, preserving the original populations, shelves and suppliers. It supports the twenty-team launcher above. Its [source folder](../maps/random-forty-outposts-seed-42/) contains editable assets and an equivalent `scenario.json` for the offline benchmark.

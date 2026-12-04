@@ -1,0 +1,211 @@
+{
+  "generation": 8,
+  "feature": "endgame-and-capital",
+  "parents": [
+    {
+      "name": "G7-11-pricing-and-",
+      "family": "evo",
+      "bid_fraction": 0.5,
+      "reserve_mult": 0.75,
+      "snipe_window_ms": 1300,
+      "jump_bid_ratio": 0.0,
+      "open_jump_ratio": 0.0,
+      "selective_floor_quantile": 0.15,
+      "monopoly_bid_bonus": 1.0,
+      "rating_weight": 0.75,
+      "monopoly_zero_rating": true,
+      "smart_rival_prior": true,
+      "proactive_markup": true,
+      "markup_aggression": 0.45,
+      "shelf_buffer_ticks": 0.8,
+      "actual_price_target": false,
+      "fast_start_supply": true,
+      "max_markup_cap": 5,
+      "endgame_precision": false,
+      "margin_threshold": 0.98,
+      "capital_synergy": false,
+      "split_orders": true,
+      "contract_ticks": 15,
+      "rating_horizon_ticks": 0,
+      "buffer_stock_only": true
+    },
+    {
+      "name": "G7-18-pricing-and-",
+      "family": "evo",
+      "bid_fraction": 0.5,
+      "reserve_mult": 0.85,
+      "snipe_window_ms": 900,
+      "jump_bid_ratio": 0.0,
+      "open_jump_ratio": 0.0,
+      "selective_floor_quantile": 0.25,
+      "monopoly_bid_bonus": 1.1,
+      "rating_weight": 0.05,
+      "monopoly_zero_rating": true,
+      "smart_rival_prior": true,
+      "proactive_markup": false,
+      "markup_aggression": 0.45,
+      "shelf_buffer_ticks": 0.5,
+      "actual_price_target": true,
+      "fast_start_supply": true,
+      "max_markup_cap": 5,
+      "endgame_precision": false,
+      "margin_threshold": 0.9,
+      "capital_synergy": false,
+      "split_orders": true,
+      "contract_ticks": 8,
+      "rating_horizon_ticks": 0,
+      "buffer_stock_only": true
+    },
+    {
+      "name": "G7-13-pricing-and-",
+      "family": "evo",
+      "bid_fraction": 0.5,
+      "reserve_mult": 0.75,
+      "snipe_window_ms": 1300,
+      "jump_bid_ratio": 0.0,
+      "open_jump_ratio": 0.0,
+      "selective_floor_quantile": 0.15,
+      "monopoly_bid_bonus": 1.0,
+      "rating_weight": 0.0,
+      "monopoly_zero_rating": true,
+      "smart_rival_prior": true,
+      "proactive_markup": false,
+      "markup_aggression": 0.45,
+      "shelf_buffer_ticks": 0.25,
+      "actual_price_target": true,
+      "fast_start_supply": false,
+      "max_markup_cap": 5,
+      "endgame_precision": false,
+      "margin_threshold": 0.9,
+      "capital_synergy": false,
+      "split_orders": true,
+      "contract_ticks": 5,
+      "rating_horizon_ticks": 0,
+      "buffer_stock_only": false
+    }
+  ],
+  "lineage": [
+    {
+      "child": "G8-06-endgame-and-",
+      "parent": "G7-11-pricing-and-",
+      "changes": {
+        "shelf_buffer_ticks": 0.6,
+        "margin_threshold": 0.94
+      }
+    },
+    {
+      "child": "G8-07-endgame-and-",
+      "parent": "G7-18-pricing-and-",
+      "changes": {
+        "buffer_stock_only": false,
+        "margin_threshold": 0.86
+      }
+    },
+    {
+      "child": "G8-08-endgame-and-",
+      "parent": "G7-13-pricing-and-",
+      "changes": {
+        "buffer_stock_only": true,
+        "reserve_mult": 1.15,
+        "endgame_precision": true
+      }
+    },
+    {
+      "child": "G8-09-endgame-and-",
+      "parent": "G7-11-pricing-and-",
+      "changes": {
+        "buffer_stock_only": false
+      }
+    },
+    {
+      "child": "G8-10-endgame-and-",
+      "parent": "G7-18-pricing-and-",
+      "changes": {
+        "buffer_stock_only": false,
+        "reserve_mult": 1.0
+      }
+    },
+    {
+      "child": "G8-11-endgame-and-",
+      "parent": "G7-13-pricing-and-",
+      "changes": {
+        "max_markup_cap": 3,
+        "endgame_precision": true,
+        "reserve_mult": 1.0
+      }
+    },
+    {
+      "child": "G8-12-endgame-and-",
+      "parent": "G7-11-pricing-and-",
+      "changes": {
+        "shelf_buffer_ticks": 0.9,
+        "max_markup_cap": 10
+      }
+    },
+    {
+      "child": "G8-13-endgame-and-",
+      "parent": "G7-18-pricing-and-",
+      "changes": {
+        "capital_synergy": true,
+        "buffer_stock_only": false,
+        "margin_threshold": 0.98
+      }
+    },
+    {
+      "child": "G8-14-endgame-and-",
+      "parent": "G7-13-pricing-and-",
+      "changes": {
+        "reserve_mult": 0.85,
+        "margin_threshold": 0.94,
+        "endgame_precision": true
+      }
+    },
+    {
+      "child": "G8-15-endgame-and-",
+      "parent": "G7-11-pricing-and-",
+      "changes": {
+        "margin_threshold": 0.94
+      }
+    },
+    {
+      "child": "G8-16-endgame-and-",
+      "parent": "G7-18-pricing-and-",
+      "changes": {
+        "max_markup_cap": 10,
+        "endgame_precision": true
+      }
+    },
+    {
+      "child": "G8-17-endgame-and-",
+      "parent": "G7-13-pricing-and-",
+      "changes": {
+        "margin_threshold": 0.98,
+        "shelf_buffer_ticks": 0.6
+      }
+    },
+    {
+      "child": "G8-18-endgame-and-",
+      "parent": "G7-11-pricing-and-",
+      "changes": {
+        "shelf_buffer_ticks": 0.9,
+        "endgame_precision": true
+      }
+    },
+    {
+      "child": "G8-19-endgame-and-",
+      "parent": "G7-18-pricing-and-",
+      "changes": {
+        "max_markup_cap": 10,
+        "shelf_buffer_ticks": 0.3
+      }
+    },
+    {
+      "child": "G8-20-endgame-and-",
+      "parent": "G7-13-pricing-and-",
+      "changes": {
+        "endgame_precision": true,
+        "reserve_mult": 1.15
+      }
+    }
+  ]
+}
