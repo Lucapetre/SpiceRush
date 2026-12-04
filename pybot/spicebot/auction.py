@@ -1,0 +1,370 @@
+"""Auction phase: value every outpost, then bid up to a cap that depends on the
+store's value, our cash reserve for stock, and how urgently we need a store
+(a team with no store at the end is classified DNQ)."""
+from __future__ import annotations
+
+import logging
+import math
+import re
+import time
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+from .api import ApiError
+from .model import demand_fraction, jround, willing_units
+
+if TYPE_CHECKING:
+    from .bot import Bot
+
+log = logging.getLogger("spicebot.auction")
+
+
+@dataclass
+class Round:
+    id: int
+    store_name: str
+    shelf: int = 0
+    high: int = 0
+    leader: str | None = None
+    ends_at: float = 0.0  # server epoch seconds
+    status: str = "OPEN"
+    zone_names: list[str] = field(default_factory=list)
+    win_outcome: str | None = None
+    my_bid: int = 0
+
+
+class AuctionManager:
+    def __init__(self, bot: "Bot"):
+        self.bot = bot
+        self.reset()
+
+    def reset(self) -> None:
+        self.rounds: dict[int, Round] = {}
+        self.next_allowed = 0.0
+        self.value_cache: dict[int, tuple[float, float]] = {}
+        self.zone_prior: dict[int, float] = {}
+        self.announced_caps: dict[int, int] = {}
+
+    # ------------------------------------------------------------ settings
+    @property
+    def settings(self) -> dict:
+        return self.bot.world.auction_settings or {}
+
+    def max_stores(self) -> int:
+        return int(self.settings.get("maxStoresPerTeam") or 2)
+
+    def cooldown_s(self) -> float:
+        return (self.settings.get("bidCooldownMs") or 500) / 1000.0
+
+    def round_duration_s(self) -> float:
+        return float(self.settings.get("roundDurationSeconds") or 10)
+
+    def safety_s(self) -> float:
+        bot = self.bot
+        return (bot.settings.bid_safety_ms / 1000.0 + bot.api.rtt
+                + min(0.6, bot.clock.uncertainty * 0.5))
+
+    # ------------------------------------------------------------ events
+    def on_event(self, ev: dict, t_recv: float) -> None:
+        bot = self.bot
+        rid = int(ev["roundId"])
+        r = self.rounds.get(rid)
+        first = r is None
+        if first:
+            r = self.rounds[rid] = Round(rid, ev.get("storeName") or "?")
+        r.store_name = ev.get("storeName") or r.store_name
+        r.shelf = int(ev.get("shelfCapacity") or r.shelf)
+        r.ends_at = (ev.get("endsAtEpochMs") or 0) / 1000.0
+        r.zone_names = list(ev.get("zoneNames") or r.zone_names)
+        high = int(ev.get("currentHighBid") or 0)
+        # Our own accepted bid can be newer than a broadcast snapshot.
+        if high >= r.high:
+            r.high = high
+            r.leader = ev.get("currentLeader")
+        bot.world.note_store_zones(r.store_name, r.zone_names, r.shelf)
+        sid = bot.world.store_by_name.get(r.store_name)
+        if sid is not None:
+            self.value_cache.pop(sid, None)
+        if first and ev.get("status") == "OPEN" and r.ends_at > 0:
+            bot.clock.observe_lower_bound(r.ends_at - self.round_duration_s(), t_recv)
+        status = ev.get("status") or "OPEN"
+        if status == "CLOSED" and r.status != "CLOSED":
+            r.status = "CLOSED"
+            r.win_outcome = ev.get("winOutcome")
+            self.value_cache.clear()
+            self.zone_prior.clear()
+            bot.on_round_closed(r)
+        elif status == "OPEN" and r.status != "CLOSED":
+            r.status = "OPEN"
+            if first:
+                self._announce(r)
+
+    def _announce(self, r: Round) -> None:
+        sid = self.bot.world.store_by_name.get(r.store_name)
+        if sid is None:
+            return
+        value, units = self.store_value(sid)
+        cap = self.cap_for(r)
+        self.announced_caps[r.id] = cap
+        log.info("round %d open: %s (shelf %d, zones %s) value~%s units/tick~%.0f cap=%s",
+                 r.id, r.store_name, r.shelf, ",".join(r.zone_names), f"{value:,.0f}", units, f"{cap:,}")
+
+    def all_closed(self) -> bool:
+        total = len(self.bot.world.stores)
+        closed = sum(1 for r in self.rounds.values() if r.status == "CLOSED")
+        return total > 0 and closed >= total
+
+    def open_rounds(self) -> list[Round]:
+        return [r for r in self.rounds.values() if r.status == "OPEN"]
+
+    # ------------------------------------------------------------ valuation
+    def _closed_store_ids(self) -> set[int]:
+        ids = set()
+        for r in self.rounds.values():
+            if r.status == "CLOSED":
+                sid = self.bot.world.store_by_name.get(r.store_name)
+                if sid is not None:
+                    ids.add(sid)
+        return ids
+
+    def scarcity(self) -> float:
+        """Store slots rivals can still fill per store still to be auctioned.
+        Below 1 there are more stores than rival demand: we can be picky."""
+        bot = self.bot
+        w = bot.world
+        teams = len(w.participants) or (bot.settings.expected_teams or 10)
+        max_s = self.max_stores()
+        closed = self._closed_store_ids()
+        owned_by: dict[str, int] = {}
+        for st in w.stores.values():
+            if st.owner:
+                owned_by[st.owner] = owned_by.get(st.owner, 0) + 1
+        if w.participants:
+            other_slots = sum(max(0, max_s - owned_by.get(t, 0)) for t in w.participants
+                              if t != bot.team_name)
+        else:
+            other_slots = (teams - 1) * max_s
+        remaining = max(1, len(w.stores) - len(closed))
+        return other_slots / remaining
+
+    def others_fraction(self) -> float:
+        """Probability that another store we have not seen closed ends up owned."""
+        return min(1.0, 0.9 * self.scarcity())
+
+    def expected_others(self, zone_id: int, exclude: int, f: float) -> float:
+        w = self.bot.world
+        zone = w.zones[zone_id]
+        closed = self._closed_store_ids()
+        total = 0.0
+        for sid in zone.store_ids:
+            if sid == exclude:
+                continue
+            st = w.stores[sid]
+            if st.owner:
+                total += 1.0
+            elif sid not in closed:
+                total += f
+        if not w.membership_complete:
+            known = len(zone.store_ids | {exclude})
+            total += max(0.0, w.expected_store_count(zone_id) - known) * f
+        return total
+
+    def average_shelf(self) -> float:
+        shelves = [x.shelf for x in self.bot.world.stores.values() if x.shelf]
+        return sum(shelves) / len(shelves) if shelves else 350.0
+
+    def store_value(self, store_id: int) -> tuple[float, float]:
+        """(estimated profit over the game, expected units sold per tick)."""
+        if store_id not in self.value_cache:
+            st = self.bot.world.stores[store_id]
+            self.value_cache[store_id] = self._value(set(st.zone_ids), st.shelf or self.average_shelf(),
+                                                     store_id)
+        return self.value_cache[store_id]
+
+    def _value(self, zone_ids: set[int], shelf: float, store_id: int | None) -> tuple[float, float]:
+        bot = self.bot
+        w, s = bot.world, bot.settings
+        d = s.demand_per_customer
+        res = s.elasticity_k * w.average_supplier_price()
+        cost = bot.expected_unit_cost()
+        f = self.others_fraction()
+        zone_customers: list[int] = []
+        contested = False
+        if zone_ids:
+            for zid in zone_ids:
+                others = self.expected_others(zid, store_id if store_id is not None else -1, f)
+                contested |= others > 0.25
+                zone_customers.append(jround(w.zones[zid].population / (1.0 + others)))
+        else:  # membership unknown yet: an average zone
+            pops = [z.population for z in w.zones.values()] or [300]
+            counts = [w.expected_store_count(z) for z in w.zones] or [3.0]
+            others = (sum(counts) / len(counts) - 1) * f
+            contested = others > 0.25
+            zone_customers.append(jround(sum(pops) / len(pops) / (1.0 + others)))
+        best_profit, best_units = 0.0, 0.0
+        for p in range(max(1, int(cost) + 1), int(math.ceil(res)) + 1):
+            frac = demand_fraction(p, res)
+            units = min(shelf, sum(willing_units(c, d, frac) for c in zone_customers))
+            profit = (p - cost) * units
+            if profit > best_profit:
+                best_profit, best_units = profit, units
+        haircut = s.value_haircut if contested else 1.0
+        ticks = max(0, bot.T - 2)
+        return best_profit * haircut * ticks, float(best_units)
+
+    def future_threshold(self, store_id: int, slots: int, remaining_after: int) -> float | None:
+        """Value we can expect from the slots-th best store still to be auctioned.
+        Exact when the map is known; otherwise estimated from the stores seen so
+        far plus one hypothetical store per zone."""
+        if remaining_after <= slots:
+            return None
+        w = self.bot.world
+        seen = {x.store_name for x in self.rounds.values()}
+        unseen = [st for st in w.stores.values() if st.name not in seen and st.id != store_id]
+        if not unseen:
+            return None
+        known = [self.store_value(st.id)[0] for st in unseen if st.zone_ids]
+        if len(known) == len(unseen):
+            known.sort(reverse=True)
+            return known[min(slots, len(known)) - 1]
+        sample = known + [self.store_value(w.store_by_name[n])[0] for n in seen if n in w.store_by_name]
+        shelf = self.average_shelf()
+        for zid in w.zones:
+            if zid not in self.zone_prior:
+                self.zone_prior[zid] = self._value({zid}, shelf, None)[0]
+            sample.append(self.zone_prior[zid])
+        if not sample:
+            return None
+        sample.sort()
+        q = 1.0 - slots / (remaining_after + 1.0)
+        return sample[min(len(sample) - 1, int(q * len(sample)))]
+
+    def reserve_for(self, store_ids: list[int]) -> float:
+        """Cash to keep for the first stock contracts of these stores."""
+        bot = self.bot
+        cheap = bot.world.cheapest_supplier_price()
+        d_first = max(3, min(bot.dmax_estimate(), 5))
+        total = 0.0
+        for sid in store_ids:
+            _, units = self.store_value(sid)
+            total += units * 1.15 * cheap * d_first * 1.05
+        return total + 1500.0
+
+    def cap_for(self, r: Round) -> int:
+        bot = self.bot
+        w, s = bot.world, bot.settings
+        sid = w.store_by_name.get(r.store_name)
+        if sid is None:
+            return 0
+        owned = list(bot.my_stores)
+        slots = self.max_stores() - len(owned)
+        if slots <= 0:
+            return 0
+        value, _ = self.store_value(sid)
+        leading = [x for x in self.open_rounds() if x.leader == bot.team_name and x.id != r.id]
+        leading_ids = [w.store_by_name[x.store_name] for x in leading if x.store_name in w.store_by_name]
+        total = max(1, len(w.stores))
+        seen = {x.store_name for x in self.rounds.values()}
+        remaining_after = max(0, total - len(seen))
+
+        need_store = not owned and not leading
+        urgent = need_store and remaining_after <= max(2, int(0.12 * total))
+        if need_store:
+            progress = 1.0 - remaining_after / total
+            alpha = s.base_aggression + (s.first_store_aggression - s.base_aggression) * progress ** 1.5
+            if urgent:
+                alpha = max(alpha, s.first_store_aggression)
+        else:
+            alpha = s.second_store_aggression
+        # A slot is worth keeping for a better store if better ones are likely to come.
+        free_slots = slots - len(leading)
+        threshold = self.future_threshold(sid, max(1, free_slots), remaining_after)
+        if threshold and value < threshold and not urgent:
+            ratio = value / threshold
+            if self.scarcity() < 1.0 and ratio < 0.9:
+                return 0  # rivals cannot absorb the remaining stores: wait for a better one
+            alpha *= ratio ** 2
+        cap = alpha * value
+        cash = bot.balance - sum(x.high for x in leading)
+        budget = cash - self.reserve_for(owned + leading_ids + [sid])
+        if not owned and not leading and remaining_after == 0:
+            cap = max(cap, 0.9 * budget)  # last chance: a store at almost any price beats DNQ
+        max_bid = int(self.settings.get("maxBid") or 1_000_000)
+        return int(max(0, min(cap, budget, max_bid)))
+
+    # ------------------------------------------------------------ bidding
+    def next_amount(self, r: Round, cap: int, time_left: float) -> int | None:
+        min_bid = int(self.settings.get("minBid") or 1)
+        snipe = self.bot.settings.snipe_window_s
+        if r.high <= 0 and not r.leader:
+            amount = max(min_bid, int(cap * (0.08 if time_left > snipe else 0.5)))
+        else:
+            min_inc = max(1, int(0.02 * r.high), int(0.004 * cap))
+            frac = 0.06 if time_left > 5.0 else (0.15 if time_left > snipe else 0.45)
+            amount = r.high + max(min_inc, int((cap - r.high) * frac))
+        amount = min(amount, cap, int(self.bot.balance))
+        if amount <= r.high or amount < min_bid:
+            return None
+        return amount
+
+    def step(self) -> None:
+        bot = self.bot
+        if bot.phase != "AUCTION" or time.time() < self.next_allowed:
+            return
+        rounds = self.open_rounds()
+        if not rounds:
+            return
+        slots = self.max_stores() - len(bot.my_stores)
+        if slots <= 0:
+            return
+        leading = [r for r in rounds if r.leader == bot.team_name]
+        if len(leading) >= slots:
+            return
+        now = bot.clock.server_now()
+        safety = self.safety_s()
+        best: tuple[float, Round, int] | None = None
+        for r in rounds:
+            if r.leader == bot.team_name:
+                continue
+            time_left = r.ends_at - now
+            if time_left < safety:
+                continue
+            cap = self.cap_for(r)
+            if cap <= r.high:
+                continue
+            amount = self.next_amount(r, cap, time_left)
+            if amount is None:
+                continue
+            score = (cap - r.high) - 0.001 * time_left
+            if best is None or score > best[0]:
+                best = (score, r, amount)
+        if best is not None:
+            self.place(best[1], best[2])
+
+    def place(self, r: Round, amount: int) -> None:
+        bot = self.bot
+        self.next_allowed = time.time() + self.cooldown_s() + 0.03
+        try:
+            bot.api.bid(r.id, amount)
+        except ApiError as e:
+            code = e.code or ""
+            if e.status == 429:
+                self.next_allowed = time.time() + (e.retry_after_ms or 500) / 1000.0 + 0.02
+            elif code == "BID_TOO_LOW":
+                m = re.search(r"(\d+)\s*$", e.message or "")
+                if m:
+                    r.high = max(r.high, int(m.group(1)))
+                    r.leader = None
+            elif code == "ALREADY_LEADING":
+                r.leader = bot.team_name
+            elif code in ("ROUND_CLOSED", "ROUND_EXPIRED", "NO_OPEN_ROUND", "WRONG_ROUND"):
+                r.status = "CLOSING"
+            elif code in ("STORE_LIMIT_REACHED", "INSUFFICIENT_FUNDS", "WRONG_PHASE", "GAME_RESET"):
+                bot.request_refresh()
+            log.info("bid %s on %s rejected: %s %s", f"{amount:,}", r.store_name, e.status, code or e.message)
+            return
+        r.high = amount
+        r.leader = bot.team_name
+        r.my_bid = amount
+        left = r.ends_at - bot.clock.server_now()
+        log.info("bid %s on %s (%.1fs left)", f"{amount:,}", r.store_name, left)
