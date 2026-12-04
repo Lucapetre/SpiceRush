@@ -15,8 +15,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class AuctionService {
@@ -51,6 +54,7 @@ public class AuctionService {
     @Transactional
     public void openNextRound() {
         requireAuction();
+        if (closeRoundsIfAllParticipantsAtStoreLimit()) return;
         Game g = gameStateService.getActiveGame();
         boolean parallel = g != null && g.getAuctionStrategy() == AuctionStrategy.ZONE_PARALLEL;
 
@@ -67,6 +71,7 @@ public class AuctionService {
                             .map(b -> b.getTimestamp().toEpochMilli()).orElse(Long.MAX_VALUE)))
                 .toList();
             for (AuctionRound open : openRounds) closeRound(open);
+            if (closeRoundsIfAllParticipantsAtStoreLimit()) return;
 
             // Find the minimum batchIndex among remaining PENDING rounds
             List<AuctionRound> pending = scopedRounds(AuctionRoundStatus.PENDING);
@@ -89,6 +94,7 @@ public class AuctionService {
             }
         } else {
             scopedRound(AuctionRoundStatus.OPEN).ifPresent(this::closeRound);
+            if (closeRoundsIfAllParticipantsAtStoreLimit()) return;
             scopedRound(AuctionRoundStatus.PENDING).ifPresent(round -> {
                 int duration = g != null ? g.getAuctionRoundDurationSeconds() : defaults.getAuctionRoundDurationSeconds();
                 Instant start = clock.instant();
@@ -99,6 +105,36 @@ public class AuctionService {
                 roundRepo.save(round);
             });
         }
+    }
+
+    /** No remaining store can be awarded once every participant owns its quota. */
+    @GameMutation
+    @Transactional
+    public boolean closeRoundsIfAllParticipantsAtStoreLimit() {
+        if (gameStateService.getPhase() != GamePhase.AUCTION) return false;
+        Set<Long> participants = gameStateService.getParticipantIds();
+        if (participants.isEmpty()) return false;
+        Game game = gameStateService.getActiveGame();
+        int limit = game != null ? game.getAuctionMaxStoresPerTeam() : defaults.getAuctionMaxStoresPerTeam();
+        Set<Long> selectedStores = scope == null ? null : scope.current().stores();
+        Map<Long, Long> counts = storeRepo.findByOwnerIdIn(participants).stream()
+            .filter(store -> selectedStores == null || selectedStores.contains(store.getId()))
+            .collect(Collectors.groupingBy(store -> store.getOwner().getId(), Collectors.counting()));
+        if (participants.stream().anyMatch(teamId -> counts.getOrDefault(teamId, 0L) < limit)) return false;
+
+        // Existing open rounds still send their normal CLOSED events. With
+        // every team ineligible, no further bid can debit cash or win a store.
+        for (AuctionRound round : getOpenRounds()) closeRound(round);
+        List<AuctionRound> pending = scopedRounds(AuctionRoundStatus.PENDING);
+        for (AuctionRound round : pending) {
+            round.setStatus(AuctionRoundStatus.CLOSED);
+            round.setWinOutcome("NO_BIDS");
+        }
+        // Never-opened rounds need no SSE event; clients never cached them.
+        roundRepo.saveAll(pending);
+        DiagnosticLog.committed(log, "auction ending: all {} participants reached store limit {}; skipped {} pending rounds",
+            participants.size(), limit, pending.size());
+        return true;
     }
 
     @GameMutation

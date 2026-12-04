@@ -1,23 +1,165 @@
 # Playbot
 
-One Go reference bot that bids in auctions, signs supplier contracts and sets prices automatically. Requires Go 1.22+.
+The Python reference bot bids in auctions, signs supplier contracts and sets prices automatically. Requires **Python 3.10+**, with no third-party packages. The original Go implementation is also available.
 
-1. Start the server and initialize/publish a game in **LOBBY**.
+1. Start the server in the `local` profile. For a custom game, initialize/publish it in **LOBBY** first; the Player Console's **Start default game** shortcut handles setup for local practice.
 2. From the repository root, run:
 
    ```sh
    cd playbot
-   go run ./cmd/bot --api-key alpha-key-0000000100000000000000
+   python3 bot.py --api-key beta-key-00000000200000000000000
    ```
 
-3. Wait until the team shows **connected (ready)** in the admin lobby, then start the auction.
+3. Wait for **SSE stream connected**, then open [Player Console](http://localhost:8080/player/index.html). Connect as Team Alpha (`alpha-key-0000000100000000000000`) to play, or Spectator (`spectator00000000000000000000000`) to watch.
+4. Open **Organizer controls**, enter `changeme-local`, then select **Start default game**. You can also verify the bot's readiness in the [admin lobby](http://localhost:8080/admin/lobby.html).
 
-The example uses the seeded local Team Alpha key and `http://localhost:8080`. For another server/team, use `--server https://YOUR_SERVER --api-key YOUR_TEAM_KEY`.
+The example uses the seeded local Team Beta key and `http://localhost:8080`. For another server/team, use `--server https://YOUR_SERVER --api-key YOUR_TEAM_KEY`. Use a separate key in the browser so it does not replace the bot's SSE connection. On Windows, use `py` or `python` instead of `python3` if needed.
 
-The bot exits when the game finishes. Press **Ctrl+C** to stop it early. To run several instances, use a separate terminal and team key for each.
+The bot reconnects after stream interruptions and polls the game phase every five seconds so it can exit even if it misses the final event. It exits when the game finishes or is cancelled. Press **Ctrl+C** to stop it early. Restart it before the next match. To run several instances, use a separate terminal and team key for each.
 
 Add `--log-level debug` for detailed logs. Adjust bidding with `--bid-multiplier` (default `0.3`) and pricing with `--price-margin` (default `1.2`). Show all options with:
 
 ```sh
-go run ./cmd/bot --help
+python3 bot.py --help
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--server` | `http://localhost:8080` | Game server base URL |
+| `--api-key` | Required | Team key |
+| `--bid-multiplier` | `0.3` | Fraction of balance used for a bid |
+| `--price-margin` | `1.2` | Retail markup over supplier cost |
+| `--contract-qty` | `10` | Units delivered per tick |
+| `--contract-dur` | `5` | Contract lifetime in ticks |
+| `--max-contracts` | `3` | Maximum ACTIVE/QUEUED contracts |
+| `--log-level` | `info` | `debug`, `info` or `error` |
+
+The Python port keeps the Go bot's naive bidding and coverage rules: it normally stops bidding after its first accepted bid and signs one contract per product/quality pair, delivering to its first store. It sets pricing before ordering stock to avoid selling the first delivery for free. Its default contract duration is **5**, matching the local 50-tick preset; the Go default is 20. For custom games, set `--contract-dur` within the organizer's configured limit.
+
+The Python implementation is in [bot.py](bot.py). Change `NaiveStrategy` to experiment with another strategy. Run its unit and HTTP/SSE integration tests from this directory:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+## Strategy variants: V1, V2, V3, V4
+
+The reference [bot.py](bot.py) remains independent. Four additional executables implement the supplied progression, using Python 3.10+ and the standard library:
+
+| Executable | Strategy |
+|---|---|
+| [bot_v1.py](bot_v1.py) | **Survival:** dynamic map valuation, bids capped at 35% of estimated profit with working capital reserved, defensive pricing when a store is awarded, fixed theoretical profit price, one cheap available supplier per store per tick. |
+| [bot_v2.py](bot_v2.py) | **Competitive:** V1 plus 45% valuation cap, auction sniping, empty-shelf defense, emergency/economic cancellation of queued contracts, split supply, net endgame contract cost and final inventory liquidation. |
+| [bot_v3.py](bot_v3.py) | **Optimal:** V2 plus integer price optimization with exact multi-zone stock allocation, rating feedback and public rival prices, adaptive supplier offers, auction opportunity cost and parallel-batch prioritization, and cancellation of uneconomic final ACTIVE deliveries. |
+| [bot_v4.py](bot_v4.py) | **Portfolio:** sustainable profit adjusted for game length and competition, monopoly shelf-clearing prices, net-surplus bidding, pair valuation and coordinated duopoly pricing, finite shared supplier capacity, and automatic discovery of the contract duration limit. |
+
+From this directory, choose a variant and use the organizer's actual game length:
+
+```sh
+python3 bot_v1.py --api-key YOUR_TEAM_KEY --playing-ticks 50
+python3 bot_v2.py --api-key YOUR_TEAM_KEY --playing-ticks 50
+python3 bot_v3.py --api-key YOUR_TEAM_KEY --playing-ticks 50
+python3 bot_v4.py --api-key YOUR_TEAM_KEY
+```
+
+Use a different team key for every concurrently running bot. All variants also accept `--server https://YOUR_SERVER`, `--log-level debug` and `--help`. From the repository root, module execution works as well: `python3 -m playbot.bot_v3 --api-key YOUR_TEAM_KEY --playing-ticks 50`.
+
+### Launch six bots together
+
+Start the server manually, then run [run_six_bots.py](run_six_bots.py) from the repository root:
+
+```sh
+python3 playbot/run_six_bots.py
+```
+
+The launcher starts only bots, using the documented local-profile keys in this order:
+
+| Team | Version |
+|---|---|
+| Alpha | V3 |
+| Beta | V3 |
+| Gamma | V4 |
+| Delta | V4 |
+| Epsilon | V3 |
+| Zeta | V4 |
+
+The default server is `http://localhost:8080` and the game length is 50 ticks. For a different configuration, use `python3 playbot/run_six_bots.py --server http://localhost:8080 --playing-ticks 1800`. The exact length is passed to all six bots, so V4 uses that supplied length. Override credentials with the environment variables `ALPHA_API_KEY`, `BETA_API_KEY`, `GAMMA_API_KEY`, `DELTA_API_KEY`, `EPSILON_API_KEY`, and `ZETA_API_KEY` when needed.
+
+Logs are prefixed with the team and bot version. Once all six report **SSE stream connected**, start the auction manually; include all six teams in the game's roster. Press **Ctrl+C** to stop every child bot. If one fails, the launcher stops the others and returns an error. On normal game completion it waits for all bots to exit. To watch in the Player Console, use the Spectator key so the browser does not replace one of the bots' connections.
+
+### Launch eight bots together
+
+[run_eight_bots.py](run_eight_bots.py) connects Alpha, Beta, Gamma, Delta, Epsilon, Zeta, Eta and Theta to the server you start manually. Run from the repository root:
+
+```sh
+python3 playbot/run_eight_bots.py --mode v3
+python3 playbot/run_eight_bots.py --mode v4
+python3 playbot/run_eight_bots.py --mode mixed
+```
+
+The modes select eight V3, eight V4, or four of each. The default is `mixed`, alternating V3/V4 in team order: **Alpha V3, Beta V4, Gamma V3, Delta V4, Epsilon V3, Zeta V4, Eta V3, Theta V4**. Theta's local display name is Ruthless Solo; its stable identity is Team Theta. All eight use the documented local-profile keys, with environment overrides `ALPHA_API_KEY` through `THETA_API_KEY`.
+
+Defaults are `--server http://localhost:8080 --playing-ticks 50`. Override these for your game; the exact length is supplied to every bot. Add `--v4-auto-ticks` to pass the length to V4 as a provisional auction estimate and enable its duration discovery in PLAYING. V3 still receives the supplied exact length:
+
+```sh
+python3 playbot/run_eight_bots.py --mode mixed --playing-ticks 1800 --v4-auto-ticks
+```
+
+Include Alpha–Theta in the game's participating roster and wait for eight **SSE stream connected** messages before starting the auction manually. The launcher prefixes logs, stops all child bots with **Ctrl+C**, and stops the group if one bot fails. It can also run as `python3 -m playbot.run_eight_bots` from the repository root.
+
+Shared HTTP/SSE handling, valuation, stock prediction and supply safeguards live in [strategy_common.py](strategy_common.py). The runner makes one trading decision after receiving the tick, zone, market and contract events for the same frame. It refreshes supplier capacity before deciding, confirms actual ownership after auction closures, reconnects SSE, resets strategy caches on a tick rollback or `GAME_RESET`, honors `Retry-After`, and stops mutations as soon as FINISHED arrives. Contracts always use the configured maximum duration, with no new orders after the penultimate tick; a one-tick maximum duration produces no orders because activation leaves no delivery tick.
+
+### Custom game settings and public API limits
+
+The current public `/game/state` publishes auction settings, store summaries and zone populations, but omits `playingTicks`, simulation tuning and zone membership. Therefore **`--playing-ticks` is required for V1–V3**. V4 supports the automatic estimate described below. The other defaults match the server's default rules and can be overridden when the organizer changes them:
+
+| Option | Default |
+|---|---|
+| `--demand-per-customer` | `1.5` |
+| `--elasticity` | `3.0` |
+| `--duration-fraction` | `0.1` |
+| `--cancel-penalty-percent` | `20` |
+| `--fulfillment-target` | `0.8` |
+| `--fulfillment-reward` | `0.02` |
+| `--stockout-penalty` | `0.05` |
+| `--rating-scale` | `0.05` |
+| `--min-rating` / `--max-rating` | `0.5` / `5.0` |
+| `--max-contracts` | `256` |
+
+For example, `--playing-ticks 75 --duration-fraction 0.2 --demand-per-customer 1.8` derives a 15-tick contract limit. No store names, map IDs, populations or supplier costs are hardcoded. These variants target the server's single product/quality catalog.
+
+The runner reads memberships from `/game/map` when renderer data is available, then from auction `zoneNames` and PLAYING `zone-stats`. For maps without public renderer data, valuations conservatively include undisclosed stores in each zone until membership becomes known. To provide exact membership before the first auction, pass `--map-data map-data.json`, containing `{"stores": [{"name": "Actual store name", "zones": ["Actual zone name"]}]}` for every store. Use names returned by this game, including any upload suffixes.
+
+V3 simulates Java rounding and largest-remainder allocation exactly for its own store. Rival prices come from public pricing when visible; rival sales remain an estimate because their inventory is absent from `/game/state`. Private prices start at half the reservation price and adapt from observed rating changes. Only competing estimated sales contribute to the sales-weighted zone average. Parallel auction attempts are ordered by estimated profit and spaced by the **team-wide** bid cooldown; V3 expands its sniping window to fit the batch. The current API cannot accept simultaneous bids from one team.
+
+If the organizer resets into a game with different tuning or an explicitly configured length, restart with the new options. All strategy caches and map observations are cleared automatically for resets using the same options. V4 automatic mode rediscovers the contract limit after reset. The tests in [tests/test_strategy_variants.py](tests/test_strategy_variants.py) cover economic edge cases and run all four executables against a local HTTP/SSE fixture; the test command above includes them.
+
+### V4: sustainable profit and portfolio surplus
+
+Run [bot_v4.py](bot_v4.py) with an exact game length when available, or let it estimate the horizon:
+
+```sh
+python3 bot_v4.py --api-key YOUR_TEAM_KEY --playing-ticks 1800
+python3 bot_v4.py --api-key YOUR_TEAM_KEY --auction-ticks 1800
+python3 bot_v4.py --api-key YOUR_TEAM_KEY
+```
+
+`--auction-ticks` supplies a provisional horizon for LOBBY and AUCTION; its default is **50**. Only `--playing-ticks` declares an exact known length. Module execution from the repository root also works: `python3 -m playbot.bot_v4 --api-key YOUR_TEAM_KEY`.
+
+V4 values each position using the supplied time interpolation (`alpha = min(1, ticks / 400)`), dominant ratings 4.5 versus 2.5, and demand-weighted competitive pressure (`beta = 1 / (1 + 0.08 * (N_avg - 1))`). Demand-limited stores use the theoretical profit optimum. Fully controlled zones can use a higher shelf-clearing price; contested positions retain the theoretical price cap in their valuation. The estimates include activation cost, the blended cost of available suppliers and their finite shared capacity. Working capital follows planned throughput, so an unused oversized shelf does not consume the auction budget.
+
+The default two-store limit gets pair analysis in LOBBY. Portfolio valuations account for shared customers, so both stores cannot independently claim the same dominant market share. Connected portfolio stores are evaluated with one common price; controlling an entire duopoly removes its price-comparison pressure. Disjoint positions retain independent prices and additive demand. During PLAYING, V4 searches integer common prices for stores connected through fully owned zones, preserving the existing multi-zone rounding and allocation rules. An empty store keeps its defensive reservation price until it has stock; forecasts coordinate future supply quantities as well as prices.
+
+Auction choices maximize projected portfolio value minus acquisition bids. Closed or rival-owned stores cannot serve as future partners. Existing owned stores and currently leading bids consume the plan's slots and funding. One future partner can be considered at its displayed minimum next bid, but this uncertain future benefit **does not raise the current bid ceiling**: the ceiling remains 45% of the marginal value of stores actually secured, subject to supplier working capital and available cash. This allows a cheaper lower-ranked position to beat an expensive top-ranked one. Larger store limits use the same pair lookahead incrementally.
+
+Without `--playing-ticks`, V4 sends one deliberately oversized contract request after receiving a complete PLAYING frame and confirming an owned store. The checked server validates the maximum duration **before debiting cash or creating a contract**, and the request uses the largest valid integer duration, above every permitted game length. Its HTTP 400 response reveals the exact contract limit. No probe runs during LOBBY/AUCTION because the server would reject it for the phase before checking duration. Other errors and rate limits are never interpreted as a duration; retries wait for a later frame and respect `Retry-After`.
+
+The game length remains conditional on `--duration-fraction`: at the default `0.1`, a limit of 5 means **50–59 ticks**, while the clamped limit of 1 means **1–19 ticks**. V4 logs the interval, uses its lower bound for conservative endgame decisions, and uses the observed contract cap directly rather than recomputing it from the estimate. A still-running PLAYING tick can tighten the lower bound. Automatic probing cannot provide the exact horizon for the preceding auction or distinguish an unknown nondefault fraction; use the actual fraction and an exact `--playing-ticks` when supplied by the organizer. After reset, cached portfolios and inferred limits are cleared and automatic mode probes again.
+
+[tests/test_bot_v4.py](tests/test_bot_v4.py) checks the monetary formulas, horizon-dependent rankings, portfolio synergy, common prices, funding and duration inference. The HTTP/SSE fixtures also run V4 both with an explicit length and with automatic probing.
+
+To run the original Go bot (Go 1.22+), use:
+
+```sh
+go run ./cmd/bot --api-key beta-key-00000000200000000000000 --contract-dur 5
 ```

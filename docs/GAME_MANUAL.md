@@ -89,6 +89,8 @@ Each store is auctioned **once**. The default strategy is **SEQUENTIAL**; organi
 - Errors: invalid bid/insufficient funds 400; bad key 401; non-participant 403; wrong phase/round, expiry, store-cap, or already-leading 409. On `GAME_RESET` (409) refresh state before retrying.
 - At closing, bids are tried from highest to lowest until a participating team below the store cap can pay. The winner pays its accepted bid once; other teams pay nothing. If no bid can win, the store stays unowned (no re-auction). **Keep cash for stock**; spending everything leaves you unable to buy goods. Contracts require PLAYING, which cannot begin until the auction finishes.
 
+The auction ends early when **every team in the game's participating roster owns the configured maximum number of stores** (2 by default). Remaining rounds close without further awards or charges, and PLAYING begins automatically. Only stores on the selected map count toward this check. Spectators and registered teams outside the roster do not delay it; a roster team still below the cap keeps the auction running normally. This applies to both SEQUENTIAL and ZONE_PARALLEL and uses actual awarded ownership, not leading bids.
+
 In **ZONE_PARALLEL**, bids in other open rounds do not reserve cash or store slots. A batch closes in descending order of each round's highest bid, with ties resolved by the leading bid's timestamp. A team that wins one store may then lack cash or slots for another, allowing a lower bid to win there. `CLOSED` events report `winOutcome` (`HIGH_BIDDER`, `FALLBACK`, `NO_BIDS`, `NO_WINNER`); `currentLeader` and `currentHighBid` still describe the highest bid. Confirm the awarded owner with `GET /game/state` or `GET /stores/{id}`.
 
 ### PLAYING

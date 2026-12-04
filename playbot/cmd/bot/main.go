@@ -26,7 +26,7 @@ func main() {
 	bidMult      := flag.Float64("bid-multiplier", 0.3,                    "Fraction of balance to bid (0.0–1.0)")
 	priceMargin  := flag.Float64("price-margin",   1.2,                    "Price markup over supplier cost (e.g. 1.2 = +20%)")
 	contractQty  := flag.Int("contract-qty",        10,                    "Units per tick per supplier contract")
-	contractDur  := flag.Int("contract-dur",         20,                   "Duration in ticks per supplier contract")
+	contractDur  := flag.Int("contract-dur",         5,                   "Duration in ticks per supplier contract")
 	maxContracts := flag.Int("max-contracts",         3,                   "Max simultaneous active contracts")
 	logLevel     := flag.String("log-level",        "info",                "Log level: debug, info, or error")
 

@@ -24,7 +24,7 @@ Ratings compare actual sales within each zone and tick: the zone's average price
 
 - Java 25 (SapMachine JDK recommended)
 - Maven 3.9+ (`mvn` on your PATH)
-- Go 1.22+ (for running or building the reference bot)
+- Python 3.10+ (for the reference bot; no extra packages), or Go 1.22+ for the original Go implementation
 
 The `curl` examples use Bash syntax, including line continuations. On Windows, run them in Git Bash. The Maven and Go commands also work in PowerShell.
 
@@ -158,16 +158,16 @@ curl -X POST http://localhost:8080/admin/game/{id}/publish \
 
 ## 4. Run the reference bot (optional)
 
-`playbot` contains one Go reference bot that bids, signs contracts and sets prices automatically. Requires Go 1.22+.
+`playbot` contains a Python reference bot that bids, signs contracts and sets prices automatically. Requires Python 3.10+, with no extra packages. The original Go implementation is also available; see the [bot README](playbot/README.md).
 
 While the server is in **LOBBY**, start the bot before selecting **Start default game** in the Player Console. For a custom game, initialize and publish it first. Run from the repository root:
 
 ```sh
 cd playbot
-go run ./cmd/bot --api-key beta-key-00000000200000000000000
+python3 bot.py --api-key beta-key-00000000200000000000000
 ```
 
-`go run` builds the bot automatically before running it. This uses the local Team Beta key and `http://localhost:8080`, so you can play as Team Alpha in the browser. For another server/team, use `--server https://YOUR_SERVER --api-key YOUR_TEAM_KEY`. Each browser player and bot needs a distinct team key.
+This uses the local Team Beta key and `http://localhost:8080`, so you can play as Team Alpha in the browser. On Windows, use `py` or `python` instead of `python3` if needed. For another server/team, use `--server https://YOUR_SERVER --api-key YOUR_TEAM_KEY`. Each browser player and bot needs a distinct team key. The Python bot defaults to 5-tick contracts, matching the local preset; use `--contract-dur` to match a custom game's limit.
 
 Wait until the bot is connected before starting the auction from **Organizer controls** in the Player Console. Organizers can also verify readiness through [Monitor](#7-monitor). The bot exits when the game finishes; **Ctrl+C** stops it early.
 
@@ -198,6 +198,8 @@ curl -X POST http://localhost:8080/auction/bid \
 ```
 
 Each store is offered once. Rounds default to 10 seconds; the practice-game request above uses 2 seconds. Only the game's selected player teams participate. The default cap is two stores per team, with a 500 ms cooldown between admitted attempts, including invalid bids. A bid must exceed the current high bid; equal bids are rejected, and the leader cannot raise its own bid. At closing, the highest bid whose team still qualifies and can pay wins; if no bid can win, the store stays unowned.
+
+Once every team in the participating roster owns the configured maximum number of stores (two by default), the server closes remaining rounds without further awards or charges and starts PLAYING immediately. The same rule applies to both auction strategies; actual ownership on the selected map determines whether the cap has been reached.
 
 `auctionStrategy: ZONE_PARALLEL` offers groups of stores concurrently. Bids do not reserve cash or store slots across rounds. Rounds close in descending order of their highest bid (ties by leading-bid timestamp), so earlier awards can force a later round to use a lower bid. Check the store's owner after closing; `currentLeader` in auction events remains the highest bidder even for a fallback award.
 

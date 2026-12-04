@@ -162,6 +162,12 @@ public class SimulationEngine {
 		try (var ignored = DiagnosticContext.open()) {
 			MDC.put("team", "game-loop");
 			MDC.put("game", gameStateService.getActiveGameId() == null ? "none" : String.valueOf(gameStateService.getActiveGameId()));
+			if (auctionService.closeRoundsIfAllParticipantsAtStoreLimit()) {
+				DiagnosticLog.committed(log, "all participants reached store limit; phase=PLAYING reason=store_limits_reached");
+				lastAuctionBroadcast = null;
+				gameStateService.startGame();
+				return;
+			}
 			Game g = gameStateService.getActiveGame();
 			boolean parallel = g != null && g.getAuctionStrategy() == AuctionStrategy.ZONE_PARALLEL;
 
