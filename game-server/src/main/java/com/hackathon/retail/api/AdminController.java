@@ -205,7 +205,7 @@ public class AdminController {
     @GameMutation
     public ResponseEntity<?> reset(HttpServletRequest req) {
         validateAdmin(req);
-        gameStateService.reset();
+        gameService.resetGame();
         return ResponseEntity.ok().build();
     }
 

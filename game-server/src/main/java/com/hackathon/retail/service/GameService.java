@@ -585,6 +585,16 @@ public class GameService {
         DiagnosticLog.committed(log, "game cancelled: id={} name={}", gameId, game.getName());
     }
 
+    /** Cancel and archive the active match before clearing its live state. */
+    @GameMutation
+    @Transactional
+    public void resetGame() {
+        // Also clears saved AUCTION/PLAYING statuses left behind by an older reset.
+        findActiveGame().ifPresent(game -> cancelGame(game.getId()));
+        stopSchedulersAfterCommit();
+        running.reset();
+    }
+
     @Transactional
     public void disqualifyTeam(Long gameId, Long teamId, String reason) {
         Game game = gameRepo.findById(gameId)

@@ -325,7 +325,7 @@ zones and live store ownership; no third-party map tiles are used at runtime. Se
 
 For the next match, finish or cancel the active game, then create and publish a new draft. Publication resets live state and opens a fresh LOBBY. Cancelling during AUCTION/PLAYING archives the current results, saves status `CANCELLED`, and sends phase `FINISHED` to players; cancelling a DRAFT/CREATED game does not produce a results snapshot.
 
-The manual reset endpoint clears live game state and returns to LOBBY:
+The manual reset endpoint cancels any active game, archives its results if it is in AUCTION/PLAYING, then clears live game state and returns to LOBBY:
 
 ```bash
 curl -X POST http://localhost:8080/admin/reset \
@@ -334,7 +334,7 @@ curl -X POST http://localhost:8080/admin/reset \
 
 This clears live auctions, contracts, inventory, prices and transactions; clears the selected map/roster and final leaderboard; resets ownership, ratings and the tick counter; zeroes balances and revenue; and marks teams as unidentified (`active: false`). Teams and saved game records remain. Existing SSE connections can remain connected.
 
-Finish or cancel the active game **before** using `/admin/reset` so its results are archived.
+After **Reset game** in the Player Console, connect players and bots again, then select **Start default game** to create and start a fresh match. Finished/cancelled results and saved drafts are retained. The reference bot exits when a running match is cancelled; restart it before starting the next match.
 
 ---
 
