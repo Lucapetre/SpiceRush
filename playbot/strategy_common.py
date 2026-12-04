@@ -206,14 +206,16 @@ class World:
             zone_id = item.get("zoneId", item.get("id"))
             name = item.get("zoneName", item.get("name"))
             self.zones[zone_id] = {"id": zone_id, "name": name, "population": item["population"]}
-            if "stores" in item:
-                for store_id in self.stores:
+            if "storeIds" in item or "stores" in item:
+                for store_id in self.stores.keys() | self.memberships.keys():
                     self.memberships.setdefault(store_id, set()).discard(name)
-                for store in item["stores"]:
-                    store_id = store["storeId"]
+                store_ids = item["storeIds"] if "storeIds" in item else [s["storeId"] for s in item["stores"]]
+                for store_id in store_ids:
                     self.memberships.setdefault(store_id, set()).add(name)
-                    self.stores.setdefault(store_id, {"id": store_id}).update({
-                        "name": store["storeName"], "rating": store["rating"], "owner": store.get("ownerTeam")})
+            for store in item.get("stores", []):
+                store_id = store["storeId"]
+                self.stores.setdefault(store_id, {"id": store_id}).update({
+                    "name": store["storeName"], "rating": store["rating"], "owner": store.get("ownerTeam")})
 
 
 @dataclass(frozen=True)
@@ -608,7 +610,6 @@ class Runner:
         self.world.team, self.world.balance = me["teamName"], me["balance"]
         self.world.suppliers = self.client.suppliers()
         self.world.settings = state.get("auctionSettings", {})
-        self.world.apply_zones(state.get("zones", []))
         if "stores" in state:
             ids = {s["id"] for s in state["stores"]}
             self.world.stores = {key: value for key, value in self.world.stores.items() if key in ids}
@@ -619,7 +620,10 @@ class Runner:
             store.update(summary)
             if "shelfCapacity" not in store or (summary.get("owner") == self.world.team and not was_owned):
                 store.update(self.client.request("GET", f"/stores/{store_id}"))
-        if not self.map_loaded:
+        zones = state.get("zones", [])
+        self.world.apply_zones(zones)
+        state_has_memberships = bool(zones) and all("storeIds" in zone or "stores" in zone for zone in zones)
+        if not self.map_loaded and not state_has_memberships:
             geometry = self.local_map
             if geometry is None:
                 try:
@@ -635,7 +639,7 @@ class Runner:
                         self.world.memberships[store["id"]] = set(item["zones"])
             else:
                 LOG.info("Map membership unavailable; auction valuations use conservative estimates until disclosed")
-            self.map_loaded = True
+        self.map_loaded = True
         self.strategy.confirm_auctions(self.world)
         self.strategy.prepare(self.world)
         self.strategy.defend_new_stores(self.world)

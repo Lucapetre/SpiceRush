@@ -123,7 +123,7 @@ The optional `--roster PATH` accepts `{"teams": [{"id": 1, "name": "Team Alpha",
 
 ### Custom game settings and public API limits
 
-The current public `/game/state` publishes auction settings, store summaries and zone populations, but omits `playingTicks`, simulation tuning and zone membership. Therefore **`--playing-ticks` is required for V1–V3**. V4 supports the automatic estimate described below. The other defaults match the server's default rules and can be overridden when the organizer changes them:
+The current public `/game/state` publishes auction settings, store summaries, zone populations and each zone's `storeIds`, but omits `playingTicks` and simulation tuning. Therefore **`--playing-ticks` is required for V1–V3**. V4 supports the automatic estimate described below. The other defaults match the server's default rules and can be overridden when the organizer changes them:
 
 | Option | Default |
 |---|---|
@@ -140,7 +140,7 @@ The current public `/game/state` publishes auction settings, store summaries and
 
 For example, `--playing-ticks 75 --duration-fraction 0.2 --demand-per-customer 1.8` derives a 15-tick contract limit. No store names, map IDs, populations or supplier costs are hardcoded. These variants target the server's single product/quality catalog.
 
-The runner reads memberships from `/game/map` when renderer data is available, then from auction `zoneNames` and PLAYING `zone-stats`. For maps without public renderer data, valuations conservatively include undisclosed stores in each zone until membership becomes known. To provide exact membership before the first auction, pass `--map-data map-data.json`, containing `{"stores": [{"name": "Actual store name", "zones": ["Actual zone name"]}]}` for every store. Use names returned by this game, including any upload suffixes.
+The runner reads memberships directly from `/game/state` through each zone's `storeIds` list. When every zone discloses its list, no renderer data is needed, including on the built-in Default map. Older servers fall back to `/game/map`, auction `zoneNames` and PLAYING `zone-stats`. For maps without disclosed memberships or public renderer data, valuations conservatively include undisclosed stores in each zone until membership becomes known. To provide exact membership before the first auction on an older server, pass `--map-data map-data.json`, containing `{"stores": [{"name": "Actual store name", "zones": ["Actual zone name"]}]}` for every store. Use names returned by this game, including any upload suffixes.
 
 V3 simulates Java rounding and largest-remainder allocation exactly for its own store. Rival prices come from public pricing when visible; rival sales remain an estimate because their inventory is absent from `/game/state`. Private prices start at half the reservation price and adapt from observed rating changes. Only competing estimated sales contribute to the sales-weighted zone average. Parallel auction attempts are ordered by estimated profit and spaced by the **team-wide** bid cooldown; V3 expands its sniping window to fit the batch. The current API cannot accept simultaneous bids from one team.
 
