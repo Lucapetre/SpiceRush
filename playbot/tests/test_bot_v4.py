@@ -12,7 +12,8 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bot_v4 import (PROBE_DURATION, PortfolioStrategy, best_common_price, connected_groups,
                     evaluate_portfolio, infer_tick_bounds)
-from strategy_common import (Deferred, GameReset, RequestError, Rules, World, economics, parse_args)
+from bot_v3 import OptimalStrategy
+from strategy_common import Deferred, GameReset, RequestError, Rules, World, economics, parse_args
 from test_strategy_variants import RecordingClient, SUPPLIER
 
 
@@ -235,7 +236,7 @@ class CoordinatedPricingTests(unittest.TestCase):
         self.assertGreater(sum(funded.sold.values()), 0)
         self.assertEqual(empty.price, math.ceil(eco.reserve_price))
 
-    def test_forecast_does_not_order_large_shelf_at_uncoordinated_profit_price(self):
+    def test_procurement_keeps_stable_v3_targets_for_controlled_outposts(self):
         world = map_world([("Duopoly", 200, [1, 2])], {1: 5, 2: 100}, phase="PLAYING")
         world.tick = 1
         for store in world.stores.values():
@@ -255,6 +256,65 @@ class CoordinatedPricingTests(unittest.TestCase):
         world = map_world([("Zone", 100, [1, 2])], {1: 100, 2: 100, 3: 100})
         del world.memberships[3]
         self.assertEqual(len(connected_groups(world, {1, 2}, controlled_only=True)), 2)
+
+    def test_ordinary_second_store_uses_the_first_stores_just_applied_price(self):
+        world = map_world([("Contested", 200, [1, 2, 3])], {1: 100, 2: 100, 3: 100}, phase="PLAYING")
+        world.tick = 1
+        for s, quantity in ((1, 10), (2, 50)):
+            world.stores[s].update(owner="Beta", inventory=[{"quantity": quantity}], pricing=[{
+                "productCategory": "PRODUCE", "qualityTier": "STANDARD", "price": 54}])
+        world.stores[3].update(owner="Rival", pricing=None)
+        eco = economics(world)
+        first = self.strategy.plan_price(world, world.stores[1], eco)
+        self.strategy.set_price(world.stores[1], first.price, eco)
+        expected = OptimalStrategy(self.client).plan_price(world, world.stores[2], eco)
+        self.assertEqual(self.strategy.plan_price(world, world.stores[2], eco), expected)
+
+    def test_supply_forecast_does_not_prepay_stock_to_chase_speculative_rating(self):
+        world = map_world([("Contested", 200, [1, 2])], {1: 400, 2: 400}, phase="PLAYING")
+        world.tick = 1
+        world.stores[1]["owner"] = "Beta"
+        world.stores[2].update(owner="Rival", pricing=None)
+        eco = economics(world)
+        quantity, price = self.strategy.supply_target(world, world.stores[1], eco)
+        gain = quantity * (price - eco.effective_cost)
+        baseline_quantity, baseline_price = OptimalStrategy(self.client).supply_target(world, world.stores[1], eco)
+        baseline_margin = baseline_quantity * (baseline_price - eco.effective_cost)
+        self.assertGreaterEqual(gain, baseline_margin)
+        self.assertEqual((quantity, price), (baseline_quantity, baseline_price))
+
+    def test_expensive_delayed_contract_does_not_shrink_profitable_replacement_orders(self):
+        world = map_world([("Contested", 200, [1, 2])], {1: 400, 2: 400}, phase="PLAYING")
+        world.tick = 3
+        world.stores[1]["owner"] = "Beta"
+        world.stores[2].update(owner="Rival", pricing=None)
+        eco = economics(world)
+        normal_target = self.strategy.supply_target(world, world.stores[1], eco)
+        world.contracts = [{"contractId": 1, "supplierId": 7, "storeId": 1, "status": "ACTIVE",
+                            "offeredPrice": 18, "quantityPerTick": 1, "durationTicks": 5,
+                            "startTick": 3, "endTick": 6}]
+        self.assertEqual(self.strategy.supply_target(world, world.stores[1], eco), normal_target)
+
+    def test_new_endgame_stock_uses_a_profitable_v3_sale_reference(self):
+        world = map_world([("Solo", 100, [1])], {1: 400}, phase="PLAYING")
+        world.tick = 48
+        world.stores[1]["owner"] = "Beta"
+        eco = economics(world)
+        quantity, price = self.strategy.supply_target(world, world.stores[1], eco)
+        self.assertGreater(quantity, 0)
+        self.assertEqual(price, eco.optimal_price)
+        self.assertTrue(self.strategy.profitable(world, 18, price, eco))
+        self.assertFalse(self.strategy.profitable(world, 24, price, eco))
+
+    def test_last_profitable_delivery_is_kept_when_new_contracts_cannot_deliver(self):
+        world = map_world([("Solo", 100, [1])], {1: 400}, phase="PLAYING")
+        world.tick = 49
+        world.stores[1]["owner"] = "Beta"
+        world.contracts = [{"contractId": 1, "supplierId": 7, "storeId": 1, "status": "ACTIVE",
+                            "offeredPrice": 18, "quantityPerTick": 20, "durationTicks": 5,
+                            "startTick": 46, "endTick": 50}]
+        self.strategy.audit(world, economics(world))
+        self.assertEqual(len(world.contracts), 1)
 
 
 class ProbeClient(RecordingClient):
@@ -329,7 +389,7 @@ class DurationDiscoveryTests(unittest.TestCase):
         self.assertFalse(strategy.probe_done)
         self.assertIsNone(strategy.tick_bounds)
         self.assertEqual(strategy.portfolios, {})
-        self.assertEqual(strategy.forecast_plans, {})
+        self.assertEqual(strategy.operating_plans, {})
 
     def test_inferred_duration_overrides_fraction_rounding_and_short_horizon(self):
         client = ProbeClient()

@@ -204,6 +204,13 @@ class BidChoice:
 
 
 class PortfolioStrategy(OptimalStrategy):
+    """Portfolio auctions and confirmed-cartel pricing on V3's supply baseline.
+
+    Speculative full-shelf procurement changed quantities with old contract
+    losses and predicted ratings, underperforming the stable V3 replenishment
+    policy. Supply targets and ordinary-outpost pricing therefore remain V3's.
+    """
+
     supports_auto_ticks = True
     automatic_ticks = True
 
@@ -218,7 +225,6 @@ class PortfolioStrategy(OptimalStrategy):
         self.tick_bounds: tuple[int, int] | None = None
         self.observed_limit: int | None = None
         self.operating_plans: dict[int, PricePlan] = {}
-        self.forecast_plans: dict[int, PricePlan] = {}
         self.trial_prices: dict[int, int] = {}
 
     def portfolio(self, world: World, ids: set[int]) -> PortfolioValue:
@@ -381,12 +387,12 @@ class PortfolioStrategy(OptimalStrategy):
             return self.trial_prices[rival["id"]]
         return super().rival_price(rival, zone_id, eco)
 
-    def optimise_group(self, world: World, ids: set[int], eco: Economics, *, forecast: bool = False) -> dict[int, PricePlan]:
+    def optimise_group(self, world: World, ids: set[int], eco: Economics) -> dict[int, PricePlan]:
         contexts = {}
         ticks_left = world.rules.playing_ticks - (world.tick + 1)
         for s in ids:
             store = world.stores[s]
-            stock = store["shelfCapacity"] if forecast else projected_stock(world, store)
+            stock = projected_stock(world, store)
             pools = demand_pools(world, store)
             active = [c for c in world.contracts if c["storeId"] == s and c["status"] == "ACTIVE"]
             qty = sum(c["quantityPerTick"] for c in active)
@@ -420,22 +426,15 @@ class PortfolioStrategy(OptimalStrategy):
             self.trial_prices.clear()
         return best
 
-    def supply_target(self, world: World, store: Json, eco: Economics) -> tuple[int, int]:
-        if store["id"] not in self.forecast_plans:
-            owned = {s["id"] for s in world.owned()}
-            for group in connected_groups(world, owned, controlled_only=True):
-                self.forecast_plans.update(self.optimise_group(world, group, eco, forecast=True))
-        plan = self.forecast_plans[store["id"]]
-        return sum(plan.sold.values()), plan.price
-
-    def audit(self, world: World, eco: Economics) -> None:
-        super().audit(world, eco)
-        self.forecast_plans.clear()  # Cancellations may have changed replacement costs.
-
     def plan_price(self, world: World, store: Json, eco: Economics) -> PricePlan:
         if store["id"] not in self.operating_plans:
             owned = {s["id"] for s in world.owned()}
-            for group in connected_groups(world, owned, controlled_only=True):
+            group = next(group for group in connected_groups(world, owned, controlled_only=True) if store["id"] in group)
+            if len(group) == 1:
+                # Other independent stores must see this store's price after
+                # it is applied; precomputing them would use stale own prices.
+                self.operating_plans[store["id"]] = super().plan_price(world, store, eco)
+            else:
                 ready = {s for s in group if projected_stock(world, world.stores[s]) > 0}
                 for s in group - ready:
                     pools = demand_pools(world, world.stores[s])
@@ -448,7 +447,6 @@ class PortfolioStrategy(OptimalStrategy):
         if world.phase != "PLAYING" or not world.suppliers:
             return
         self.operating_plans.clear()
-        self.forecast_plans.clear()
         if self.automatic_ticks and not self.discover_duration(world):
             if self.probe_uncertain:
                 for contract in list(world.contracts):
