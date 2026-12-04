@@ -14,9 +14,11 @@ from urllib.parse import urlsplit
 if __package__:
     from .bot import ApiError, Client
     from .run_six_bots import BotSpec, bot_commands as build_commands, launch_bots, report
+    from .strategy_common import add_auction_arguments, auction_policy_from_args
 else:
     from bot import ApiError, Client
     from run_six_bots import BotSpec, bot_commands as build_commands, launch_bots, report
+    from strategy_common import add_auction_arguments, auction_policy_from_args
 
 
 DEFAULT_ROSTER = Path(__file__).resolve().parents[1] / ".codex" / "twenty-bots.json"
@@ -58,12 +60,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--v4-auto-ticks", action="store_true", help="Enable V4 duration discovery in PLAYING")
     parser.add_argument("--log-level", choices=("debug", "info", "error"), default="info")
     parser.add_argument("--wait-for-game", action="store_true", help="Wait while the server is FINISHED before launching bots")
+    add_auction_arguments(parser)
     args = parser.parse_args(argv)
     url = urlsplit(args.server)
     if url.scheme not in {"http", "https"} or not url.netloc or url.query or url.fragment:
         parser.error("--server must be an HTTP(S) base URL")
     if not 1 <= args.playing_ticks <= 100000:
         parser.error("--playing-ticks must be in [1, 100000]")
+    try:
+        auction_policy_from_args(args)
+    except ValueError as error:
+        parser.error(str(error))
     return args
 
 

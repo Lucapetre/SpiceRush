@@ -162,7 +162,8 @@ class AuctionTests(unittest.TestCase):
         intrinsic = evaluate_portfolio(world, {1}, economics(world)).profit
         world.auctions = {1: auction(1, high=math.floor(intrinsic * 0.4)), 2: auction(2)}
         self.strategy.auction(world, now_ms=9500, now=0)
-        self.assertEqual(self.client.calls[-1][2], {"roundId": 2, "amount": 1})
+        self.assertEqual(self.client.calls[-1][2]["roundId"], 2)
+        self.assertTrue(2 <= self.client.calls[-1][2]["amount"] <= 10)
 
     def test_owned_partner_synergy_beats_better_standalone_position(self):
         world = map_world([("Duopoly", 200, [1, 2]), ("Alternative", 15, [3])], {1: 5, 2: 5, 3: 100}, phase="AUCTION")

@@ -15,11 +15,11 @@ from typing import Callable
 
 if __package__:
     from .random_scenarios import Scenario
-    from .strategy_common import (LIVE, Json, RequestError, World, allocate_stock,
+    from .strategy_common import (LIVE, AuctionPolicy, Json, RequestError, World, allocate_stock,
                                   cancellation_refund, game_round)
 else:
     from random_scenarios import Scenario
-    from strategy_common import (LIVE, Json, RequestError, World, allocate_stock,
+    from strategy_common import (LIVE, AuctionPolicy, Json, RequestError, World, allocate_stock,
                                  cancellation_refund, game_round)
 
 
@@ -39,7 +39,8 @@ class ReplayResult:
 
 class Simulation:
     def __init__(self, scenario: Scenario, strategies, owners=None,
-                 trace: Callable[[Json], None] | None = None):
+                 trace: Callable[[Json], None] | None = None, auction_policy: AuctionPolicy | None = None,
+                 auction_seed: int | None = None):
         scenario.validate()
         if not strategies:
             raise ValueError("At least one strategy is required")
@@ -75,8 +76,14 @@ class Simulation:
         for team, strategy in zip(self.teams, strategies):
             bot = strategy(ReplayClient(self, team))
             bot.automatic_ticks = False
+            if auction_policy is not None:
+                bot.auction_policy = auction_policy
+            bot.auction_seed = f"{scenario.seed if auction_seed is None else auction_seed}:{team}"
+            bot.auction_rng.seed(bot.auction_seed)
             self.bots.append(bot)
         for team, bot in zip(self.teams, self.bots):
+            if owners is None:
+                bot.prepare(self.view(team, "LOBBY"))
             bot.defend_new_stores(self.view(team))
 
     def view(self, team, phase=None):
@@ -137,8 +144,10 @@ class Simulation:
             winner = team
             self.emit("award", round_id=round_id, store_id=auction["storeId"], team=team, amount=amount)
             break
-        for bot in self.bots:
-            bot.auctioned.add(auction["storeId"])
+        outcome = "NO_BIDS" if not bids else "NO_WINNER" if winner is None else "HIGH_BIDDER" if winner == bids[0]["team"] else "FALLBACK"
+        for team, bot in zip(self.teams, self.bots):
+            bot.auction_closed({**auction, "status": "CLOSED", "winOutcome": outcome}, auction["storeId"])
+            bot.confirm_auctions(self.view(team))
         self.emit("auction_closed", round_id=round_id, store_id=auction["storeId"], winner=winner)
         del self.auctions[round_id]
 

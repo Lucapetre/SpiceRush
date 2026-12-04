@@ -2,15 +2,15 @@
 
 ## Hartă pentru 20 de jucători — 40 de outpost-uri
 
-[random-forty-outposts-seed-42.zip](random-forty-outposts-seed-42.zip) este o hartă importabilă pe server: **40 de outpost-uri, 10 triburi și 5 furnizori**, cu geometrie pentru browser. Triburile sunt disjuncte, iar fiecare outpost aparține unui singur trib. Populațiile, rafturile, prețurile și capacitățile furnizorilor sunt randomizate reproductibil cu seed-ul 42. Sursele editabile și scenariul echivalent pentru simulator sunt în [random-forty-outposts-seed-42/](random-forty-outposts-seed-42/).
+[random-forty-outposts-seed-42.zip](random-forty-outposts-seed-42.zip) este o hartă importabilă pe server: **40 de outpost-uri, 10 triburi și 5 furnizori**, cu geometrie pentru browser. Are **20 de outpost-uri exclusive și 20 comune**, distribuite în **13 intersecții între câte două triburi**; fiecare intersecție conține cel puțin un outpost. Apartenențele economice sunt calculate din geometria cercurilor. Populațiile, rafturile și furnizorii păstrează valorile variantei inițiale cu seed-ul 42. Sursele editabile și scenariul echivalent pentru simulator sunt în [random-forty-outposts-seed-42/](random-forty-outposts-seed-42/).
 
 Arhiva include un preset de 50 de tick-uri la 2.000 ms și limita de două outpost-uri per echipă. După import, selectează această hartă și toate cele 20 de echipe în Game Management, publică jocul și pornește licitația manual. Harta poate fi regenerată din rădăcina proiectului:
 
 ```sh
-python3 playbot/export_random_map.py --seed 42 --tribes 10
+python3 playbot/export_random_map.py --seed 42 --tribes 10 --intersections
 ```
 
-[Exportatorul](../playbot/export_random_map.py) poate genera și alte seed-uri și numere de triburi. Sunt suportate topologiile `clusters`, `crowded` și `isolated`; ultima folosește implicit 40 de triburi. Geometria circulară este verificată să coincidă exact cu apartenențele economice.
+[Exportatorul](../playbot/export_random_map.py) poate genera și alte seed-uri și numere de triburi. `--intersections` construiește o geometrie cu suprapuneri, pornind de la parametrii economici ai scenariului; suportă 2–16 triburi. Fără acest flag, topologiile `clusters`, `crowded` și `isolated` păstrează cercuri disjuncte; ultima folosește implicit 40 de triburi. Geometria circulară este verificată să coincidă exact cu apartenențele economice. Varianta cu intersecții are un nume distinct la import, astfel încât meciurile deja jucate pe harta inițială să își păstreze datele.
 
 ## Hărți cu 16 outpost-uri
 
@@ -25,7 +25,7 @@ Cele patru arhive de mai jos se importă individual în server. Fiecare are 16 o
 
 ## Parametri comuni
 
-Toate hărțile au 3.200 de locuitori, rafturi de 400 și trei foraje cu câte 600 unități/tick, la prețurile 18, 20 și 22 (PRODUCE/STANDARD). Pentru comparații între boți, folosește aceleași setări de joc pe toate hărțile.
+Cele patru hărți cu 16 outpost-uri au 3.200 de locuitori, rafturi de 400 și trei foraje cu câte 600 unități/tick, la prețurile 18, 20 și 22 (PRODUCE/STANDARD). Pentru comparații între boți, folosește aceleași setări de joc pe toate hărțile.
 
 Harta cu un singur trib concentrează toată cererea în aceeași zonă. Variantele cu 4 și 8 triburi au câte 8 outpost-uri comune, pentru testarea hub-urilor și a controlului duopolurilor. Harta cu 16 triburi are câte un outpost per trib, iar cercurile teritoriilor sunt complet disjuncte.
 

@@ -50,6 +50,8 @@ class OptimalStrategy(CompetitiveStrategy):
         return supplier["pricePerUnit"] + self.markups.get(supplier["id"], 0)
 
     def bid_window(self, world: World, auction: Json, remaining_ms: float) -> bool:
+        if self.is_opening_bid(world, auction):
+            return True
         eligible = sum(a.get("currentLeader") != world.team for a in world.auctions.values())
         if eligible <= 1:
             return super().bid_window(world, auction, remaining_ms)

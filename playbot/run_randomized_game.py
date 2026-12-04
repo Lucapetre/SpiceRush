@@ -20,6 +20,7 @@ if __package__:
     from .bot_v4 import PortfolioStrategy
     from .random_scenarios import Scenario, TOPOLOGIES, generate_scenario
     from .simulation import ReplayResult, Simulation
+    from .strategy_common import add_auction_arguments, auction_policy_from_args
 else:
     from bot_v1 import SurvivalStrategy
     from bot_v2 import CompetitiveStrategy
@@ -27,6 +28,7 @@ else:
     from bot_v4 import PortfolioStrategy
     from random_scenarios import Scenario, TOPOLOGIES, generate_scenario
     from simulation import ReplayResult, Simulation
+    from strategy_common import add_auction_arguments, auction_policy_from_args
 
 
 STRATEGIES = {"v1": SurvivalStrategy, "v2": CompetitiveStrategy, "v3": OptimalStrategy, "v4": PortfolioStrategy}
@@ -98,6 +100,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--generate-only", action="store_true", help="Save scenarios without running bots")
     result.add_argument("--output", type=Path, help="Save scenarios, lineups, score breakdowns and aggregate results as JSON")
     result.add_argument("--trace", type=Path, help="Optional JSONL event log: actions, awards, activations and tick scores")
+    add_auction_arguments(result)
     return result
 
 
@@ -115,12 +118,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.ticks_range and not 1 <= args.ticks_range[0] <= args.ticks_range[1] <= 100_000:
         cli.error("--ticks-range must satisfy 1 <= MIN <= MAX <= 100000")
     logging.basicConfig(level=logging.ERROR)
+    try:
+        auction_policy = auction_policy_from_args(args)
+    except ValueError as error:
+        cli.error(str(error))
     report = {"format_version": 1, "assumptions": {
         "players": 20, "outposts": 40, "products": "PRODUCE/STANDARD only",
         "horizon_known_to_bots": True, "auction_clock": "virtual, polled at scenario pollIntervalMs",
         "supplier_tie_order": "submission order", "models_network_latency": False,
         "models_general_http_limits": False, "models_cpu_deadlines": False,
-    }, "runs": [], "aggregate": {}}
+    }, "auction_policy": asdict(auction_policy), "auction_seed": args.auction_seed, "runs": [], "aggregate": {}}
     try:
         loaded = Scenario.from_dict(json.loads(args.scenario.read_text(encoding="utf-8"))) if args.scenario else None
         if loaded and (len(loaded.stores) != 40 or loaded.settings["maxStoresPerTeam"] != 2):
@@ -151,12 +158,14 @@ def main(argv: list[str] | None = None) -> int:
                             trace.write(json.dumps({"run_index": run_index, **event}, allow_nan=False) + "\n")
 
                     if trace:
-                        emit({"event": "scenario", "scenario": scenario.to_dict(), "lineup": versions})
+                        emit({"event": "scenario", "scenario": scenario.to_dict(), "lineup": versions,
+                              "auction_policy": asdict(auction_policy), "auction_seed": args.auction_seed})
                     print(f"Running seed={seed} leg={leg + 1} players=20 outposts=40 tribes={len(scenario.zones)} "
                           f"topology={scenario.topology} ticks={scenario.rules.playing_ticks} "
                           f"auction={scenario.auction_strategy}", flush=True)
                     started = time.perf_counter()
-                    game = Simulation(scenario, [STRATEGIES[version] for version in versions], trace=emit if trace else None)
+                    game = Simulation(scenario, [STRATEGIES[version] for version in versions], trace=emit if trace else None,
+                                      auction_policy=auction_policy, auction_seed=args.auction_seed)
                     outcome = game.run()
                     run = {"scenario": scenario.to_dict(), "lineup": versions, "leg": leg + 1,
                            "elapsed_seconds": round(time.perf_counter() - started, 3), "result": asdict(outcome),

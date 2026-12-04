@@ -14,6 +14,11 @@ import threading
 import time
 from urllib.parse import urlsplit
 
+if __package__:
+    from .strategy_common import add_auction_arguments, auction_policy_from_args
+else:
+    from strategy_common import add_auction_arguments, auction_policy_from_args
+
 
 @dataclass(frozen=True)
 class BotSpec:
@@ -55,9 +60,15 @@ def bot_commands(args: argparse.Namespace, bots: tuple[BotSpec, ...] | None = No
         if not script.is_file():
             raise ValueError(f"Missing bot executable: {script.name}")
         tick_option = "--auction-ticks" if spec.version == 4 and getattr(args, "v4_auto_ticks", False) else "--playing-ticks"
-        commands.append((spec, [sys.executable, "-u", str(script), "--server", args.server,
-                               "--api-key", key, tick_option, str(args.playing_ticks),
-                               "--log-level", args.log_level]))
+        command = [sys.executable, "-u", str(script), "--server", args.server,
+                   "--api-key", key, tick_option, str(args.playing_ticks)]
+        for option in ("snipe_min_increment", "snipe_max_increment", "snipe_loss_step", "snipe_loss_threshold",
+                       "opening_bid", "opening_top_fraction", "auction_seed"):
+            value = getattr(args, option, None)
+            if value is not None:
+                command.extend(("--" + option.replace("_", "-"), str(value)))
+        command.extend(("--log-level", args.log_level))
+        commands.append((spec, command))
     return commands
 
 
@@ -127,12 +138,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--server", default="http://localhost:8080", help="Already running game server")
     parser.add_argument("--playing-ticks", type=int, default=50, help="Exact game length passed to all six bots")
     parser.add_argument("--log-level", choices=("debug", "info", "error"), default="info")
+    add_auction_arguments(parser)
     args = parser.parse_args(argv)
     server = urlsplit(args.server)
     if server.scheme not in {"http", "https"} or not server.netloc or server.query or server.fragment:
         parser.error("--server must be an HTTP(S) base URL")
     if not 1 <= args.playing_ticks <= 100000:
         parser.error("--playing-ticks must be in [1, 100000]")
+    try:
+        auction_policy_from_args(args)
+    except ValueError as error:
+        parser.error(str(error))
     return args
 
 

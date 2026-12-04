@@ -146,6 +146,33 @@ V3 simulates Java rounding and largest-remainder allocation exactly for its own 
 
 If the organizer resets into a game with different tuning or an explicitly configured length, restart with the new options. All strategy caches and map observations are cleared automatically for resets using the same options. V4 automatic mode rediscovers the contract limit after reset. The tests in [tests/test_strategy_variants.py](tests/test_strategy_variants.py) cover economic edge cases and run all four executables against a local HTTP/SSE fixture; the test command above includes them.
 
+### Sniping increments and value-group opening bids (V2–V4)
+
+V2, V3 and V4 group outposts by their strategy's estimated monetary profit. By default the highest 20% of positive-value positions form the **high** group (rounded up, including ties); the next positions through the 60th percentile form **medium**, and the rest are **low**. Zero-profit outposts are always low. An unbid high-group outpost receives an early opening offer of **100**, capped by the existing valuation, working-capital, balance and server limits. Once a round has any bid, ordinary raises wait for the sniping window. Medium/low outposts keep normal sniping timing.
+
+Sniping raises use an integer drawn uniformly from **2–10**, with one stable random quote per round/current-high-bid/loss-streak combination. The amount is clipped to the affordable ceiling when necessary; a bid is skipped if even the minimum configured raise cannot fit. After **two consecutive confirmed auction losses**, both ends of the raise range increase by **5** for each further loss: 2–10 initially, 7–15 after two losses, 12–20 after three. A confirmed win resets the streak. Only closed rounds with one of our accepted bids count; request rejections, missed rounds, repeated close events and the displayed leader alone do not count as losses. Actual ownership comes from a refreshed snapshot, including fallback awards. The escalation amount is provisional and configurable.
+
+| Option | Default | Meaning |
+|---|---:|---|
+| `--snipe-min-increment` | 2 | Minimum random raise before loss adjustments |
+| `--snipe-max-increment` | 10 | Maximum random raise before loss adjustments |
+| `--snipe-loss-threshold` | 2 | Consecutive confirmed losses needed to begin escalation |
+| `--snipe-loss-step` | 5 | Added to the raise range per loss from the threshold onward; 0 disables escalation |
+| `--opening-bid` | 100 | Opening offer for an unbid high-value outpost; 0 disables early openings |
+| `--opening-top-fraction` | 0.2 | Fraction in the high-value group; 0 disables early openings |
+| `--auction-seed` | unset | Optional reproducible randomness; independent randomness is used live by default |
+
+These flags work on the V2–V4 executables, the six/eight/twenty-bot launchers and the randomized benchmark. For example, from the repository root:
+
+```sh
+python3 playbot/run_twenty_bots.py --mode mixed --wait-for-game --snipe-min-increment 3 --snipe-max-increment 12 --snipe-loss-step 5 --opening-bid 100
+python3 playbot/run_randomized_game.py --games 10 --paired --snipe-loss-step 10 --output results.json
+```
+
+V4 subtracts the actual proposed amount when ranking current portfolio surplus and reserves existing leading bids. All previous bid ceilings and team-wide cooldowns still apply. The benchmark seeds bidding per scenario and team slot, records the policy/seed in results and trace metadata, and runs the same opening, escalation and ownership-confirmation logic. Its quote randomness remains reproducible across repeated runs. The reference bot and V1 retain their existing auction amounts. Restart live bot processes before the next game to load these changes.
+
+[tests/test_auction_policy.py](tests/test_auction_policy.py) covers the early openings, random ranges, losses, fallback winners, duplicate events, resets, affordability and launcher options. HTTP/SSE integration tests check the changed bids on the real executables.
+
 ### V4: sustainable profit and portfolio surplus
 
 Run [bot_v4.py](bot_v4.py) with an exact game length when available, or let it estimate the horizon:
@@ -174,14 +201,14 @@ The game length remains conditional on `--duration-fraction`: at the default `0.
 
 ### Server map with 40 outposts
 
-[random-forty-outposts-seed-42.zip](../maps/random-forty-outposts-seed-42.zip) is a server-uploadable map with 40 outposts, 10 tribes and 5 suppliers, including browser geometry. It supports the twenty-team launcher above. Its [source folder](../maps/random-forty-outposts-seed-42/) contains editable assets and an equivalent `scenario.json` for the offline benchmark.
+[random-forty-outposts-seed-42.zip](../maps/random-forty-outposts-seed-42.zip) is a server-uploadable map with 40 outposts, 10 tribes and 5 suppliers, including browser geometry. It has **20 exclusive outposts and 20 shared outposts across 13 populated two-tribe intersections**, preserving the original populations, shelves and suppliers. It supports the twenty-team launcher above. Its [source folder](../maps/random-forty-outposts-seed-42/) contains editable assets and an equivalent `scenario.json` for the offline benchmark.
 
 ```sh
-python3 playbot/export_random_map.py --seed 42 --tribes 10
+python3 playbot/export_random_map.py --seed 42 --tribes 10 --intersections
 python3 playbot/run_randomized_game.py --scenario maps/random-forty-outposts-seed-42/scenario.json --mode mixed
 ```
 
-[export_random_map.py](export_random_map.py) writes a ZIP plus its source folder. The export supports single-membership `clusters`, `crowded` and `isolated` scenarios: every visible outpost lies inside precisely its configured tribe circle. Arbitrary hub graphs remain simulator scenarios because they cannot always be represented by the renderer's circles. Import the ZIP in Map Management, select it with all twenty teams in Game Management, publish the game and start the auction manually. The included game configuration defaults to 50 ticks at 2000 ms with a two-outpost limit.
+[export_random_map.py](export_random_map.py) writes a ZIP plus its source folder. `--intersections` derives a circle layout with shared memberships from an economic template, using 2–16 tribes. Every overlap contains a shared outpost, and every tribe retains exclusive outposts. The generated geography defines the exported memberships; it does not attempt to embed an arbitrary simulator hub graph. Without this flag, `clusters`, `crowded` and `isolated` exports retain disjoint circles. Every visible outpost lies inside precisely its configured tribe circles. The overlapping version has a distinct server map name, preserving previously played matches. Import the ZIP in Map Management, select it with all twenty teams in Game Management, publish the game and start the auction manually. The included game configuration defaults to 50 ticks at 2000 ms with a two-outpost limit.
 
 ### Randomized 20-player contest benchmark
 

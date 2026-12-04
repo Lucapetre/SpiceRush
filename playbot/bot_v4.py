@@ -246,6 +246,7 @@ class PortfolioStrategy(OptimalStrategy):
         self.valuation_key = key
         self.portfolios.clear()
         self.values = {s: self.portfolio(world, {s}).positions[s] for s in world.stores}
+        self.group_outposts()
         self.rankings = sorted(self.values, key=lambda s: self.values[s].profit, reverse=True)
         # Default two-store games get a complete pair analysis already in LOBBY.
         if world.phase == "LOBBY" and world.settings.get("maxStoresPerTeam", 2) >= 2:
@@ -283,13 +284,13 @@ class PortfolioStrategy(OptimalStrategy):
             if not store or store["id"] not in available:
                 continue
             s = store["id"]
-            amount = purchase_price(s)
             immediate = mandatory | {s}
             value = self.portfolio(world, immediate)
             marginal = max(0.0, value.profit - baseline)
             ceiling = max(0, min(math.floor(self.bid_fraction * marginal),
                 math.floor(world.balance - committed - value.reserve), world.settings.get("maxBid", 1_000_000)))
-            if amount > ceiling or amount <= self.bid_amounts.get(auction["roundId"], 0):
+            amount = self.bid_amount(world, auction, ceiling)
+            if amount is None or amount <= self.bid_amounts.get(auction["roundId"], 0):
                 continue
             # One-step pair lookahead; speculative partner benefits never raise
             # the bid ceiling above the value of stores actually secured.
@@ -299,7 +300,7 @@ class PortfolioStrategy(OptimalStrategy):
             best_surplus, best_portfolio = -math.inf, immediate
             for ids in options:
                 portfolio = self.portfolio(world, ids)
-                acquisition = sum(purchase_price(i) for i in ids - owned)
+                acquisition = sum(amount if i == s else purchase_price(i) for i in ids - owned)
                 if acquisition + portfolio.reserve > world.balance:
                     continue
                 surplus = portfolio.profit - baseline - acquisition
@@ -319,6 +320,7 @@ class PortfolioStrategy(OptimalStrategy):
             return
         for auction in world.auctions.values():
             self.auction_store(world, auction)  # Apply all disclosed memberships before valuation.
+        self.prepare(world)
         due = [a for a in world.auctions.values() if a.get("status") != "CLOSED"
                and a.get("currentLeader") != world.team
                and self.client.latency_ms + 25 < a.get("endsAtEpochMs", 0) - now_ms

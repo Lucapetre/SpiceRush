@@ -16,6 +16,7 @@ import logging
 import math
 from pathlib import Path
 import queue
+import random
 import signal
 import threading
 import time
@@ -331,6 +332,38 @@ class PricePlan:
     delta: float = 0.0
 
 
+@dataclass(frozen=True)
+class AuctionPolicy:
+    min_increment: int = 2
+    max_increment: int = 10
+    loss_step: int = 5
+    loss_threshold: int = 2
+    opening_bid: int = 100
+    opening_top_fraction: float = 0.2
+
+    def __post_init__(self) -> None:
+        if (not 2 <= self.min_increment <= self.max_increment or self.loss_step < 0
+                or self.loss_threshold < 1 or self.opening_bid < 0
+                or not math.isfinite(self.opening_top_fraction) or not 0 <= self.opening_top_fraction <= 1):
+            raise ValueError("Invalid auction policy: increments >= 2, nonnegative loss step/opening bid, "
+                             "positive loss threshold and top fraction in [0, 1] are required")
+
+
+def add_auction_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--snipe-min-increment", type=int, default=2, help="V2–V4: minimum random auction raise")
+    parser.add_argument("--snipe-max-increment", type=int, default=10, help="V2–V4: maximum random auction raise")
+    parser.add_argument("--snipe-loss-step", type=int, default=5, help="Extra raise per loss once the loss threshold is reached; provisional")
+    parser.add_argument("--snipe-loss-threshold", type=int, default=2, help="Consecutive confirmed auction losses before increasing raises")
+    parser.add_argument("--opening-bid", type=int, default=100, help="V2–V4: early bid for top-value outposts; 0 disables")
+    parser.add_argument("--opening-top-fraction", type=float, default=0.2, help="Fraction of outposts in the top opening-bid group; ties included")
+    parser.add_argument("--auction-seed", type=int, help="Optional reproducible bidding seed; live bots otherwise use independent randomness")
+
+
+def auction_policy_from_args(args: argparse.Namespace) -> AuctionPolicy:
+    return AuctionPolicy(args.snipe_min_increment, args.snipe_max_increment, args.snipe_loss_step,
+                         args.snipe_loss_threshold, args.opening_bid, args.opening_top_fraction)
+
+
 class BaseStrategy:
     """Common safety rules; each version defines its decision improvements."""
 
@@ -339,8 +372,11 @@ class BaseStrategy:
     supports_auto_ticks = False
     automatic_ticks = False
 
-    def __init__(self, client: GameClient) -> None:
+    def __init__(self, client: GameClient, auction_policy: AuctionPolicy | None = None,
+                 auction_seed: int | str | None = None) -> None:
         self.client = client
+        self.auction_policy = auction_policy or AuctionPolicy()
+        self.auction_seed = auction_seed
         self.reset()
 
     def reset(self) -> None:
@@ -351,6 +387,20 @@ class BaseStrategy:
         self.auctioned: set[int] = set()
         self.values: dict[int, StoreValue] = {}
         self.applied_plans: dict[int, PricePlan] = {}
+        self.auction_rng = random.Random(self.auction_seed)
+
+    def group_outposts(self) -> None:
+        """Optional value grouping for sniping strategies."""
+
+    def bid_amount(self, world: World, auction: Json, ceiling: float) -> int | None:
+        amount = max(world.settings.get("minBid", 1), auction.get("currentHighBid", 0) + 1)
+        return amount if amount <= ceiling else None
+
+    def auction_closed(self, auction: Json, store_id: int) -> None:
+        self.auctioned.add(store_id)
+
+    def confirm_auctions(self, world: World) -> None:
+        """Resolve closed rounds only after fresh ownership has been observed."""
 
     def action(self, method: str, path: str, body: Json | None = None) -> bool:
         try:
@@ -413,6 +463,7 @@ class BaseStrategy:
         eco = economics(world)
         rounds = [(a, self.auction_store(world, a)) for a in world.auctions.values()]
         self.values = {s["id"]: value_store(world, s, eco, self.bid_fraction) for s in world.stores.values()}
+        self.group_outposts()
         rounds.sort(key=lambda pair: self.values[pair[1]["id"]].profit if pair[1] else -1, reverse=True)
         for auction, store in rounds:
             if not store or auction.get("currentLeader") == world.team or auction.get("status") == "CLOSED":
@@ -420,15 +471,17 @@ class BaseStrategy:
             remaining = auction.get("endsAtEpochMs", 0) - now_ms
             if remaining <= self.client.latency_ms + 25 or not self.bid_window(world, auction, remaining):
                 continue
-            amount = max(world.settings.get("minBid", 1), auction.get("currentHighBid", 0) + 1)
-            if amount <= self.bid_amounts.get(auction["roundId"], 0):
+            ceiling = self.bid_ceiling(world, store, self.values)
+            amount = self.bid_amount(world, auction, ceiling)
+            if amount is None:
                 continue
-            if amount > self.bid_ceiling(world, store, self.values):
+            if amount <= self.bid_amounts.get(auction["roundId"], 0):
                 continue
             # Every admitted attempt consumes the team's cooldown, even rejections.
             self.last_bid_at = now
             if self.action("POST", "/auction/bid", {"roundId": auction["roundId"], "amount": amount}):
                 self.bid_amounts[auction["roundId"]] = amount
+                auction.update(currentHighBid=amount, currentLeader=world.team)
                 LOG.info("Bid round=%s amount=%s store=%s", auction["roundId"], amount, store["name"])
             return
 
@@ -583,6 +636,7 @@ class Runner:
             else:
                 LOG.info("Map membership unavailable; auction valuations use conservative estimates until disclosed")
             self.map_loaded = True
+        self.strategy.confirm_auctions(self.world)
         self.strategy.prepare(self.world)
         self.strategy.defend_new_stores(self.world)
         self.refresh_at = time.monotonic() + (0.75 if self.world.phase == "AUCTION" else 5)
@@ -617,7 +671,7 @@ class Runner:
             if data.get("status") == "CLOSED":
                 store = self.strategy.auction_store(world, data)
                 if store:
-                    self.strategy.auctioned.add(store["id"])
+                    self.strategy.auction_closed(data, store["id"])
                 world.auctions.pop(round_id, None)
                 self.refresh_at = 0  # Read actual ownership, including fallback awards.
             else:
@@ -760,6 +814,7 @@ def parse_args(version: str, argv: list[str] | None = None, *, allow_auto_ticks:
     parser.add_argument("--max-rating", type=float, default=5.0)
     parser.add_argument("--max-contracts", type=int, default=256)
     parser.add_argument("--log-level", choices=("debug", "info", "error"), default="info")
+    add_auction_arguments(parser)
     args = parser.parse_args(argv)
     server = urlsplit(args.server)
     if server.scheme not in {"http", "https"} or not server.netloc or server.query or server.fragment:
@@ -776,6 +831,10 @@ def parse_args(version: str, argv: list[str] | None = None, *, allow_auto_ticks:
         parser.error("Invalid duration fraction, elasticity or rating limits")
     if not 0 <= args.cancel_penalty_percent <= 100 or args.fulfillment_target > 1 or not 1 <= args.max_contracts <= 256:
         parser.error("Invalid cancellation penalty, fulfillment target or contract limit")
+    try:
+        auction_policy_from_args(args)
+    except ValueError as error:
+        parser.error(str(error))
     return args
 
 
@@ -791,7 +850,8 @@ def main(strategy_type: type[BaseStrategy], version: str, argv: list[str] | None
         signal.signal(sig, lambda *_: client.stopped.set())
     try:
         map_data = json.loads(args.map_data.read_text()) if args.map_data else None
-        strategy = strategy_type(client)
+        seed = None if args.auction_seed is None else f"{args.auction_seed}:{args.api_key}"
+        strategy = strategy_type(client, auction_policy_from_args(args), seed)
         strategy.automatic_ticks = args.playing_ticks is None
         if strategy.automatic_ticks:
             LOG.info("Provisional auction horizon=%s ticks; contract probing becomes available in PLAYING", ticks)

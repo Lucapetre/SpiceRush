@@ -8,8 +8,10 @@ from urllib.parse import urlsplit
 
 if __package__:
     from .run_six_bots import BOTS, BotSpec, bot_commands as build_commands, launch_bots, report
+    from .strategy_common import add_auction_arguments, auction_policy_from_args
 else:
     from run_six_bots import BOTS, BotSpec, bot_commands as build_commands, launch_bots, report
+    from strategy_common import add_auction_arguments, auction_policy_from_args
 
 
 TEAM_KEYS = tuple((spec.team, spec.default_key) for spec in BOTS) + (
@@ -37,12 +39,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--playing-ticks", type=int, default=50, help="Game length; provisional for V4 with --v4-auto-ticks")
     parser.add_argument("--v4-auto-ticks", action="store_true", help="Let V4 infer ticks in PLAYING; V3 keeps the supplied length")
     parser.add_argument("--log-level", choices=("debug", "info", "error"), default="info")
+    add_auction_arguments(parser)
     args = parser.parse_args(argv)
     server = urlsplit(args.server)
     if server.scheme not in {"http", "https"} or not server.netloc or server.query or server.fragment:
         parser.error("--server must be an HTTP(S) base URL")
     if not 1 <= args.playing_ticks <= 100000:
         parser.error("--playing-ticks must be in [1, 100000]")
+    try:
+        auction_policy_from_args(args)
+    except ValueError as error:
+        parser.error(str(error))
     return args
 
 

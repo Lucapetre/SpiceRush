@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bot_v1 import SurvivalStrategy
 from bot_v2 import CompetitiveStrategy
 from bot_v3 import OptimalStrategy
-from strategy_common import (Deferred, GameClient, GameReset, PricePlan, RequestError, Rules, Runner, World,
+from strategy_common import (AuctionPolicy, Deferred, GameClient, GameReset, PricePlan, RequestError, Rules, Runner, World,
                              allocate_stock, cancellation_refund, demand_pools, economics, game_round,
                              net_unit_cost, parse_args, projected_stock, value_store, willing_demand)
 
@@ -297,22 +297,22 @@ class StrategyTests(unittest.TestCase):
                      for p in range(eco.minimum, math.ceil(eco.reserve_price) + 1)}
             self.assertEqual(gains[plan.price], max(gains.values()))
 
-    def test_sniping_rebids_minimum_increment_after_team_cooldown(self):
+    def test_sniping_rebids_configured_increment_after_team_cooldown(self):
         world = make_world(phase="AUCTION")
         world.stores[12]["owner"] = None
         auction = {"roundId": 9, "storeName": "Outpost", "endsAtEpochMs": 10000, "status": "OPEN",
                    "currentHighBid": 7, "zoneNames": ["North", "South"]}
         world.auctions = {9: auction}
-        strategy = CompetitiveStrategy(self.client)
+        strategy = CompetitiveStrategy(self.client, AuctionPolicy(min_increment=4, max_increment=4, opening_bid=0))
         strategy.auction(world, now_ms=8000, now=0)
         self.assertEqual(self.client.calls, [])
         strategy.auction(world, now_ms=9100, now=1)
-        self.assertEqual(self.client.calls[-1][2], {"roundId": 9, "amount": 8})
-        auction.update(currentHighBid=8, currentLeader="Alpha")
+        self.assertEqual(self.client.calls[-1][2], {"roundId": 9, "amount": 11})
+        auction.update(currentHighBid=11, currentLeader="Alpha")
         strategy.auction(world, now_ms=9300, now=1.2)
         self.assertEqual(len(self.client.calls), 1)
         strategy.auction(world, now_ms=9700, now=1.6)
-        self.assertEqual(self.client.calls[-1][2]["amount"], 9)
+        self.assertEqual(self.client.calls[-1][2]["amount"], 15)
         auction["currentLeader"] = "Beta"
         strategy.auction(world, now_ms=9800, now=2.2)
         self.assertEqual(len(self.client.calls), 2)
@@ -629,7 +629,7 @@ class VariantHttpIntegrationTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(failure, [], result.stderr)
         self.assertEqual(calls[0][1], "/auction/bid")
-        self.assertEqual(calls[0][3]["amount"], 1)
+        self.assertEqual(calls[0][3]["amount"], 1 if version == 1 else 100)
         self.assertEqual(calls[1][1], "/stores/12/pricing")
         self.assertEqual(calls[1][3]["price"], 54)
         self.assertTrue(any(path == "/contracts" for _, path, _, _ in calls))
