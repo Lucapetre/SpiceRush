@@ -95,7 +95,7 @@ class FallbackTests(unittest.TestCase):
         roster = json.loads((TRAINING / "roster.json").read_text())
         source = next(row for row in roster if row.get("training_seed"))
         from spicesim.match import parse_spec
-        params = parse_spec(source["spec"]).overrides
+        params = {**parse_spec(source["spec"]).overrides, "base_aggression": 0.432123}
         guarded = {**params, "first_store_fallback": True}
         roster.append({"name": "seed-guarded", "training_seed": True, "spec": native_spec(guarded)})
         population = initial_population(roster, 4)

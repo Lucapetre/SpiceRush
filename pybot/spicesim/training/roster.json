@@ -126,7 +126,10 @@
   "training_seed": true,
   "source_name": "G10-C10-spice",
   "source_session": "20261205T105651Z",
-  "source_fingerprint": "69fc6f96b70970823929e3df7b7edfe684184b5d7b9b5a7c91dab549c6ec2288"
+  "source_fingerprint": "69fc6f96b70970823929e3df7b7edfe684184b5d7b9b5a7c91dab549c6ec2288",
+  "training_control": true,
+  "fallback_pair": "G10-C10-spice",
+  "fallback_variant": "baseline"
  },
  {
   "name": "seed-G09-C09-spice",
@@ -154,5 +157,64 @@
   "source_name": "G09-C07-spice",
   "source_session": "20261205T105651Z",
   "source_fingerprint": "74cea5e3639305101eea32cb95ebd8b1c2975a5534ccfcfaafad9fbd7028ee4a"
+ },
+ {
+  "name": "seed-guard-G10-C10-spice",
+  "spec": "spice:base_aggression=0.497,first_store_aggression=0.5,first_store_fallback=true,min_budget_frac=0.168,preferred_duration=12,premium_step=1,queue_patience=true,rating_discount=0.978,safety_stock=0.0,second_store_aggression=0.3,shade_bids=true,shade_factor=1.131,snipe_window_s=2.514,value_haircut=0.936",
+  "training_seed": true,
+  "origin": "Validated finalist with optional qualification fallback enabled",
+  "source_session": "20261205T105651Z",
+  "source_name": "guard-G10-C10-spice",
+  "source_fingerprint": "770cd26156d99682cc3075e0f02b2b03721f96ca6dfae4ec61588e7deabbba06",
+  "source_parent_fingerprint": "69fc6f96b70970823929e3df7b7edfe684184b5d7b9b5a7c91dab549c6ec2288",
+  "training_control": true,
+  "fallback_pair": "G10-C10-spice",
+  "fallback_variant": "fallback"
+ },
+ {
+  "name": "seed-guard-G09-C09-spice",
+  "spec": "spice:base_aggression=0.497,first_store_aggression=0.5,first_store_fallback=true,min_budget_frac=0.168,preferred_duration=12,premium_step=1,queue_patience=false,rating_discount=0.978,safety_stock=0.0,second_store_aggression=0.3,shade_bids=true,shade_factor=1.131,snipe_window_s=2.514,value_haircut=0.936",
+  "training_seed": true,
+  "origin": "Validated finalist with optional qualification fallback enabled",
+  "source_session": "20261205T105651Z",
+  "source_name": "guard-G09-C09-spice",
+  "source_fingerprint": "bc3ba34fc7253d334ac854105c8107428ed5528bbfc379ebf7bd8544b76b82de",
+  "source_parent_fingerprint": "2be6d3f32f565d3ac14bec3055cf331ec3cfea6e651407e20df75e03b05965a5"
+ },
+ {
+  "name": "seed-guard-G10-C09-spice",
+  "spec": "spice:base_aggression=0.497,first_store_aggression=0.9,first_store_fallback=true,min_budget_frac=0.184,preferred_duration=20,premium_step=5,queue_patience=true,rating_discount=0.978,safety_stock=0.12,second_store_aggression=0.302,shade_bids=true,shade_factor=0.727,snipe_window_s=2.478,value_haircut=0.476",
+  "training_seed": true,
+  "origin": "Validated finalist with optional qualification fallback enabled",
+  "source_session": "20261205T105651Z",
+  "source_name": "guard-G10-C09-spice",
+  "source_fingerprint": "1bae13df4cf1759cf90992a7255461e6ef6f7ee731e84aa5c475398cc504a149",
+  "source_parent_fingerprint": "21268039e4550eb97bdb31e3445e6cafb64ee9d6bfef8134058cc3a3731ee18e"
+ },
+ {
+  "name": "seed-guard-G09-C07-spice",
+  "spec": "spice:base_aggression=0.497,first_store_aggression=0.504,first_store_fallback=true,min_budget_frac=0.168,preferred_duration=12,premium_step=1,queue_patience=true,rating_discount=0.97,safety_stock=0.152,second_store_aggression=0.302,shade_bids=true,shade_factor=0.8,snipe_window_s=2.514,value_haircut=0.936",
+  "training_seed": true,
+  "origin": "Validated finalist with optional qualification fallback enabled",
+  "source_session": "20261205T105651Z",
+  "source_name": "guard-G09-C07-spice",
+  "source_fingerprint": "deeff255bf600f0d5a87b25c68376bfb696efbd2e91b0bf36106e89d5fdb9361",
+  "source_parent_fingerprint": "74cea5e3639305101eea32cb95ebd8b1c2975a5534ccfcfaafad9fbd7028ee4a"
+ },
+ {
+  "name": "seed-tuned500",
+  "spec": "spice:base_aggression=0.35,first_store_aggression=0.9,min_budget_frac=0.1,preferred_duration=50,premium_step=1,queue_patience=true,rating_discount=0.97,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.15,shade_bids=true,shade_factor=0.8,skip_ratio=0.0,snipe_window_s=2.314,value_haircut=0.8",
+  "training_seed": true,
+  "origin": "Colleague recommended 500-tick settings: skip_ratio=0, reserve_scale=0.3, duration=50",
+  "source_name": "seed-tuned500",
+  "source_fingerprint": "ff6e08dd4bb4e427edf95b58605976c34f4e6341a993a02ed9aa6365a490723d"
+ },
+ {
+  "name": "seed-tuned500-guard",
+  "spec": "spice:base_aggression=0.35,first_store_aggression=0.9,first_store_fallback=true,min_budget_frac=0.1,preferred_duration=50,premium_step=1,queue_patience=true,rating_discount=0.97,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.15,shade_bids=true,shade_factor=0.8,skip_ratio=0.0,snipe_window_s=2.314,value_haircut=0.8",
+  "training_seed": true,
+  "origin": "Colleague recommended 500-tick settings: skip_ratio=0, reserve_scale=0.3, duration=50",
+  "source_name": "seed-tuned500-guard",
+  "source_fingerprint": "d3e94b01b70d49e52288719bc4e2796d88eca7cd3197d04673f4bec88c6d6748"
  }
 ]

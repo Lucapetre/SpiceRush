@@ -196,11 +196,17 @@ cd pybot
 python3 -m spicesim.evolve --iterations 3 --games 16 --tick-list 500 --workers 8
 ```
 
-`--tick-list 50,60,80` permite jocuri mai scurte. `--weak-bots` admite cel
-mult 5 adversari intenționat slabi. Restul populației este selectat după
-**net worth final mediu**, cu DNQ raportat separat. Cei mai buni patru sunt
-păstrați; două controale fixe (`spice-sniper2` și `evo-G10-06`) sunt păstrate
-în toate iterațiile. Locurile rămase primesc mutații și încrucișări.
+Antrenarea pentru competiție folosește exclusiv **500 de tickuri**.
+`--weak-bots` admite cel mult 5 adversari intenționat slabi.
+Selecția penalizează DNQ în două moduri: un meci fără outpost contribuie cu
+**zero fitness**, iar **mai puține DNQ au prioritate față de orice câștig
+de net worth**. La același număr de DNQ se maximizează fitness-ul mediu.
+`net_worth` păstrează averea reală din joc; `fitness` este valoarea folosită
+în selecție, cu zero pentru meciurile DNQ.
+
+Cei mai buni patru și controalele fixe sunt păstrați în toate iterațiile.
+Locurile rămase primesc mutații și încrucișări. În roster, `training_control`
+păstrează un model fix, iar `training_seed` îi dă prioritate doar la start.
 
 Fiecare sesiune creează un director nou în `spicesim/training/sessions/`.
 Acesta conține configurația sesiunii și hash-urile surselor, hărțile,
@@ -219,21 +225,31 @@ de simulare folosesc `spawn`. Diferențele de terminatori LF/CRLF sunt acceptate
 
 Setup-ul de reluare folosește `spicesim/training/roster.json`: 20 de boți,
 40 de outposturi, 4 boți slabi, 10 iterații a câte 50 de meciuri și 500 de
-tickuri pe meci. Populația inițială include acum cei patru finaliști validați
-din sesiunea `20261205T105651Z`, cu parametrii originali fixați:
+tickuri pe meci. Populația inițială include cei patru finaliști validați
+din sesiunea `20261205T105651Z`, cu parametrii originali:
 
 - `seed-G10-C10-spice`;
 - `seed-G09-C09-spice`;
 - `seed-G10-C09-spice`;
 - `seed-G09-C07-spice`.
 
+Include și cele patru copii `seed-guard-*`, cu aceiași parametri și
+`first_store_fallback=true`, plus `seed-tuned500` și `seed-tuned500-guard`.
+Ultimele două includ recomandările colegului: `skip_ratio=0`,
+`reserve_scale=0.3`, `preferred_duration=50`, cu/fără fallback.
+Alături de ele sunt controalele `spice-sniper2` și `evo-G10-06`,
+adversarii `evo-mutant-B`, `spice-shade2`, `spice-shade`, `evo-G6` și cei
+patru boți slabi. În total: **16 strategii competitive + 4 boți slabi**.
+
 Prefixul `seed-` identifică modelele importate și evită coliziuni cu numele
 copiilor generați în noua sesiune. Intrările cu `training_seed: true` au
 prioritate la formarea populației, alături de controalele `spice-sniper2`
-și `evo-G10-06`. Restul locurilor sunt completate cu modelele vechi;
-populația rămâne la 16 strategii competitive și 4 boți slabi. În generațiile
-următoare se aplică selecția obișnuită: cele două controale sunt fixe, iar
-ceilalți boți sunt păstrați sau înlocuiți după performanță.
+și `evo-G10-06`. Sunt patru controale fixe: cele două controale vechi și
+perechea `seed-G10-C10-spice` / `seed-guard-G10-C10-spice`. Astfel, originalul
+și fallback-ul rămân comparabile pe toată durata trainingului.
+Fiecare iterație salvează `fallback-comparison.json`, cu diferențe de net
+worth și numărul de DNQ. Aceasta este monitorizare în același meci;
+comanda `compare_fallback` de mai jos face verificarea izolată A/B.
 
 Toate licitațiile sunt **secvențiale**, automat, fără un flag suplimentar.
 Mai mulți workeri pot rula meciuri diferite simultan.
@@ -255,7 +271,7 @@ python -m spicesim.worker --coordinator http://192.168.1.10:8765 --token TOKEN_C
 Actualizează codul și repornește workerii pe toate PC-urile înainte de
 reluare. Fiecare pornire a coordonatorului creează o sesiune nouă. La pornire
 afișează `auctions SEQUENTIAL` și lista `Starting models`, în care trebuie
-să apară cei patru finaliști cu prefixul `seed-`. În configurația sesiunii
+să apară finaliștii, copiile `seed-guard-*` și cele două variante `seed-tuned500*`. În configurația sesiunii
 și a fiecărui meci, `auction_strategy` este `SEQUENTIAL`.
 
 O sesiune deja pornită are populația fixată în memorie și în snapshot-uri.
@@ -393,17 +409,21 @@ strategie fixă; căutarea modifică parametrii obișnuiți.
 
 Comparația dintre original și varianta protejată folosește exclusiv **20 de
 jucători, 40 de outposturi, 4 boți slabi, 500 de tickuri și licitații
-secvențiale**. Include patru perechi original/protejat, cele două controale
-și șase adversari vechi:
+secvențiale**. Include finaliștii, controalele și un câmp mixt, inclusiv
+setările recomandate de coleg. Fiecare hartă rulează o dată ca bază, apoi
+de patru ori cu fallback-ul activat pentru câte un finalist. **Se schimbă
+doar flagul botului testat; numele, locurile, adversarii, harta și seed-ul
+rămân identice.** `--games 20` înseamnă 20 de hărți și 100 de meciuri.
+
+Pe coordonator:
 
 ```bash
-python -m spicesim.compare_fallback --games 32 --workers 8
+python -m spicesim.compare_fallback --games 20 --listen 0.0.0.0:8765 --token TOKEN_COMUN --workers 12
 ```
 
-Fiecare pereche joacă pe aceleași hărți, în același meci. Rezultatele includ
-net worth, DNQ și intervale de încredere pentru diferențele pereche.
-`training-roster.json` promovează cele mai bune patru strategii după net
-worth mediu și păstrează controalele. Folosește-l la următorul training
-prin `--roster CALE/training-roster.json`; celelalte comenzi pentru
-coordonator și workerii remote sunt aceleași. Actualizează codul pe toate
-PC-urile înainte de o sesiune nouă.
+Pe PC-urile suplimentare se folosește aceeași comandă `spicesim.worker` ca
+la training. Rulează comparația și trainingul pe rând dacă folosesc același
+port; workerii se repornesc pentru noua sesiune. Fără `--listen`, comparația
+rulează local. Rezultatele includ net worth, DNQ și intervale de încredere
+pentru diferențele pereche. Un singur eșantion nu produce o concluzie de
+superioritate. Actualizează codul pe toate PC-urile înainte de pornire.

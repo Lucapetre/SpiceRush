@@ -1,9 +1,10 @@
 """Training constraints, reproducibility, selection and deliberately weak bots."""
 from dataclasses import asdict
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -102,7 +103,7 @@ class EvolutionLeagueTests(unittest.TestCase):
     def test_promoted_models_are_included_even_when_the_legacy_seed_list_fills_the_population(self):
         roster = json.loads((TRAINING / "roster.json").read_text())
         promoted = [row for row in roster if row.get("training_seed")]
-        self.assertEqual(len(promoted), 4)
+        self.assertGreaterEqual(len(promoted), 4)
         # Put them last, as in a registry that already contains enough old models.
         roster = [row for row in roster if not row.get("training_seed")] + promoted
         population = initial_population(roster, 4)
@@ -141,6 +142,66 @@ class EvolutionLeagueTests(unittest.TestCase):
         self.assertEqual(table[0]["net_worth"], 300000)
         with self.assertRaises(ValueError):
             summarize([{"error": "failed match"}], population)
+
+    def test_dnq_is_zero_fitness_and_cannot_be_offset_by_other_large_scores(self):
+        population = [Member("safe", "spice", {}), Member("risky", "spice", {})]
+        results = [{"teams": [
+            {"team": "safe", "score": 200000, "rank": 2, "dnq": False, "paid_auction": 1},
+            {"team": "risky", "score": score, "rank": 1, "dnq": dnq, "paid_auction": 0}]}
+            for score, dnq in ((10000000, False), (100000, True))]
+        table = summarize(results, population)
+        self.assertEqual(table[0]["name"], "safe")
+        self.assertEqual(table[1]["fitness"], 5000000)
+        self.assertEqual(table[1]["dnq"], 1)
+
+    def test_default_roster_keeps_fallback_pair_and_colleague_variants(self):
+        roster = json.loads((TRAINING / "roster.json").read_text())
+        population = initial_population(roster, 4)
+        by_name = {member.name: member for member in population}
+        for name in ("seed-G10-C10-spice", "seed-guard-G10-C10-spice",
+                     "seed-tuned500", "seed-tuned500-guard"):
+            self.assertIn(name, set(by_name))
+        base = by_name["seed-G10-C10-spice"]
+        guard = by_name["seed-guard-G10-C10-spice"]
+        self.assertEqual(guard.params, {**base.params, "first_store_fallback": True})
+        fixed_names = {row["name"] for row in roster if row.get("training_control")} | set(CONTROL_NAMES)
+        controls = [member for member in population if member.name in fixed_names]
+        table = [{"name": member.name} for member in reversed(population)]
+        children = breed(population, table, controls, 2, 19)
+        self.assertTrue(fixed_names <= {member.name for member in children})
+
+    def test_training_saves_fixed_pair_comparisons_and_dnq_aware_selection(self):
+        class Pool:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def imap_unordered(self, function, assignments, **kwargs):
+                for roster, scenario in assignments:
+                    teams = []
+                    for i, row in enumerate(roster):
+                        dnq = row["name"] == "seed-G10-C10-spice" and scenario["index"] == 1
+                        teams.append({"team": row["name"], "score": 100000 if dnq else 1000000 - i,
+                                      "rank": i + 1, "dnq": dnq, "paid_auction": 1})
+                    yield {**scenario, "teams": teams, "wall_s": 1}
+
+        with tempfile.TemporaryDirectory() as temporary:
+            out = Path(temporary) / "run"
+            with patch("spicesim.evolve.mp.get_context", return_value=SimpleNamespace(Pool=lambda n: Pool())), \
+                    redirect_stdout(StringIO()):
+                self.assertEqual(main(["--games", "10", "--iterations", "2", "--out", str(out)]), 0)
+            summary = json.loads((out / "summary.json").read_text())
+            self.assertEqual(len(summary["manifest"]["controls"]), 4)
+            self.assertEqual(len(summary["manifest"]["fallback_pairs"]), 1)
+            for generation in (1, 2):
+                comparisons = json.loads((out / f"iteration-{generation:02d}/fallback-comparison.json").read_text())
+                self.assertEqual(comparisons[0]["baseline_dnq"], 1)
+                self.assertEqual(comparisons[0]["candidate_dnq"], 0)
+                table = summary["rounds"][generation - 1]["table"]
+                dnq_counts = [row["dnq"] for row in table]
+                self.assertEqual(dnq_counts, sorted(dnq_counts))
 
     def test_population_snapshots_preserve_models_and_native_settings(self):
         population = self.population()

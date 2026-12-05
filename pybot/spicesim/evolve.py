@@ -4,7 +4,7 @@
 
 Every game evaluates the entire population. Four deliberately poor opponents
 remain fixed; strategic bots evolve while the native and evolved controls stay.
-Selection uses mean final net worth, with DNQ counts reported separately.
+Selection minimizes DNQ first, then maximizes qualified final net worth.
 """
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ import time
 from spicebot.config import Settings
 
 from .engine import GameConfig
+from .fitness import paired_comparison, selection_key
 from .distributed import Coordinator, TOKEN_ENV, execute_payload, make_payload, source_manifest
 from .improve import GENOME_SPACE, SPICE_SPACE, mutate
 from .maps import REPO, coverage, load_map
@@ -35,8 +36,8 @@ from .runtime import _import_playbot
 from .tournament import TRAINING
 
 SEED_NAMES = (
-    "spice-sniper2", "evo-G10-06", "evo-A3", "spice-shade2", "evo-mutant-B",
-    "evo-A2", "spice-sniper", "spice-shade", "evo-G4", "evo-G6", "evo-G9",
+    "spice-sniper2", "evo-G10-06", "evo-mutant-B", "spice-shade2", "spice-shade", "evo-G6",
+    "evo-A3", "evo-A2", "spice-sniper", "evo-G4", "evo-G9",
     "evo-G10-15", "evo-G10-07", "evo-G10-04", "spice", "delta",
 )
 CONTROL_NAMES = SEED_NAMES[:2]
@@ -76,7 +77,8 @@ def initial_population(roster: list[dict], weak_bots: int) -> list[Member]:
 
     defaults = Settings(server="sim://", api_key="training")
     by_name = {row["name"]: row for row in roster}
-    priority = list(CONTROL_NAMES) + [row["name"] for row in roster if row.get("training_seed")]
+    priority = (list(CONTROL_NAMES) + [row["name"] for row in roster if row.get("training_control")]
+                + [row["name"] for row in roster if row.get("training_seed")])
     names = list(dict.fromkeys(priority + list(SEED_NAMES) + list(by_name)))
     strategic = []
     for name in names:
@@ -157,14 +159,16 @@ def summarize(results: list[dict], population: list[Member]) -> list[dict]:
     for member in population:
         games = [next(team for team in result["teams"] if team["team"] == member.name) for result in results]
         scores = [game["score"] for game in games]
+        qualified_scores = [game["score"] if not game["dnq"] else 0 for game in games]
         rows.append({"name": member.name, "kind": member.kind, "fingerprint": member.fingerprint,
                      "games": len(games), "net_worth": statistics.mean(scores),
+                     "fitness": statistics.mean(qualified_scores),
                      "score_se": statistics.stdev(scores) / len(scores)**0.5 if len(scores) > 1 else 0,
                      "worst_score": min(scores), "avg_rank": statistics.mean(game["rank"] for game in games),
                      "dnq": sum(game["dnq"] for game in games),
                      "wins": sum(game["rank"] == 1 for game in games),
                      "paid": statistics.mean(game["paid_auction"] for game in games)})
-    return sorted(rows, key=lambda row: (-row["net_worth"], row["dnq"], row["avg_rank"]))
+    return sorted(rows, key=selection_key)
 
 
 def breed(population: list[Member], table: list[dict], controls: list[Member], generation: int, seed: int) -> list[Member]:
@@ -211,15 +215,25 @@ def run_training(args) -> Path:
     ticks = [int(value) for value in args.tick_list.split(",")]
     roster = json.loads(args.roster.read_text())
     population = initial_population(roster, args.weak_bots)
-    controls = [copy.deepcopy(member) for member in population if member.name in CONTROL_NAMES]
+    control_names = list(dict.fromkeys(list(CONTROL_NAMES)
+                         + [row["name"] for row in roster if row.get("training_control")]))
+    controls = [copy.deepcopy(member) for member in population if member.name in control_names]
+    if len(controls) != len(control_names):
+        raise ValueError("All fixed controls must be present in the starting population")
+    fallback_pairs = {}
+    for row in roster:
+        if row.get("fallback_pair") and row["name"] in control_names:
+            fallback_pairs.setdefault(row["fallback_pair"], {})[row["fallback_variant"]] = row["name"]
+    fallback_pairs = [pair for pair in fallback_pairs.values() if {"baseline", "fallback"} <= pair.keys()]
     manifest = {"started_at": started.isoformat(), "pid": os.getpid(), "python": sys.version,
                 "iterations": args.iterations, "games_per_iteration": args.games, "teams": 20,
                 "outposts": 40, "weak_bots": args.weak_bots, "tick_list": ticks, "seed": args.seed,
                 "auction_strategy": "SEQUENTIAL",
                 "seed_models": [row["name"] for row in roster if row.get("training_seed")
                                 and any(member.name == row["name"] for member in population)],
-                "workers": args.workers, "selection": "mean final net worth; DNQ reported separately",
-                "controls": list(CONTROL_NAMES), "source_roster": roster,
+                "workers": args.workers, "selection": "DNQ count ascending, then qualified net worth descending",
+                "dnq_penalty": "DNQ contributes zero fitness and takes priority over net worth",
+                "controls": control_names, "fallback_pairs": fallback_pairs, "source_roster": roster,
                 "source_sha256": source_manifest(), "source_line_endings": "LF",
                 "remote": {"listen": args.listen, "lease_seconds": args.lease_seconds,
                            "max_attempts": args.max_attempts, "worker_timeout": args.worker_timeout,
@@ -282,7 +296,12 @@ def run_training(args) -> Path:
             results.sort(key=lambda result: result["index"])
             table = summarize(results, population)
             write_json(round_dir / "summary.json", table)
-            rounds.append({"iteration": generation, "table": table})
+            comparisons = [{**paired_comparison(results, pair["fallback"], pair["baseline"]),
+                            "method": "same-game tracking; use compare_fallback for isolated A/B"}
+                           for pair in fallback_pairs]
+            if comparisons:
+                write_json(round_dir / "fallback-comparison.json", comparisons)
+            rounds.append({"iteration": generation, "table": table, "fallback_comparisons": comparisons})
             best_row = next(row for row in table if row["kind"] != "weak")
             best = next(member for member in population if member.name == best_row["name"])
             write_json(directory / "best.json", {**asdict(best), "metrics": best_row, "iteration": generation})
@@ -355,6 +374,8 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError
     except ValueError:
         parser.error("--tick-list must contain integers between 1 and 100000")
+    if any(value != 500 for value in ticks):
+        parser.error("competition training requires 500 playing ticks")
     run_training(args)
     return 0
 

@@ -1,52 +1,69 @@
-"""Compare original and fallback finalists: 20 players, 40 outposts, 4 weak bots, 500 ticks.
+"""Paired fallback evaluation: 20 players, 40 outposts, 4 weak bots, 500 ticks.
 
-python -m spicesim.compare_fallback --games 32 --workers 8
+Each map runs once as a shared baseline and once per tested finalist with
+only that bot's fallback flag enabled. Maps, opponents, names and seats match.
 """
 from __future__ import annotations
 
 import argparse
 import copy
+from contextlib import ExitStack
 from datetime import datetime, timezone
 import json
+import math
 import multiprocessing as mp
+import os
 from pathlib import Path
-import random
 import time
 
-from .distributed import execute_payload, make_payload, source_manifest, validate_result
-from .evolve import (CONTROL_NAMES, Member, make_scenarios, native_spec, snapshot_population,
+from .distributed import Coordinator, TOKEN_ENV, execute_payload, make_payload, source_manifest, validate_result
+from .evolve import (CONTROL_NAMES, Member, initial_population, make_scenarios, snapshot_population,
                      summarize, write_json)
+from .fitness import paired_samples
 from .tournament import TRAINING
-from .validate import paired_comparison, read_population
+from .validate import read_population
 
 
 def build_population(session: Path) -> tuple[list[Member], list[tuple[str, str]]]:
-    summary = json.loads((session / "summary.json").read_text())
-    progress = json.loads((session / "progress.json").read_text())
-    if progress["status"] != "complete":
-        raise ValueError("Compare a completed training session")
-    last = summary["rounds"][-1]
-    initial = {member.name: member for member in read_population(session / "iteration-01/roster.json")}
+    summary = json.loads((session / 'summary.json').read_text())
+    if json.loads((session / 'progress.json').read_text())['status'] != 'complete':
+        raise ValueError('Compare a completed training session')
+    last = summary['rounds'][-1]
+    initial = {member.name: member for member in read_population(session / 'iteration-01/roster.json')}
     final = {member.name: member for member in read_population(session / f"iteration-{last['iteration']:02d}/roster.json")}
-    names = [row["name"] for row in last["table"] if row["kind"] == "spice"
-             and row["name"] not in CONTROL_NAMES][:4]
-    if len(names) != 4:
-        raise ValueError("Need four native finalists for the paired eight-player field")
-    paired, pairs = [], []
-    for name in names:
-        params = dict(final[name].params)
-        params.pop("first_store_fallback", None)
-        base = Member(f"base-{name}", "spice", params, [name])
-        guard = Member(f"guard-{name}", "spice", {**params, "first_store_fallback": True}, [name])
+    paired, pairs, used = [], [], set()
+    for row in last['table']:
+        if row['kind'] != 'spice' or row['name'] in CONTROL_NAMES:
+            continue
+        params = dict(final[row['name']].params)
+        params.pop('first_store_fallback', None)
+        base = Member('base-' + row['name'], 'spice', params, [row['name']])
+        if base.fingerprint in used:
+            continue
+        guard = Member('guard-' + row['name'], 'spice', {**params, 'first_store_fallback': True}, [row['name']])
         paired.extend((base, guard))
         pairs.append((guard.name, base.name))
-    fixed = [copy.deepcopy(initial[name]) for name in CONTROL_NAMES]
-    extras = [copy.deepcopy(initial[name]) for name in
-              ("evo-A3", "spice-shade2", "evo-mutant-B", "evo-A2", "spice-shade", "evo-G6")]
-    weak = [copy.deepcopy(member) for member in initial.values() if member.kind == "weak"]
-    if len(weak) != 4:
-        raise ValueError("This comparison uses four original weak opponents")
-    return fixed + paired + extras + weak, pairs
+        used.update((base.fingerprint, guard.fingerprint))
+        if len(pairs) == 4:
+            break
+    if len(pairs) != 4:
+        raise ValueError('Need four distinct native finalists')
+    selected = [copy.deepcopy(initial[name]) for name in CONTROL_NAMES] + paired
+    used.update(member.fingerprint for member in selected)
+    registry = json.loads((TRAINING / 'roster.json').read_text())
+    latest = initial_population(registry, 4)
+    tuned = [member for member in latest if member.name in ('seed-tuned500', 'seed-tuned500-guard')]
+    extras = tuned + [initial[row['name']] for row in summary['rounds'][0]['table'] if row['kind'] != 'weak']
+    for member in extras:
+        if len(selected) == 16:
+            break
+        if member.fingerprint not in used:
+            selected.append(copy.deepcopy(member))
+            used.add(member.fingerprint)
+    weak = [copy.deepcopy(member) for member in initial.values() if member.kind == 'weak']
+    if len(selected) != 16 or len(weak) != 4:
+        raise ValueError('Need 16 distinct strategic bots and four weak opponents')
+    return selected + weak, pairs
 
 
 def play(payload):
@@ -58,117 +75,120 @@ def play(payload):
 def run_comparison(args) -> Path:
     session = args.session.resolve()
     population, pairs = build_population(session)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out = (args.out or TRAINING / "comparisons" / f"{stamp}-fallback").resolve()
+    out = (args.out or TRAINING / 'comparisons' / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ-paired-fallback')).resolve()
     out.mkdir(parents=True, exist_ok=False)
     rows = snapshot_population(population, out)
+    by_name = {row['name']: row for row in rows}
     seen = set()
-    for path in session.glob("iteration-*/scenarios.json"):
-        seen.update(int(row["map_spec"].split(":")[1]) for row in json.loads(path.read_text()))
-    scenarios = make_scenarios(args.games, args.seed, [500], seen)
-    for scenario in scenarios:
-        scenario["case"] = "tribal20"
-        scenario["config"]["public_prices"] = False
-    jobs = [make_payload(rows, scenario) for scenario in scenarios]
-    random.Random(args.seed).shuffle(jobs)
-    manifest = {"mode": "paired_strategy_comparison", "source_session": str(session),
-                "source_sha256": source_manifest(), "pairs": pairs, "seed": args.seed,
-                "tribal_games": args.games, "players": 20, "outposts": 40, "weak_bots": 4, "playing_ticks": 500,
-                "auction_strategy": "SEQUENTIAL", "workers": args.workers,
-                "selection": "top four non-control strategies by mean net worth on tribal20",
-                "strategy_flag": "first_store_fallback; fixed per lineage, not mutated"}
-    write_json(out / "manifest.json", manifest)
-    write_json(out / "scenarios.json", scenarios)
-    for payload in jobs:
-        write_json(out / "maps" / f"{payload['scenario']['index']:03d}.json", payload["map"])
-    total = len(jobs)
-    start = time.perf_counter()
+    for path in session.glob('iteration-*/scenarios.json'):
+        seen.update(int(row['map_spec'].split(':')[1]) for row in json.loads(path.read_text()))
+    maps = make_scenarios(args.games, args.seed, [500], seen)
+    jobs = []
+    for map_index, original in enumerate(maps, 1):
+        original['config']['public_prices'] = False
+        for target in [None] + [base for _, base in pairs]:
+            scenario = {**original, 'index': len(jobs) + 1, 'map_index': map_index,
+                        'variant': 'fallback' if target else 'baseline', 'target': target}
+            field = copy.deepcopy(rows)
+            if target:
+                next(row for row in field if row['name'] == target)['params']['first_store_fallback'] = True
+            jobs.append(make_payload(field, scenario))
+    manifest = {'mode': 'isolated_paired_fallback', 'source_session': str(session), 'pairs': pairs,
+                'source_sha256': source_manifest(), 'players': 20, 'outposts': 40, 'weak_bots': 4,
+                'playing_ticks': 500, 'auction_strategy': 'SEQUENTIAL', 'seed': args.seed,
+                'maps': args.games, 'total_matches': len(jobs), 'workers': args.workers,
+                'selection': 'DNQ first, then qualified net worth', 'remote': bool(args.listen)}
+    write_json(out / 'manifest.json', manifest)
+    write_json(out / 'scenarios.json', [job['scenario'] for job in jobs])
+    for job in jobs:
+        write_json(out / 'maps' / f"{job['scenario']['map_index']:03d}.json", job['map'])
     results = []
-    if args.reuse:
-        prior = json.loads((args.reuse / "manifest.json").read_text())
-        for path, digest in manifest["source_sha256"].items():
-            if path != "pybot/spicesim/compare_fallback.py" and prior["source_sha256"].get(path) != digest:
-                raise ValueError(f"Cannot reuse results after game source changed: {path}")
-        old_rows = json.loads((args.reuse / "roster.json").read_text())
-        if {row["name"]: row["params"] for row in old_rows} != {row["name"]: row["params"] for row in rows}:
-            raise ValueError("Cannot reuse results from different models")
-        pending = []
-        for payload in jobs:
-            path = args.reuse / "matches" / f"{payload['scenario']['index']:03d}.json"
-            if path.exists():
-                result = json.loads(path.read_text())
-                validate_result(payload, result)
-                if "error" in result:
-                    raise ValueError("Cannot reuse a failed match")
-                results.append(result)
-                write_json(out / "matches" / path.name, result)
-            else:
-                pending.append(payload)
-        jobs = pending
-        manifest["reused_matches"] = len(results)
-        manifest["reused_from"] = str(args.reuse.resolve())
-        write_json(out / "manifest.json", manifest)
-        print(f"Reused {len(results)} completed 20-player matches; {len(jobs)} remain", flush=True)
+    start = time.perf_counter()
+    print(f'Comparison: {args.games} maps x {len(pairs) + 1} matches, 20 players/40 outposts/4 weak/500 ticks', flush=True)
     try:
-        with mp.get_context("spawn").Pool(args.workers) as pool:
-            for result in pool.imap_unordered(play, jobs, chunksize=1):
-                write_json(out / "matches" / f"{result['index']:03d}.json", result)
-                if "error" in result:
-                    raise ValueError(result["error"])
-                results.append(result)
-                write_json(out / "progress.json", {"status": "running", "completed": len(results),
-                                                    "total": total, "elapsed_s": time.perf_counter() - start})
-                print(f"Comparison {len(results)}/{total}: {result['case']}", flush=True)
-        groups = {}
-        for case, members in (("tribal20", population),):
-            games = sorted((row for row in results if row["case"] == case), key=lambda row: row["index"])
-            if not games:
-                continue
-            groups[case] = {"games": len(games), "table": summarize(games, members),
-                            "comparisons": [paired_comparison(games, guard, base) for guard, base in pairs]}
-        selected = [row["name"] for row in groups["tribal20"]["table"]
-                    if row["kind"] != "weak" and row["name"] not in CONTROL_NAMES][:4]
-        training_roster = []
-        for row in rows:
-            if row["kind"] == "weak":
-                continue
-            promoted = row["name"] in selected
-            name = f"seed-selected-{row['name']}" if promoted else row["name"]
-            training_roster.append({"name": name, "spec": row["spec"], "training_seed": promoted,
-                                    "source_fingerprint": row["fingerprint"], "source_name": row["name"],
-                                    "origin": "500-tick strategy comparison; frozen settings"})
-        write_json(out / "training-roster.json", training_roster)
-        write_json(out / "summary.json", {"manifest": manifest, "groups": groups, "selected": selected,
-                                           "training_roster": str(out / "training-roster.json"),
-                                           "elapsed_s": time.perf_counter() - start})
-        write_json(out / "progress.json", {"status": "complete", "completed": len(results), "total": total})
+        with ExitStack() as stack:
+            coordinator = None
+            if args.listen:
+                host, port = args.listen.rsplit(':', 1)
+                coordinator = stack.enter_context(Coordinator(host, int(port), args.token, args.lease_seconds,
+                                                              args.max_attempts, args.worker_timeout,
+                                                              assist_after=args.assist_after))
+                print(f'Coordinator listening on {host}:{coordinator.server.server_port}', flush=True)
+                if args.workers:
+                    coordinator.start_local_workers(args.workers)
+                outputs = coordinator.results(jobs)
+            else:
+                pool = stack.enter_context(mp.get_context('spawn').Pool(min(args.workers, len(jobs))))
+                outputs = pool.imap_unordered(play, jobs, chunksize=1)
+            for result in outputs:
+                progress = {'status': 'running', 'completed': len(results), 'total': len(jobs)}
+                if coordinator:
+                    progress['remote'] = coordinator.queue.stats()
+                if result is not None:
+                    write_json(out / 'matches' / f"{result['index']:03d}.json", result)
+                    if 'error' in result:
+                        raise ValueError(result['error'])
+                    results.append(result)
+                    progress['completed'] = len(results)
+                    print(f"Comparison {len(results)}/{len(jobs)}: map {result['map_index']} {result['variant']}", flush=True)
+                write_json(out / 'progress.json', progress)
+            baseline = {row['map_index']: row for row in results if row['variant'] == 'baseline'}
+            treatments = {(row['map_index'], row['target']): row for row in results if row['variant'] == 'fallback'}
+            comparisons = []
+            for guard, base in pairs:
+                a, b = [], []
+                for map_index in sorted(baseline):
+                    b.append(next(team for team in baseline[map_index]['teams'] if team['team'] == base))
+                    a.append(next(team for team in treatments[map_index, base]['teams'] if team['team'] == base))
+                comparisons.append(paired_samples(a, b, guard, base))
+            table = summarize(list(baseline.values()), population)
+            selected = [row['name'] for row in table if row['kind'] != 'weak' and row['name'] not in CONTROL_NAMES][:4]
+            write_json(out / 'summary.json', {'manifest': manifest, 'table': table, 'comparisons': comparisons,
+                                              'selected': selected, 'elapsed_s': time.perf_counter() - start})
+        write_json(out / 'progress.json', {'status': 'complete', 'completed': len(results), 'total': len(jobs)})
     except BaseException as error:
-        write_json(out / "progress.json", {"status": "failed", "completed": len(results),
-                                            "total": total, "error": f"{type(error).__name__}: {error}"})
+        write_json(out / 'progress.json', {'status': 'interrupted' if isinstance(error, KeyboardInterrupt) else 'failed',
+                                           'completed': len(results), 'total': len(jobs),
+                                           'error': f'{type(error).__name__}: {error}'})
         raise
-    for case, group in groups.items():
-        print(case, flush=True)
-        for comparison in group["comparisons"]:
-            print(json.dumps(comparison), flush=True)
-    print(f"Selected training seeds: {', '.join(selected)}", flush=True)
+    for comparison in comparisons:
+        print(json.dumps(comparison), flush=True)
     print(f"Complete: {out / 'summary.json'}", flush=True)
     return out
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--session", type=Path, default=TRAINING / "sessions/20261205T105651Z")
-    parser.add_argument("--games", type=int, default=32)
-    parser.add_argument("--reuse", type=Path, help="reuse completed matches from an interrupted identical comparison")
-    parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--seed", type=int, default=20261210)
-    parser.add_argument("--out", type=Path)
+    parser.add_argument('--session', type=Path, default=TRAINING / 'sessions/20261205T105651Z')
+    parser.add_argument('--games', type=int, default=20, help='fresh maps; five full matches per map')
+    parser.add_argument('--workers', type=int, default=min(8, mp.cpu_count()))
+    parser.add_argument('--seed', type=int, default=20261212)
+    parser.add_argument('--out', type=Path)
+    parser.add_argument('--listen')
+    parser.add_argument('--token', default=os.environ.get(TOKEN_ENV))
+    parser.add_argument('--lease-seconds', type=float, default=90)
+    parser.add_argument('--max-attempts', type=int, default=3)
+    parser.add_argument('--worker-timeout', type=float, default=0)
+    parser.add_argument('--assist-after', type=float, default=30)
     args = parser.parse_args(argv)
-    if not 10 <= args.games <= 100 or args.workers < 1:
-        parser.error("require 10-100 tribal games and workers >= 1")
+    if not 1 <= args.games <= 100 or args.workers < 0 or (not args.listen and args.workers == 0):
+        parser.error('require 1-100 maps and positive workers, or --listen for remote-only execution')
+    if (not math.isfinite(args.lease_seconds) or args.lease_seconds <= 0 or args.max_attempts < 1
+            or not math.isfinite(args.worker_timeout) or args.worker_timeout < 0
+            or not math.isfinite(args.assist_after) or (args.assist_after < 0 and args.assist_after != -1)):
+        parser.error('invalid lease, attempt, timeout or assistance settings')
+    if args.listen:
+        try:
+            host, port = args.listen.rsplit(':', 1)
+            if not host or not 0 <= int(port) <= 65535:
+                raise ValueError
+        except ValueError:
+            parser.error('--listen must be HOST:PORT')
+        if not args.token:
+            parser.error('--listen requires --token or SPICERUSH_TRAINING_TOKEN')
     run_comparison(args)
     return 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())

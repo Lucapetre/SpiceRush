@@ -138,7 +138,7 @@ def run_validation(args) -> Path:
                 "auction_strategy": "SEQUENTIAL",
                 "weak_bots": sum(member.kind == "weak" for member in population),
                 "seed": seed, "tick_list": ticks, "excluded_training_maps": sorted(excluded),
-                "metric": "mean final net worth; DNQ reported separately",
+                "metric": "DNQ count ascending, then qualified net worth descending; raw net worth also reported",
                 "ci95_method": "paired percentile bootstrap, 4000 samples; no multiple-comparison adjustment",
                 "workers": args.workers,
                 "remote": {"listen": args.listen, "lease_seconds": args.lease_seconds,
