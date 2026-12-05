@@ -201,7 +201,7 @@ Each store is offered once. Rounds default to 10 seconds; the practice-game requ
 
 Once every team in the participating roster owns the configured maximum number of stores (two by default), the server closes remaining rounds without further awards or charges and starts PLAYING immediately. The same rule applies to both auction strategies; actual ownership on the selected map determines whether the cap has been reached.
 
-`auctionStrategy: ZONE_PARALLEL` offers groups of stores concurrently. Bids do not reserve cash or store slots across rounds. Rounds close in descending order of their highest bid (ties by leading-bid timestamp), so earlier awards can force a later round to use a lower bid. Check the store's owner after closing; `currentLeader` in auction events remains the highest bidder even for a fallback award.
+**Our competition uses SEQUENTIAL auctions only.** The team's simulators (`pybot/spicesim`, `playbot`) support only SEQUENTIAL and reject ZONE_PARALLEL; see [AGENTS.md](AGENTS.md). For reference, the server also supports `auctionStrategy: ZONE_PARALLEL`, which offers groups of stores concurrently. Bids do not reserve cash or store slots across rounds. Rounds close in descending order of their highest bid (ties by leading-bid timestamp), so earlier awards can force a later round to use a lower bid. Check the store's owner after closing; `currentLeader` in auction events remains the highest bidder even for a fallback award.
 
 Server defaults come from [GameProperties.java](game-server/src/main/java/com/hackathon/retail/config/GameProperties.java) and the active profile. Per-game auction values are published as `auctionSettings` by `GET /game/state`. See [auction rules](docs/GAME_MANUAL.md#auction).
 

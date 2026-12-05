@@ -13,6 +13,11 @@ pip install -r requirements.txt          # doar `requests`
 python3 -m spicebot --server http://HOST:8080 --api-key KEY --playing-ticks N
 ```
 
+**Competiția: jocuri de 500 de tickuri, licitații exclusiv secvențiale
+(`SEQUENTIAL`).** Simulatorul (`spicesim`), antrenarea și validarea acceptă
+doar licitații secvențiale și resping `ZONE_PARALLEL`. Vezi și
+[AGENTS.md](../AGENTS.md).
+
 Botul se conectează, așteaptă în LOBBY, joacă licitația și faza PLAYING, apoi
 afișează clasamentul final și se oprește (`--persist` îl ține pornit pentru
 jocurile următoare).
@@ -32,7 +37,26 @@ cele din manual. Dacă organizatorii le schimbă, transmite-le botului:
 
 Flagurile de strategie (`--base-aggression`, `--value-haircut`,
 `--bid-safety-ms`, `--safety-stock`, `--no-cancel-trick` etc.) au valori
-testate și nu trebuie schimbate de obicei. Lista completă: `python3 -m spicebot -h`.
+testate și nu trebuie schimbate de obicei. Valorile implicite păstrează
+comportamentul modelelor salvate și al rosterelor de antrenare. Lista
+completă: `python3 -m spicebot -h`.
+
+**Setări recomandate pentru jocuri de 500 de tickuri.** Cele mai bune setări
+din sesiunea `20261205-20bots-40outposts`, plus trei schimbări validate în
+meciuri pereche în simulator (20 de echipe, 40 de outposturi):
+
+```bash
+python3 -m spicebot --server http://HOST:8080 --api-key KEY --playing-ticks 500 \
+  --base-aggression 0.35 --second-store-aggression 0.15 --snipe-window-s 2.314 \
+  --shade-bids --min-budget-frac 0.1 \
+  --skip-ratio 0 --reserve-scale 0.3 --preferred-duration 50
+```
+
+Pe meciurile cu licitații secvențiale, ultimele trei flaguri au adus +2,2M
+(17 din 18 meciuri mai bune) contra boților antrenați și +1,2M (15/18)
+într-un câmp mixt, față de aceleași setări fără ele. Contra boților simpli
+diferența e neglijabilă. Fără `--playing-ticks 500`, botul evaluează
+magazinele la licitație ca pentru un joc de 50 de tickuri.
 
 Testele (formulele serverului, exemplele din manual, optimizatorul de preț):
 
@@ -58,12 +82,20 @@ botul urmărește trei lucruri, în ordinea asta:
   anulare inclus). Când zona e disputată, valoarea primește o reducere
   (`--value-haircut`).
 - **Plafonul de ofertă** este agresivitate × valoare. Prima victorie
-  contează cel mai mult, de aceea agresivitatea e 0.9 pentru primul magazin
-  și 0.5 pentru al doilea. Din plafon se scad ofertele în care conducem deja
-  și o rezervă de capital de lucru pentru primele contracte.
-- **Selectivitate.** Când sunt mai multe magazine decât locuri libere la
-  ceilalți (deficit < 1), botul sare peste magazinele mai slabe decât
-  magazinul tipic care va mai apărea. Banii rămân pentru cele bune.
+  contează cel mai mult, de aceea agresivitatea pornește de la
+  `--base-aggression` și urcă spre `--first-store-aggression` cât timp
+  botul nu are încă un magazin. Pentru al doilea magazin e
+  `--second-store-aggression`. Din buget se scad ofertele în care conducem
+  deja și o rezervă de capital de lucru pentru primele contracte, înmulțită
+  cu `--reserve-scale` (0.3 e mai bun la 500 de tickuri; sub 0.2 botul
+  rămâne fără bani de marfă).
+- **Selectivitate.** Plafonul unui magazin mai slab decât cel tipic care va
+  mai apărea scade cu pătratul raportului dintre ele. Cu `--shade-bids`,
+  oferta nu trece de profitul în plus față de acel magazin. Sub
+  `--skip-ratio` (implicit 0.9) botul sare complet peste magazin. Cu
+  `--skip-ratio 0` nu mai sare: când toți boții sar peste aceleași
+  magazine, se bat pe cele bune, iar cei care pierd rămân cu un singur
+  magazin sau fără niciunul (DNQ).
 - **Evitarea DNQ.** Dacă botul nu are încă magazin și au mai rămas puține
   runde, agresivitatea crește. În ultima șansă oferă până la 90% din buget.
 - **Execuție.** Ceasul se sincronizează după headerul `Date` și ora
@@ -116,7 +148,10 @@ publice.
   livrare, primești înapoi 80% din costul celor 2 tickuri rămase. Costul
   unitar scade de la D/(D−1)·p la (D−1.6)/(D−2)·p. Exemplu pentru D = 12:
   1,04·p în loc de 1,09·p. Botul aplică trucul doar când rambursarea
-  valorează mai mult decât marfa pe care ar mai primi-o.
+  valorează mai mult decât marfa pe care ar mai primi-o. Contractele au
+  durata maximă permisă, până la `--preferred-duration` (implicit 12). Un D
+  mai mare face trucul mai ieftin pe unitate: la 500 de tickuri limita e 50,
+  iar `--preferred-duration 50` e mai bun.
 - **Finalul jocului.** Contractele care trec de ultimul tick se punctează la
   valoarea de rambursare, ceea ce e echivalent cu trucul. Botul nu mai
   comandă marfă pe care nu o poate vinde și coboară prețul ca să golească

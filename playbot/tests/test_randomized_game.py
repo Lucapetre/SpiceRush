@@ -137,7 +137,7 @@ class AuctionTests(unittest.TestCase):
             bid(game, 0, 1, 1)
         self.assertEqual(game.balance["Team 0"], 100000)
 
-    def test_parallel_fallback_when_high_bidder_has_reached_quota(self):
+    def test_fallback_when_high_bidder_has_reached_quota(self):
         scenario = small_scenario()
         scenario.settings["maxStoresPerTeam"] = 1
         game = Simulation(scenario, [IdleStrategy] * 2)
@@ -153,14 +153,14 @@ class AuctionTests(unittest.TestCase):
         self.assertEqual(game.stores[2]["owner"], "Team 1")
         self.assertEqual(game.acquisition, {"Team 0": 500, "Team 1": 10})
 
-    def test_parallel_batches_assign_hubs_once_and_merge_singletons(self):
-        scenario = small_scenario("ZONE_PARALLEL")
-        scenario.stores[1]["zones"] = ["Y"]
-        scenario.stores[2]["zones"] = ["Y"]
-        game = Simulation(scenario, [IdleStrategy] * 2)
-        batches = game.auction_batches()
-        self.assertEqual(len(batches), 1)
-        self.assertEqual(sorted(batches[0]), [1, 2, 3])
+    def test_auctions_are_sequential_only(self):
+        game = Simulation(small_scenario(), [IdleStrategy] * 2)
+        self.assertEqual(sorted(len(batch) for batch in game.auction_batches()), [1, 1, 1])
+        with self.assertRaises(ValueError):
+            small_scenario("ZONE_PARALLEL").validate()
+        with self.assertRaises(ValueError):
+            generate_scenario(0, auction="zone_parallel")
+        self.assertEqual(generate_scenario(0).auction_strategy, "SEQUENTIAL")
 
     def test_no_bids_leaves_outposts_unowned_without_rating_updates(self):
         game = Simulation(small_scenario(ticks=1), [IdleStrategy] * 2)
@@ -259,7 +259,7 @@ class BenchmarkTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory)
             first = subprocess.run([sys.executable, "playbot/run_randomized_game.py", "--seed", "42",
-                                    "--ticks", "1", "--topology", "isolated", "--auction", "zone-parallel",
+                                    "--ticks", "1", "--topology", "isolated",
                                     "--output", str(target / "first.json"), "--save-scenarios", str(target),
                                     "--trace", str(target / "events.jsonl")], cwd=root, capture_output=True, text=True, timeout=30)
             self.assertEqual(first.returncode, 0, first.stderr)

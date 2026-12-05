@@ -69,7 +69,9 @@ class Scenario:
                 or not 0 <= r.fulfillment_target <= 1 or r.max_contracts <= 0
                 or min(r.fulfillment_reward, r.stockout_penalty, r.rating_scale) < 0):
             raise ValueError("Invalid simulation rules")
-        if (not 500 <= self.tick_interval_ms <= 60000 or self.auction_strategy not in {"SEQUENTIAL", "ZONE_PARALLEL"}
+        if self.auction_strategy != "SEQUENTIAL":
+            raise ValueError("Only SEQUENTIAL auctions are simulated: the competition never uses ZONE_PARALLEL")
+        if (not 500 <= self.tick_interval_ms <= 60000
                 or self.settings["startingBalance"] <= 0 or self.settings["roundDurationSeconds"] <= 0
                 or self.settings["bidCooldownMs"] <= 0 or self.settings["pollIntervalMs"] <= 0
                 or self.settings["maxStoresPerTeam"] <= 0
@@ -84,6 +86,8 @@ def generate_scenario(seed: int, ticks: int = 50, topology: str = "random",
 
     Physical coordinates do not affect the engine; membership is the map's
     economic topology. All randomness is local so saving a seed reproduces it.
+    Auctions are always SEQUENTIAL. `auction="random"` (the default) only keeps
+    the random draw that used to pick the mode, so old seeds give the same maps.
     """
     rng = random.Random(seed)
     if topology == "random":
@@ -139,8 +143,11 @@ def generate_scenario(seed: int, ticks: int = 50, topology: str = "random",
                   "productCategory": "PRODUCE", "qualityTier": "STANDARD", "pricePerUnit": price,
                   "capacityPerTick": max(1, round(supply * capacities[index] / capacity_sum))}
                  for index, price in enumerate(prices)]
+    if auction.upper() not in ("RANDOM", "SEQUENTIAL"):
+        raise ValueError("Only SEQUENTIAL auctions are simulated: the competition never uses ZONE_PARALLEL")
     if auction.upper() == "RANDOM":
-        auction = rng.choice(("SEQUENTIAL", "ZONE_PARALLEL"))
+        rng.choice((0, 1))  # the former auction-mode draw; kept so seeds reproduce the same scenarios
+    auction = "SEQUENTIAL"
     result = Scenario(seed, topology, stores, zones, suppliers, rules, {
         "startingBalance": rng.randrange(70000, 140001, 10000),
         "roundDurationSeconds": 10, "pollIntervalMs": 250, "bidCooldownMs": 500,

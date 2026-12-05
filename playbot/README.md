@@ -50,7 +50,7 @@ The reference [bot.py](bot.py) remains independent. Four additional executables 
 |---|---|
 | [bot_v1.py](bot_v1.py) | **Survival:** dynamic map valuation, bids capped at 35% of estimated profit with working capital reserved, defensive pricing when a store is awarded, fixed theoretical profit price, one cheap available supplier per store per tick. |
 | [bot_v2.py](bot_v2.py) | **Competitive:** V1 plus 45% valuation cap, auction sniping, empty-shelf defense, emergency/economic cancellation of queued contracts, split supply, net endgame contract cost and final inventory liquidation. |
-| [bot_v3.py](bot_v3.py) | **Optimal:** V2 plus integer price optimization with exact multi-zone stock allocation, rating feedback and public rival prices, adaptive supplier offers, auction opportunity cost and parallel-batch prioritization, and cancellation of uneconomic final ACTIVE deliveries. |
+| [bot_v3.py](bot_v3.py) | **Optimal:** V2 plus integer price optimization with exact multi-zone stock allocation, rating feedback and public rival prices, adaptive supplier offers, auction opportunity cost (plus parallel-batch prioritization, unused because the competition auctions are SEQUENTIAL), and cancellation of uneconomic final ACTIVE deliveries. |
 | [bot_v4.py](bot_v4.py) | **Portfolio:** sustainable profit adjusted for game length and competition, monopoly shelf-clearing prices, net-surplus bidding, pair valuation and coordinated duopoly pricing, finite shared supplier capacity, and automatic discovery of the contract duration limit. |
 
 From this directory, choose a variant and use the organizer's actual game length:
@@ -258,14 +258,14 @@ python3 playbot/run_randomized_game.py --games 10 --mode mixed --paired --seed 4
 [random_scenarios.py](random_scenarios.py) generates seeded populations, shelf capacities, supplier prices and capacities, starting balances, and tribe membership. `--topology` chooses `crowded` (1–3 tribes by default), `clusters` (separate groups), `hubs` (overlapping memberships), `isolated` (40 separate tribes, one outpost each), or `random` (sample one of these families). `--tribes 1` puts all outposts in one tribe; `--topology isolated` gives 40 independent monopolies. Every tribe has an outpost and every outpost belongs to a tribe. These economic maps describe membership directly; scenario JSON is a simulator format, not a server-uploadable geographic map ZIP.
 
 ```sh
-python3 playbot/run_randomized_game.py --topology hubs --tribes 12 --auction zone-parallel
+python3 playbot/run_randomized_game.py --topology hubs --tribes 12
 python3 playbot/run_randomized_game.py --games 10 --ticks-range 50 400 --mode varied
 python3 playbot/run_randomized_game.py --seed 42 --save-scenarios scenarios --output results.json --trace events.jsonl
 python3 playbot/run_randomized_game.py --scenario scenarios/scenario-42.json --mode mixed --paired
 python3 playbot/run_randomized_game.py --games 100 --generate-only --save-scenarios scenarios
 ```
 
-`--auction random|sequential|zone-parallel` selects the auction mode (default: random). Sequential store order and action order are seeded. Zone-parallel batches follow the server's first-zone assignment and singleton merging. Bids obey the team-wide cooldown; payment occurs at award, and an ineligible or insolvent leading bidder can fall back to an older eligible bid. Unsold outposts stay unowned, so **40 offered outposts do not guarantee everyone wins two**. The report includes actual holdings and acquisition costs.
+Auctions are always **SEQUENTIAL**, as in the competition: one outpost per round. The simulator rejects ZONE_PARALLEL scenarios. Store order and action order are seeded. Bids obey the team-wide cooldown; payment occurs at award, and an ineligible or insolvent leading bidder can fall back to an older eligible bid. Unsold outposts stay unowned, so **40 offered outposts do not guarantee everyone wins two**. The report includes actual holdings and acquisition costs.
 
 The default horizon is `--ticks 50`; `--ticks-range MIN MAX` samples a horizon per map. The virtual tick interval defaults to **2000 ms**, with no real-time sleeping. Changing `--tick-interval-ms` does not change the number of playing ticks. All bots receive the exact horizon and rules in this benchmark; V4's automatic duration discovery is disabled so horizon uncertainty does not confound policy comparisons. Rival prices are private by default, and rivals' stock and contracts are hidden from policy observations. A saved scenario can set `public_prices` to expose prices.
 

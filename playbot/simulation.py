@@ -107,27 +107,10 @@ class Simulation:
             self.trace({"event": event, "tick": self.tick, "time_ms": self.time_ms, **data})
 
     def auction_batches(self):
+        """SEQUENTIAL auctions, the only mode used in the competition: one outpost per round."""
         ids = list(self.stores)
         self.rng.shuffle(ids)
-        if self.scenario.auction_strategy == "SEQUENTIAL":
-            return [[s] for s in ids]
-        # GameService.calculateBatches: first zone by ID owns each hub; merge
-        # singleton batches into the next batch (or previous for the last).
-        assigned, batches = set(), []
-        for zone_id in sorted(self.zones):
-            name = self.zones[zone_id]["name"]
-            batch = [s for s in ids if s not in assigned and name in self.stores[s]["zones"]]
-            if batch:
-                assigned.update(batch)
-                batches.append(batch)
-        while len(batches) > 1:
-            singleton = next((i for i, batch in enumerate(batches) if len(batch) == 1), None)
-            if singleton is None:
-                break
-            target = singleton + 1 if singleton + 1 < len(batches) else singleton - 1
-            batches[target].extend(batches[singleton])
-            batches.pop(singleton)
-        return batches
+        return [[s] for s in ids]
 
     def close_round(self, round_id):
         auction = self.auctions[round_id]

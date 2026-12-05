@@ -94,7 +94,6 @@ def parser() -> argparse.ArgumentParser:
                         help="Virtual playing tick interval; no real-time sleeping (default: 2000)")
     result.add_argument("--topology", choices=("random", *TOPOLOGIES), default="random")
     result.add_argument("--tribes", type=int, help="Tribe count, 1–40; isolated requires 40")
-    result.add_argument("--auction", choices=("random", "sequential", "zone-parallel"), default="random")
     result.add_argument("--scenario", type=Path, help="Replay one saved scenario instead of generating maps")
     result.add_argument("--save-scenarios", type=Path, help="Directory for reproducible scenario JSON files")
     result.add_argument("--generate-only", action="store_true", help="Save scenarios without running bots")
@@ -141,8 +140,9 @@ def main(argv: list[str] | None = None) -> int:
                 seed = loaded.seed if loaded else args.seed + index
                 ticks = (random.Random(seed ^ 0x71C5).randint(*args.ticks_range)
                          if args.ticks_range else args.ticks)
+                # Auctions are always SEQUENTIAL, as in the competition.
                 scenario = loaded or generate_scenario(seed, ticks, args.topology, args.tribes,
-                    args.auction.upper().replace("-", "_"), args.tick_interval_ms)
+                                                       tick_interval_ms=args.tick_interval_ms)
                 if args.save_scenarios:
                     write_json(args.save_scenarios / f"scenario-{seed}.json", scenario.to_dict())
                 if args.generate_only:

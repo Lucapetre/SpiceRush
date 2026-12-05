@@ -32,8 +32,8 @@ GENOME_SPACE = {
     "bid_fraction": (0.15, 0.7), "reserve_mult": (0.6, 1.5), "snipe_window_ms": (500, 7000),
     "jump_bid_ratio": (0.0, 0.1), "open_jump_ratio": (0.0, 0.05), "selective_floor_quantile": (0.0, 0.6),
     "monopoly_bid_bonus": (0.8, 1.6), "rating_weight": (0.0, 0.8), "markup_aggression": (0.0, 1.0),
-    "shelf_buffer_ticks": (0.0, 1.2), "margin_threshold": (0.8, 1.0),
-    "max_markup_cap": [3, 5, 8, 999], "contract_ticks": [0, 5, 8, 10, 15], "rating_horizon_ticks": [0, 10, 20],
+    "shelf_buffer_ticks": (0.0, 2.0), "margin_threshold": (0.8, 1.0),
+    "max_markup_cap": [3, 5, 6, 8, 999], "contract_ticks": [0, 5, 8, 10, 15], "rating_horizon_ticks": [0, 10, 20],
     "monopoly_zero_rating": [True, False], "smart_rival_prior": [True, False], "proactive_markup": [True, False],
     "actual_price_target": [True, False], "fast_start_supply": [True, False], "endgame_precision": [True, False],
     "capital_synergy": [True, False], "split_orders": [True, False], "buffer_stock_only": [True, False],
@@ -42,7 +42,7 @@ GENOME_SPACE = {
 SPICE_SPACE = {
     "base_aggression": (0.2, 0.9), "first_store_aggression": (0.5, 1.0), "second_store_aggression": (0.15, 0.9),
     "value_haircut": (0.4, 1.0), "snipe_window_s": (0.8, 3.0), "safety_stock": (0.0, 0.35),
-    "preferred_duration": [3, 5, 8, 12, 20], "rating_discount": (0.85, 0.995), "premium_step": [1, 2, 3, 5],
+    "preferred_duration": [5, 8, 12, 20, 30, 50], "rating_discount": (0.85, 0.995), "premium_step": [1, 2, 3, 5],
     "shade_factor": (0.3, 1.2), "min_budget_frac": (0.0, 0.3), "queue_patience": [True, False],
 }
 

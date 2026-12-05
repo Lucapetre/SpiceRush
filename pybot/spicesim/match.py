@@ -252,7 +252,7 @@ def _configure_logging(log_team: str | None) -> None:
 def config_from_args(a: argparse.Namespace) -> GameConfig:
     cfg = GameConfig(playing_ticks=a.ticks, tick_ms=a.tick_ms, round_s=a.round_s,
                      starting_balance=a.balance, public_prices=a.public_prices,
-                     expose_queued=a.expose_queued, auction_strategy=a.auction,
+                     expose_queued=a.expose_queued,
                      max_contract_fraction=a.contract_fraction)
     return cfg
 
@@ -265,7 +265,6 @@ def add_game_args(p: argparse.ArgumentParser) -> None:
     g.add_argument("--round-s", type=int, default=10)
     g.add_argument("--balance", type=int, default=100_000)
     g.add_argument("--contract-fraction", type=float, default=0.1)
-    g.add_argument("--auction", default="SEQUENTIAL", choices=["SEQUENTIAL", "ZONE_PARALLEL"])
     g.add_argument("--public-prices", action="store_true")
     g.add_argument("--expose-queued", action="store_true")
 

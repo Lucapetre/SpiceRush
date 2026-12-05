@@ -179,7 +179,46 @@ def _import_playbot():
     if str(PLAYBOT_DIR) not in sys.path:
         sys.path.insert(0, str(PLAYBOT_DIR))
     import strategy_common  # noqa: F401
+    _install_trade_cache(strategy_common)
     return strategy_common
+
+
+def _install_trade_cache(sc) -> None:
+    """Memoize World.zone_stores and demand_pools while a playbot strategy trades one tick.
+
+    Their trade() spends most of the simulation time recomputing these for the same stores
+    (rating_delta -> demand_pools -> zone_stores -> in_zone). Within one trade() call owners,
+    ratings and zone memberships of the World built for that tick do not change, so the cached
+    answers are identical. The cache lives on that World only (PlaybotAgent.after_tick creates
+    it): auctions and the playbot code itself are unaffected."""
+    if getattr(sc, "_trade_cache_installed", False):
+        return
+    import bot_v2, bot_v3, bot_v4, bot_evo  # noqa: E401,F401  (they import demand_pools by name)
+    zone_stores, pools = sc.World.zone_stores, sc.demand_pools
+
+    def cached_zone_stores(self, zone, owned_only=True):
+        cache = self.__dict__.get("_trade_cache")
+        if cache is None:
+            return zone_stores(self, zone, owned_only)
+        key = ("zone", zone["id"], owned_only)
+        if key not in cache:
+            cache[key] = zone_stores(self, zone, owned_only)
+        return list(cache[key])
+
+    def cached_pools(world, store, auction=False):
+        cache = world.__dict__.get("_trade_cache")
+        if cache is None:
+            return pools(world, store, auction)
+        key = ("pools", store["id"], store.get("rating", 3.0), auction)
+        if key not in cache:
+            cache[key] = pools(world, store, auction)
+        return dict(cache[key])
+
+    sc.World.zone_stores = cached_zone_stores
+    for module in (sc, bot_v2, bot_v3, bot_v4, bot_evo):
+        if getattr(module, "demand_pools", None) is pools:
+            module.demand_pools = cached_pools
+    sc._trade_cache_installed = True
 
 
 class PlaybotClient:
@@ -322,7 +361,9 @@ class PlaybotAgent:
     def after_tick(self, now_ms: int) -> None:
         # Match EvoRunner: only opted-in genomes get the initial tick-zero turn.
         if self.engine.phase == "PLAYING" and (self.engine.tick > 0 or self.fast_start_supply):
-            self.strategy.trade(self.view())
+            world = self.view()
+            world._trade_cache = {}  # see _install_trade_cache
+            self.strategy.trade(world)
 
 
 class WeakbotAgent:

@@ -268,7 +268,7 @@ class AuctionManager:
         for sid in store_ids:
             _, units = self.store_value(sid)
             total += units * 1.15 * cheap * d_first * 1.05
-        return total + 1500.0
+        return (total + 1500.0) * bot.settings.reserve_scale
 
     def cap_for(self, r: Round) -> int:
         cap = self._regular_cap_for(r)
@@ -332,7 +332,7 @@ class AuctionManager:
         threshold = self.future_threshold(sid, max(1, free_slots), remaining_after)
         if threshold and value < threshold and not urgent:
             ratio = value / threshold
-            if self.scarcity() < 1.0 and ratio < 0.9:
+            if self.scarcity() < 1.0 and ratio < s.skip_ratio:
                 return 0  # rivals cannot absorb the remaining stores: wait for a better one
             alpha *= ratio ** 2
         cap = alpha * value

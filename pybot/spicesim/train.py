@@ -193,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     maps = available_maps() + ["random"] if a.maps == "all" else a.maps.split(",")
     pool = parse_pool(a.opponents)
     base_cfg = dict(tick_ms=a.tick_ms, round_s=a.round_s, starting_balance=a.balance,
-                    public_prices=a.public_prices, expose_queued=a.expose_queued, auction_strategy=a.auction,
+                    public_prices=a.public_prices, expose_queued=a.expose_queued,
                     max_contract_fraction=a.contract_fraction)
     teams = [int(x) for x in a.teams.split(",")]
     ticks = [int(x) for x in a.tick_list.split(",")]

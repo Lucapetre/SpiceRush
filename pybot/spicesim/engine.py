@@ -57,9 +57,13 @@ class GameConfig:
     max_contract_fraction: float = 0.1
     public_prices: bool = False
     expose_queued: bool = False
-    auction_strategy: str = "SEQUENTIAL"  # or ZONE_PARALLEL
+    auction_strategy: str = "SEQUENTIAL"  # the only mode: the competition never uses ZONE_PARALLEL
     max_contracts_total: int = 5000
     max_live_contracts: int = 256
+
+    def __post_init__(self) -> None:
+        if self.auction_strategy != "SEQUENTIAL":
+            raise ValueError("Only SEQUENTIAL auctions are simulated: the competition never uses ZONE_PARALLEL")
 
     @property
     def max_contract_duration(self) -> int:
@@ -138,7 +142,6 @@ class Bid:
 class Round:
     id: int
     store_id: int
-    batch: int = 0
     status: str = "PENDING"
     start_ms: int | None = None
     end_ms: int | None = None
@@ -230,40 +233,13 @@ class Engine:
             s.owner, s.rating = None, self.cfg.initial_rating
         for sup in self.suppliers.values():
             sup.used = 0
-        # Rounds come from a Set<Store> without equals/hashCode: effectively random order.
-        if self.cfg.auction_strategy == "ZONE_PARALLEL":
-            for b, batch in enumerate(self._batches()):
-                for sid in batch:
-                    self.rounds.append(Round(len(self.rounds) + 1, sid, b))
-        else:
-            ids = list(self.stores)
-            self.rng.shuffle(ids)
-            for sid in ids:
-                self.rounds.append(Round(len(self.rounds) + 1, sid))
+        # SEQUENTIAL: one round at a time. Rounds come from a Set<Store> without
+        # equals/hashCode: effectively random order.
+        ids = list(self.stores)
+        self.rng.shuffle(ids)
+        for sid in ids:
+            self.rounds.append(Round(len(self.rounds) + 1, sid))
         self.open_next_round(now_ms)
-
-    def _batches(self) -> list[list[int]]:
-        """GameService.calculateBatches."""
-        assigned: set[int] = set()
-        raw: list[list[int]] = []
-        for zid in sorted(self.zones):
-            members = list(self.zones[zid].store_ids)
-            self.rng.shuffle(members)
-            batch = [sid for sid in members if sid not in assigned]
-            assigned.update(batch)
-            if batch:
-                raw.append(batch)
-        changed = True
-        while changed and len(raw) > 1:
-            changed = False
-            for i, b in enumerate(raw):
-                if len(b) == 1:
-                    into = i + 1 if i + 1 < len(raw) else i - 1
-                    raw[into].extend(b)
-                    raw.pop(i)
-                    changed = True
-                    break
-        return raw
 
     def open_rounds(self) -> list[Round]:
         return [r for r in self.rounds if r.status == "OPEN"]
@@ -273,30 +249,14 @@ class Engine:
         if self.close_rounds_if_all_at_limit(now_ms):
             return
         dur = self.cfg.round_s * 1000
-        if self.cfg.auction_strategy == "ZONE_PARALLEL":
-            def key(r: Round):
-                h = r.high()
-                return (-(h.amount if h else 0), h.ts_ms if h else math.inf)
-            for r in sorted(self.open_rounds(), key=key):
-                self.close_round(r)
-            if self.close_rounds_if_all_at_limit(now_ms):
-                return
-            pending = [r for r in self.rounds if r.status == "PENDING"]
-            if not pending:
-                return
-            nb = min(r.batch for r in pending)
-            for r in pending:
-                if r.batch == nb:
-                    r.status, r.start_ms, r.end_ms = "OPEN", now_ms, now_ms + dur
-        else:
-            for r in self.open_rounds()[:1]:
-                self.close_round(r)
-            if self.close_rounds_if_all_at_limit(now_ms):
-                return
-            pending = [r for r in self.rounds if r.status == "PENDING"]
-            if pending:
-                r = pending[0]
-                r.status, r.start_ms, r.end_ms = "OPEN", now_ms, now_ms + dur
+        for r in self.open_rounds()[:1]:
+            self.close_round(r)
+        if self.close_rounds_if_all_at_limit(now_ms):
+            return
+        pending = [r for r in self.rounds if r.status == "PENDING"]
+        if pending:
+            r = pending[0]
+            r.status, r.start_ms, r.end_ms = "OPEN", now_ms, now_ms + dur
 
     def _eligible(self, team: str) -> bool:
         return team in self.teams and team in self.participants and self.owned_count(team) < self.cfg.max_stores
@@ -357,15 +317,9 @@ class Engine:
         if self.close_rounds_if_all_at_limit(now_ms):
             self.start_game(now_ms)
             return
-        if self.cfg.auction_strategy == "ZONE_PARALLEL":
-            opened = self.open_rounds()
-            expired = bool(opened) and all(r.end_ms is not None and now_ms >= r.end_ms for r in opened)
-            if expired or not opened:
-                self.open_next_round(now_ms)
-        else:
-            opened = self.open_rounds()
-            if opened and opened[0].end_ms is not None and now_ms >= opened[0].end_ms:
-                self.open_next_round(now_ms)
+        opened = self.open_rounds()
+        if opened and opened[0].end_ms is not None and now_ms >= opened[0].end_ms:
+            self.open_next_round(now_ms)
         if self.all_rounds_closed():
             self.start_game(now_ms)
             return
