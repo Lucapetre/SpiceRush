@@ -150,7 +150,7 @@ Toate echipele pornesc cu 100.000.
 
 ## Antrenare evolutivă cu 20 de boți
 
-Simulatorul rulează întreaga populație pe 10–20 de hărți noi pe iterație,
+Simulatorul rulează întreaga populație pe 10–100 de hărți noi pe iterație,
 fiecare cu exact 40 de outposturi. Implicit sunt 16 strategii competitive și
 4 adversari intenționat slabi: unul nu licitează, unul cheltuie tot bugetul
 pe un outpost și nu mai tranzacționează, iar doi iau decizii aleatoare.
@@ -184,7 +184,7 @@ de simulare folosesc `spawn`. Diferențele de terminatori LF/CRLF sunt acceptate
 Pe PC-ul principal pornește coordonatorul:
 
 ```bash
-python -m spicesim.evolve --listen 0.0.0.0:8765 --token TOKEN_COMUN --workers 4 --iterations 3 --games 16 --tick-list 500
+python -m spicesim.evolve --listen 0.0.0.0:8765 --token TOKEN_COMUN --workers 4 --iterations 3 --games 50 --tick-list 500
 ```
 
 Pe fiecare PC suplimentar pornește un lucrător, înlocuind IP-ul cu adresa
@@ -196,7 +196,9 @@ python -m spicesim.worker --coordinator http://192.168.1.10:8765 --token TOKEN_C
 
 `--workers` este numărul de meciuri simultane pe PC-ul respectiv. Pe
 coordonator, `--workers 0` rezervă tot calculul pentru PC-urile suplimentare.
-Cu 16 meciuri pe iterație sunt utile cel mult 16 procese simultane.
+`--games` admite 10–100 de meciuri pe iterație; valoarea implicită rămâne 16.
+Toate PC-urile folosesc aceeași coadă: un proces liber preia imediat
+următorul meci disponibil, indiferent câte meciuri au terminat celelalte PC-uri.
 Tokenul trebuie să coincidă; poate fi transmis și prin variabila de mediu
 `SPICERUSH_TRAINING_TOKEN`, fără argumentul `--token`.
 
@@ -206,15 +208,37 @@ Fiecare proces simulează local întregul meci cu 20 de boți și 40 de outpostu
 Coordonatorul colectează rezultatele și trece la generația următoare după
 terminarea tuturor meciurilor. Progresul include lucrătorii și reîncercările.
 
+Când coada este goală, un PC liber poate ajuta alt PC cu un meci început
+de cel puțin `--assist-after` secunde (implicit 30). Sunt permise cel mult
+două copii simultane și o singură copie ajutătoare pe încercare. Primul
+rezultat valid este acceptat, iar cealaltă copie este oprită la următoarea
+confirmare de activitate (la cel mult 5 secunde, cât timp conexiunea funcționează).
+Această copie nu consumă o reîncercare suplimentară. Folosește
+`--assist-after 0` pentru ajutor imediat sau `--assist-after -1` pentru
+a limita distribuirea la meciuri din coadă și atribuiri expirate.
+
 Lucrătorii confirmă periodic că sunt activi. După expirarea unei atribuiri
 (`--lease-seconds`, implicit 90), meciul poate fi preluat de alt PC.
 Rezultatele întârziate sau duplicate nu suprascriu rezultatul acceptat.
 După `--max-attempts` încercări (implicit 3), un meci eșuat oprește selecția;
-rezultatele parțiale sunt păstrate. `--worker-timeout` limitează așteptarea
-fără contact de la niciun lucrător (implicit 300 de secunde).
+o încercare care are două copii eșuează doar dacă ambele copii eșuează.
+Rezultatele parțiale sunt păstrate. `--worker-timeout` limitează așteptarea
+fără contact de la niciun lucrător; implicit este 0, adică așteptare nelimitată,
+astfel încât sesiunea poate continua când PC-urile revin online.
+
+Lucrătorii se reconectează automat, cu pauze între încercări de cel mult
+5 secunde. Implicit, `--connect-timeout 0` continuă încercările până când
+coordonatorul revine sau lucrătorul este oprit. O valoare pozitivă păstrează
+opțiunea de ieșire după acel număr de secunde offline. Rezultatele deja
+calculate sunt păstrate în memorie și retrimise dacă atribuirea mai este
+valabilă; atribuiri expirate sau câștigate de alt PC sunt abandonate.
+Dacă înregistrarea nu mai există, lucrătorul se înregistrează din nou automat.
+Tokenurile greșite și versiunile de cod incompatibile rămân erori explicite.
 
 Transportul HTTP este destinat unui LAN de încredere; permite portul TCP
 8765 pe coordonator. Pentru acces din afara LAN folosește un tunel SSH.
 Coordonatorul trebuie să rămână pornit pe durata sesiunii. La terminare,
-lucrătorii conectați se opresc; un lucrător care pierde complet conexiunea
-iese după `--connect-timeout` secunde (implicit 60).
+lucrătorii conectați se opresc. Un lucrător deconectat continuă implicit
+să aștepte reconectarea. Actualizează codul și repornește toate PC-urile
+împreună înainte de o sesiune nouă; protocolul și hash-urile surselor trebuie
+să coincidă.

@@ -1,4 +1,4 @@
-"""Evolve a 20-bot league on 10-20 fresh, 40-outpost maps per generation.
+"""Evolve a 20-bot league on 10-100 fresh, 40-outpost maps per generation.
 
     python -m spicesim.evolve --iterations 3 --games 16 --tick-list 500 --workers 8
 
@@ -216,7 +216,8 @@ def run_training(args) -> Path:
                 "controls": list(CONTROL_NAMES), "source_roster": roster,
                 "source_sha256": source_manifest(), "source_line_endings": "LF",
                 "remote": {"listen": args.listen, "lease_seconds": args.lease_seconds,
-                           "max_attempts": args.max_attempts, "worker_timeout": args.worker_timeout}}
+                           "max_attempts": args.max_attempts, "worker_timeout": args.worker_timeout,
+                           "assist_after": args.assist_after}}
     write_json(directory / "manifest.json", manifest)
     progress = {"status": "running", "iteration": 0, "completed_matches": 0,
                 "total_matches": args.iterations * args.games, "pid": os.getpid()}
@@ -231,7 +232,8 @@ def run_training(args) -> Path:
         if args.listen:
             host, port = args.listen.rsplit(":", 1)
             coordinator = stack.enter_context(Coordinator(host, int(port), args.token, args.lease_seconds,
-                                                          args.max_attempts, args.worker_timeout))
+                                                          args.max_attempts, args.worker_timeout,
+                                                          assist_after=args.assist_after))
             print(f"Coordinator listening on {host}:{coordinator.server.server_port}; waiting for workers", flush=True)
             if args.workers:
                 coordinator.start_local_workers(args.workers)
@@ -318,15 +320,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--token", default=os.environ.get(TOKEN_ENV), help=f"shared worker token or {TOKEN_ENV}")
     parser.add_argument("--lease-seconds", type=float, default=90)
     parser.add_argument("--max-attempts", type=int, default=3)
-    parser.add_argument("--worker-timeout", type=float, default=300, help="fail after this many seconds without worker contact")
+    parser.add_argument("--worker-timeout", type=float, default=0, help="fail after this many seconds without worker contact; 0 waits indefinitely")
+    parser.add_argument("--assist-after", type=float, default=30, help="idle workers help matches older than this many seconds; -1 disables assistance")
     args = parser.parse_args(argv)
-    if args.iterations < 1 or not 10 <= args.games <= 20 or not 0 <= args.weak_bots <= 5 or args.workers < 0:
-        parser.error("require iterations >= 1, 10-20 games, 0-5 weak bots and workers >= 0")
+    if args.iterations < 1 or not 10 <= args.games <= 100 or not 0 <= args.weak_bots <= 5 or args.workers < 0:
+        parser.error("require iterations >= 1, 10-100 games, 0-5 weak bots and workers >= 0")
     if args.workers == 0 and not args.listen:
         parser.error("--workers 0 requires --listen and remote workers")
     if (not math.isfinite(args.lease_seconds) or args.lease_seconds <= 0 or args.max_attempts < 1
-            or not math.isfinite(args.worker_timeout) or args.worker_timeout <= 0):
-        parser.error("lease duration, worker timeout and maximum attempts must be positive")
+            or not math.isfinite(args.worker_timeout) or args.worker_timeout < 0):
+        parser.error("lease duration and maximum attempts must be positive; worker timeout must be nonnegative")
+    if not math.isfinite(args.assist_after) or (args.assist_after < 0 and args.assist_after != -1):
+        parser.error("--assist-after must be nonnegative, or -1 to disable assistance")
     if args.listen:
         try:
             host, port = args.listen.rsplit(":", 1)

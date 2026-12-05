@@ -1,13 +1,16 @@
 """Training constraints, reproducibility, selection and deliberately weak bots."""
 from dataclasses import asdict
+from contextlib import redirect_stderr
+from io import StringIO
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from spicesim.engine import GameConfig, MapData
 from spicesim.evolve import (CONTROL_NAMES, Member, breed, initial_population, make_scenarios,
-                            native_spec, snapshot_population, summarize)
+                            main, native_spec, snapshot_population, summarize)
 from spicesim.maps import load_map
 from spicesim.match import parse_spec, run_match
 from spicesim.tournament import TRAINING
@@ -44,6 +47,23 @@ class WeakbotTests(unittest.TestCase):
 class EvolutionLeagueTests(unittest.TestCase):
     def population(self):
         return initial_population(json.loads((TRAINING / "roster.json").read_text()), 4)
+
+    def test_cli_accepts_fifty_and_one_hundred_games_but_rejects_out_of_range(self):
+        with patch("spicesim.evolve.run_training") as training:
+            for count in (50, 100):
+                self.assertEqual(main(["--games", str(count)]), 0)
+                self.assertEqual(training.call_args.args[0].games, count)
+            training.reset_mock()
+            for count in (9, 101):
+                with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error:
+                    main(["--games", str(count)])
+                self.assertEqual(error.exception.code, 2)
+            training.assert_not_called()
+
+    def test_one_hundred_games_have_distinct_maps(self):
+        scenarios = make_scenarios(100, 19, [500], set())
+        self.assertEqual(len(scenarios), 100)
+        self.assertEqual(len({game["map_spec"] for game in scenarios}), 100)
 
     def test_every_iteration_has_fresh_reproducible_maps_with_exactly_forty_outposts(self):
         seen = set()

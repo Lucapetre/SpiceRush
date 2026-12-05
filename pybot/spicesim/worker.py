@@ -16,7 +16,7 @@ import threading
 import time
 from urllib.error import URLError
 
-from .distributed import Client, TOKEN_ENV, execute_payload, runtime_signature
+from .distributed import Client, RemoteError, TOKEN_ENV, execute_payload, runtime_signature
 
 
 def _execute(payload, connection) -> None:
@@ -45,10 +45,10 @@ class Slot:
 
 
 def run_worker(url: str, token: str, workers: int, name: str, *, stop=None,
-               connect_timeout: float = 60, poll_seconds: float = 0.25, quiet: bool = False) -> None:
-    if (workers < 1 or not math.isfinite(connect_timeout) or connect_timeout <= 0
+               connect_timeout: float = 0, poll_seconds: float = 0.25, quiet: bool = False) -> None:
+    if (workers < 1 or not math.isfinite(connect_timeout) or connect_timeout < 0
             or not math.isfinite(poll_seconds) or poll_seconds <= 0):
-        raise ValueError("worker count and timeout intervals must be positive")
+        raise ValueError("workers and poll interval must be positive; reconnect timeout must be nonnegative")
     stop = stop if stop is not None else threading.Event()
     client = Client(url, token)
     signature = runtime_signature()
@@ -60,26 +60,46 @@ def run_worker(url: str, token: str, workers: int, name: str, *, stop=None,
         last_contact = time.monotonic()
         return result
 
-    registration = None
-    while not stop.is_set() and registration is None:
-        try:
-            registration = call("/register", {"name": name, "signature": signature})
-        except (URLError, TimeoutError, OSError) as error:
-            if time.monotonic() - last_contact >= connect_timeout:
-                raise ConnectionError(f"Cannot reach training coordinator: {error}") from error
-            stop.wait(1)
-    if registration is None:
-        return
-    worker_id = registration["worker_id"]
-    interval = registration["lease_seconds"] / 3
-    next_heartbeat = time.monotonic() + interval
-    if not quiet:
-        print(f"Connected as {name}: {workers} match processes", flush=True)
+    worker_id = None
+    interval, next_heartbeat, retry_delay = 1.0, 0.0, 1.0
+    reconnecting = False
+
+    def connection_failed(error):
+        nonlocal reconnecting, retry_delay
+        if connect_timeout and time.monotonic() - last_contact >= connect_timeout:
+            raise ConnectionError(f"Lost training coordinator: {error}") from error
+        if not reconnecting and not quiet:
+            print(f"Coordinator unavailable; reconnecting: {error}", flush=True)
+        reconnecting = True
+        stop.wait(retry_delay)
+        retry_delay = min(5.0, retry_delay * 2)
+
     context = mp.get_context("spawn")
     slots: dict[str, Slot] = {}
     try:
         while not stop.is_set():
             try:
+                if worker_id is None:
+                    registration = call("/register", {"name": name, "signature": signature})
+                    worker_id = registration["worker_id"]
+                    interval = registration.get("heartbeat_seconds", registration["lease_seconds"] / 3)
+                    next_heartbeat = time.monotonic() + interval
+                    reconnecting, retry_delay = False, 1.0
+                    if not quiet:
+                        print(f"Connected as {name}: {workers} match processes", flush=True)
+                elif reconnecting:
+                    # Check ownership before resending buffered results or taking new work.
+                    leases = [{"job_id": key, "lease_id": slot.lease["lease_id"]} for key, slot in slots.items()]
+                    reply = call("/heartbeat", {"worker_id": worker_id, "leases": leases})
+                    if reply.get("finished"):
+                        return
+                    for job_id, valid in reply["valid"].items():
+                        if not valid and job_id in slots:
+                            slots.pop(job_id).close()
+                    next_heartbeat = time.monotonic() + interval
+                    reconnecting, retry_delay = False, 1.0
+                    if not quiet:
+                        print(f"Reconnected as {name}; {len(slots)} assignments still valid", flush=True)
                 for job_id, slot in list(slots.items()):
                     if slot.result is None:
                         if slot.connection.poll():
@@ -100,6 +120,8 @@ def run_worker(url: str, token: str, workers: int, name: str, *, stop=None,
                 if slots and time.monotonic() >= next_heartbeat:
                     leases = [{"job_id": key, "lease_id": slot.lease["lease_id"]} for key, slot in slots.items()]
                     reply = call("/heartbeat", {"worker_id": worker_id, "leases": leases})
+                    if reply.get("finished"):
+                        return
                     for job_id, valid in reply["valid"].items():
                         if not valid and job_id in slots:
                             slots.pop(job_id).close()
@@ -121,10 +143,22 @@ def run_worker(url: str, token: str, workers: int, name: str, *, stop=None,
                     send.close()
                     slots[lease["job_id"]] = Slot(lease, process, receive)
                     next_heartbeat = min(next_heartbeat, time.monotonic() + interval)
+            except RemoteError as error:
+                if error.status in (408, 429) or 500 <= error.status < 600:
+                    connection_failed(error)
+                    continue
+                if error.status != 404 or error.code != "UNKNOWN_WORKER":
+                    raise
+                for slot in slots.values():
+                    slot.close()
+                slots.clear()
+                worker_id = None
+                if not quiet:
+                    print("Coordinator registration lost; registering again", flush=True)
+                stop.wait(min(poll_seconds, 1))
+                continue
             except (URLError, TimeoutError, OSError) as error:
-                if time.monotonic() - last_contact >= connect_timeout:
-                    raise ConnectionError(f"Lost training coordinator: {error}") from error
-                stop.wait(1)
+                connection_failed(error)
                 continue
             stop.wait(min(poll_seconds, interval / 2))
     finally:
@@ -138,10 +172,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--token", default=os.environ.get(TOKEN_ENV), help=f"shared token; defaults to {TOKEN_ENV}")
     parser.add_argument("--workers", type=int, default=min(8, mp.cpu_count()))
     parser.add_argument("--name", default=f"{socket.gethostname()}-{os.getpid()}")
-    parser.add_argument("--connect-timeout", type=float, default=60)
+    parser.add_argument("--connect-timeout", type=float, default=0, help="stop after this many seconds offline; 0 retries indefinitely")
     args = parser.parse_args(argv)
-    if not args.token or args.workers < 1 or not math.isfinite(args.connect_timeout) or args.connect_timeout <= 0:
-        parser.error("a shared token, workers >= 1 and a positive connect timeout are required")
+    if not args.token or args.workers < 1 or not math.isfinite(args.connect_timeout) or args.connect_timeout < 0:
+        parser.error("a shared token, workers >= 1 and a nonnegative connect timeout are required")
     try:
         run_worker(args.coordinator, args.token, args.workers, args.name, connect_timeout=args.connect_timeout)
     except KeyboardInterrupt:

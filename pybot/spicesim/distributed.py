@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import copy
 from collections import deque
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -23,7 +23,7 @@ from .engine import GameConfig, MapData
 from .maps import REPO, load_map
 from .match import AgentSpec, run_match
 
-PROTOCOL_VERSION = 1
+PROTOCOL_VERSION = 2
 MAX_BODY = 8 * 1024 * 1024
 TOKEN_ENV = "SPICERUSH_TRAINING_TOKEN"
 
@@ -119,20 +119,34 @@ def validate_result(payload: dict, result: dict) -> None:
 
 
 @dataclass
+class Assignment:
+    worker: str
+    started: float
+    deadline: float
+    attempt: int
+    assisted: bool = False
+
+
+@dataclass
 class Job:
     payload: dict
     state: str = "pending"
     attempts: int = 0
-    worker: str | None = None
-    lease: str | None = None
-    deadline: float = 0
+    leases: dict[str, Assignment] = field(default_factory=dict)
+    assisted_attempt: int = 0
+    assists: int = 0
+    winner: tuple[str, str] | None = None
 
 
 class JobQueue:
-    def __init__(self, signature: dict, lease_seconds: float = 90, max_attempts: int = 3, clock=time.monotonic):
+    def __init__(self, signature: dict, lease_seconds: float = 90, max_attempts: int = 3, clock=time.monotonic,
+                 assist_after: float = 30):
         if not math.isfinite(lease_seconds) or lease_seconds <= 0 or max_attempts < 1:
             raise ValueError("lease duration and maximum attempts must be positive")
         self.signature, self.lease_seconds, self.max_attempts = signature, lease_seconds, max_attempts
+        if not math.isfinite(assist_after) or (assist_after < 0 and assist_after != -1):
+            raise ValueError("assist_after must be nonnegative, or -1 to disable assistance")
+        self.assist_after = assist_after
         self.clock = clock
         self.condition = threading.Condition()
         self.jobs: dict[str, Job] = {}
@@ -151,7 +165,8 @@ class JobQueue:
             worker_id = secrets.token_hex(12)
             self.workers[worker_id] = {"name": name, "last_seen": self.clock(), "completed": 0}
             self.last_contact = self.clock()
-            return {"worker_id": worker_id, "lease_seconds": self.lease_seconds}
+            return {"worker_id": worker_id, "lease_seconds": self.lease_seconds,
+                    "heartbeat_seconds": min(5.0, self.lease_seconds / 3)}
 
     def add(self, payloads: list[dict]) -> set[str]:
         with self.condition:
@@ -169,33 +184,40 @@ class JobQueue:
 
     def _touch(self, worker_id: str) -> None:
         if worker_id not in self.workers:
-            raise LookupError("Unknown worker; restart the worker after restarting the coordinator")
+            raise LookupError("Unknown worker; register again")
         self.last_contact = self.workers[worker_id]["last_seen"] = self.clock()
 
-    def _finish(self, job_id: str, result: dict) -> None:
+    def _finish(self, job_id: str, result: dict, lease_id: str, assignment: Assignment) -> None:
         job = self.jobs[job_id]
-        worker = self.workers.get(job.worker, {})
+        worker = self.workers.get(assignment.worker, {})
         result = copy.deepcopy(result)
-        result["execution"] = {"job_id": job_id, "worker": worker.get("name"), "worker_id": job.worker,
-                               "attempt": job.attempts}
+        result["execution"] = {"job_id": job_id, "worker": worker.get("name"), "worker_id": assignment.worker,
+                               "attempt": assignment.attempt, "assisted": assignment.assisted}
         job.state = "done"
+        job.winner = (assignment.worker, lease_id)
+        job.leases.clear()
         worker["completed"] = worker.get("completed", 0) + 1
         self.completed.append(result)
         self.condition.notify_all()
 
-    def _retry(self, job_id: str, error: str) -> None:
+    def _lose_lease(self, job_id: str, lease_id: str, error: str) -> None:
         job = self.jobs[job_id]
+        assignment = job.leases.pop(lease_id)
+        if job.leases:
+            return
         if job.attempts >= self.max_attempts:
-            self._finish(job_id, {**job.payload["scenario"], "error": f"Failed after {job.attempts} attempts: {error}"})
+            self._finish(job_id, {**job.payload["scenario"], "error": f"Failed after {job.attempts} attempts: {error}"},
+                         lease_id, assignment)
         else:
-            job.state, job.worker, job.lease = "pending", None, None
+            job.state = "pending"
             self.pending.append(job_id)
             self.condition.notify_all()
 
     def _expire(self) -> None:
         for job_id, job in self.jobs.items():
-            if job.state == "leased" and job.deadline <= self.clock():
-                self._retry(job_id, "worker lease expired")
+            for lease_id, assignment in list(job.leases.items()):
+                if assignment.deadline <= self.clock():
+                    self._lose_lease(job_id, lease_id, "worker lease expired")
 
     def claim(self, worker_id: str) -> dict:
         with self.condition:
@@ -203,14 +225,29 @@ class JobQueue:
             self._expire()
             if self.closed:
                 return {"status": "finished"}
-            if not self.pending:
-                return {"status": "wait"}
-            job_id = self.pending.popleft()
+            assisted = False
+            if self.pending:
+                job_id = self.pending.popleft()
+                self.jobs[job_id].attempts += 1
+            else:
+                candidates = [(assignment.started, job_id) for job_id, job in self.jobs.items()
+                              if self.assist_after >= 0 and job.state == "leased" and len(job.leases) == 1
+                              and job.assisted_attempt != job.attempts
+                              for assignment in job.leases.values()
+                              if assignment.worker != worker_id and self.clock() - assignment.started >= self.assist_after]
+                if not candidates:
+                    return {"status": "wait"}
+                _, job_id = min(candidates)
+                assisted = True
             job = self.jobs[job_id]
-            job.state, job.worker, job.lease = "leased", worker_id, secrets.token_hex(16)
-            job.attempts += 1
-            job.deadline = self.clock() + self.lease_seconds
-            return {"status": "job", "job_id": job_id, "lease_id": job.lease,
+            if assisted:
+                job.assisted_attempt = job.attempts
+                job.assists += 1
+            job.state = "leased"
+            lease_id = secrets.token_hex(16)
+            job.leases[lease_id] = Assignment(worker_id, self.clock(), self.clock() + self.lease_seconds,
+                                             job.attempts, assisted)
+            return {"status": "job", "job_id": job_id, "lease_id": lease_id, "assisted": assisted,
                     "payload": copy.deepcopy(job.payload)}
 
     def heartbeat(self, worker_id: str, leases: list[dict]) -> dict:
@@ -220,22 +257,26 @@ class JobQueue:
             valid = {}
             for lease in leases:
                 job = self.jobs.get(lease["job_id"])
-                current = (not self.closed and job is not None and job.state == "leased"
-                           and job.worker == worker_id and job.lease == lease["lease_id"])
+                assignment = job.leases.get(lease["lease_id"]) if job is not None else None
+                current = (not self.closed and assignment is not None and assignment.worker == worker_id)
                 valid[lease["job_id"]] = current
                 if current:
-                    job.deadline = self.clock() + self.lease_seconds
-            return {"valid": valid}
+                    assignment.deadline = self.clock() + self.lease_seconds
+            return {"valid": valid, "finished": self.closed}
 
     def submit(self, worker_id: str, job_id: str, lease_id: str, result: dict) -> dict:
         with self.condition:
             self._touch(worker_id)
             self._expire()
             job = self.jobs.get(job_id)
-            if job is None or job.worker != worker_id or job.lease != lease_id:
+            if job is None:
                 return {"status": "stale"}
             if job.state == "done":
-                return {"status": "accepted", "duplicate": True}
+                return ({"status": "accepted", "duplicate": True} if job.winner == (worker_id, lease_id)
+                        else {"status": "stale"})
+            assignment = job.leases.get(lease_id)
+            if assignment is None or assignment.worker != worker_id:
+                return {"status": "stale"}
             if job.state != "leased" or self.closed:
                 return {"status": "stale"}
             try:
@@ -243,9 +284,9 @@ class JobQueue:
                 if "error" in result:
                     raise ValueError(result["error"])
             except (ValueError, KeyError, TypeError) as error:
-                self._retry(job_id, str(error))
+                self._lose_lease(job_id, lease_id, str(error))
                 return {"status": "retry"}
-            self._finish(job_id, result)
+            self._finish(job_id, result, lease_id, assignment)
             return {"status": "accepted", "duplicate": False}
 
     def take(self, timeout: float = 1) -> dict | None:
@@ -260,8 +301,10 @@ class JobQueue:
         with self.condition:
             return {"pending": sum(job.state == "pending" for job in self.jobs.values()),
                     "running": sum(job.state == "leased" for job in self.jobs.values()),
+                    "running_copies": sum(len(job.leases) for job in self.jobs.values()),
                     "completed": sum(job.state == "done" for job in self.jobs.values()),
                     "retries": sum(max(0, job.attempts - 1) for job in self.jobs.values()),
+                    "assists": sum(job.assists for job in self.jobs.values()),
                     "workers": [{"id": worker_id, "name": worker["name"], "completed": worker["completed"],
                                  "last_seen_seconds": round(self.clock() - worker["last_seen"], 1)}
                                 for worker_id, worker in self.workers.items()]}
@@ -273,9 +316,10 @@ class JobQueue:
 
 
 class RemoteError(RuntimeError):
-    def __init__(self, status: int, message: str):
+    def __init__(self, status: int, message: str, code: str | None = None):
         super().__init__(message)
         self.status = status
+        self.code = code
 
 
 class Client:
@@ -299,19 +343,21 @@ class Client:
             finally:
                 error.close()
             try:
-                message = json.loads(raw)["error"]
+                body = json.loads(raw)
+                message, code = body["error"], body.get("code")
             except (ValueError, KeyError, TypeError):
-                message = raw[:500]
-            raise RemoteError(error.code, message) from error
+                message, code = raw[:500], None
+            raise RemoteError(error.code, message, code) from error
 
 
 class Coordinator:
     def __init__(self, host: str, port: int, token: str, lease_seconds: float = 90,
-                 max_attempts: int = 3, worker_timeout: float = 300, shutdown_grace: float = 1):
+                 max_attempts: int = 3, worker_timeout: float = 0, shutdown_grace: float = 6,
+                 assist_after: float = 30):
         if not token:
             raise ValueError("remote training requires a shared token")
         self.token, self.worker_timeout, self.shutdown_grace = token, worker_timeout, shutdown_grace
-        self.queue = JobQueue(runtime_signature(), lease_seconds, max_attempts)
+        self.queue = JobQueue(runtime_signature(), lease_seconds, max_attempts, assist_after=assist_after)
         self.local_stop = threading.Event()
         self.local_thread = None
         self.local_error = None
@@ -372,7 +418,7 @@ class Coordinator:
                 except (ValueError, TypeError, KeyError) as error:
                     self.reply(400, {"error": str(error)})
                 except LookupError as error:
-                    self.reply(404, {"error": str(error)})
+                    self.reply(404, {"error": str(error), "code": "UNKNOWN_WORKER"})
 
         self.server = ThreadingHTTPServer((host, port), Handler)
         self.thread = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True)
@@ -402,7 +448,7 @@ class Coordinator:
                 raise RuntimeError(f"Local training worker failed: {self.local_error}") from self.local_error
             result = self.queue.take()
             if result is None:
-                if time.monotonic() - self.queue.last_contact > self.worker_timeout:
+                if self.worker_timeout and time.monotonic() - self.queue.last_contact > self.worker_timeout:
                     raise TimeoutError("No worker contact; start a worker or check its connection")
                 yield None
                 continue
