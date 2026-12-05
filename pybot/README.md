@@ -10,7 +10,7 @@ serverului (`SimulationEngine`, `ContractRefundCalculator`, `GameController`).
 ```bash
 cd pybot
 pip install -r requirements.txt          # doar `requests`
-python3 -m spicebot --server http://HOST:8080 --api-key KEY --playing-ticks N
+python3 -m spicebot --model models/final-sniper.json --server http://HOST:8080 --api-key KEY
 ```
 
 **Competiția: jocuri de 500 de tickuri, licitații exclusiv secvențiale
@@ -21,6 +21,153 @@ doar licitații secvențiale și resping `ZONE_PARALLEL`. Vezi și
 Botul se conectează, așteaptă în LOBBY, joacă licitația și faza PLAYING, apoi
 afișează clasamentul final și se oprește (`--persist` îl ține pornit pentru
 jocurile următoare).
+
+Modelul recomandat este [models/final-sniper.json](models/final-sniper.json),
+varianta **spice-lan-sniper** derivată din G19-C15-spice. Launcher-ul celor
+10 boți îl folosește implicit. Politica nouă folosește `auction_sniping=true`,
+`bid_safety_ms=40`, `snipe_lead_ms=120` și `snipe_cap_fraction=0.2`.
+
+[models/final.json](models/final.json) este reperul **G19-C15-spice** din
+iterația 20 a sesiunii `20261205T162754Z`, cel evaluat în ultima validare.
+Profilul păstrează parametrii originali și fixează toate celelalte setări
+de joc și strategie folosite la antrenare: **500 de tickuri**, fallback
+dezactivat, contracte preferate de 20 de tickuri, stoc de siguranță zero și
+`queue_patience=false`. Sesiunea, iterația și fingerprint-ul sunt incluse
+în profil. Nu depinde de directoarele simulatorului sau ale sesiunilor.
+
+Opțiunile explicite din comandă au prioritate față de profil. De exemplu,
+`--queue-patience` reactivează răbdarea pentru coadă, iar `--no-shade-bids`
+dezactivează ofertele umbrite; acestea schimbă strategia evaluată. Fără
+`--model`, valorile implicite ale botului rămân cele istorice.
+Sunt acceptate și snapshot-uri native `best.json` sau `best-settings.json`;
+pentru acestea transmite și `--playing-ticks 500`, deoarece parametrii de
+strategie dintr-un snapshot nu includ obligatoriu durata jocului.
+
+În [validarea de 300 de hărți](spicesim/training/validations/20261205T165919Z-paired/summary.json),
+acest model a avut zero DNQ și o medie de 3.096.109 net worth. Diferența
+față de C09 a fost doar +0,22%, cu interval de încredere care include zero.
+Este exportul final solicitat, fără o superioritate demonstrată față de C09.
+
+### Snipe și adversari inspirați din logurile LAN
+
+În [analiza logurilor](spicesim/training/evaluations/20261205-lan-sniping/analysis.json),
+toate cele șase supralicitări adversare din meciul indicat au depășit
+plafoanele inițiale ale boților noștri. Botul 10 a avut 51 de respingeri,
+dintre care 12 pentru cooldown. Ajustarea vitezei trebuie evaluată împreună
+cu selecția magazinelor și prețul plătit.
+
+După 156 de jocuri de căutare în două generații, varianta selectată a fost
+fixată înaintea celor 80 de hărți noi de validare (160 de jocuri pereche).
+Toate jocurile au 500 de tickuri. Rezultatele complete sunt în
+[raportul sesiunii](spicesim/training/sessions/20261205T185107Z-sniper/summary.json):
+
+| Adversari, 40 de hărți fiecare | Reper: scor mediu | Sniper: scor mediu | Diferență | DNQ sniper |
+|---|---:|---:|---:|---:|
+| Componență inspirată din LAN | 2.770.645 | 3.205.268 | +15,69% | 0/40 |
+| Componență mixtă existentă | 4.198.985 | 5.180.024 | +23,36% | 0/40 |
+
+Intervalul bootstrap de 95% al diferenței este [-21.083, +880.957] pentru
+componența LAN și [+433.286, +1.614.801] pentru cea mixtă. Prima comparație
+rămâne statistic neconcludentă; a doua oferă dovezi pozitive. Reperul are
+de asemenea zero DNQ în ambele componențe.
+
+În componența LAN, ofertele trimise scad de la 2.731 la 519 (-81%), iar
+contraofertele acceptate în ultimele 500 ms cresc de la 5 la 99. Numărul
+mediu de magazine câștigate crește de la 1,63 la 1,98. Simulatorul nu
+reproduce timpii bazei de date sau congestia HTTP reală.
+
+[Măsurarea locală](spicesim/training/evaluations/20261205-lan-sniping/performance.json)
+arată un timp median de 99,7 μs pentru procesarea unui eveniment și
+recalcularea plafonului în politica veche, față de 22,6 μs în cea nouă
+(4,4×). Această măsurare exclude rețeaua și cererile HTTP.
+
+Politica nouă se activează cu `--auction-sniping`. Deschide la prețul minim,
+apoi păstrează cooldown-ul pentru o contraofertă aproape de termen. Fereastra
+include RTT-ul, întreaga incertitudine a ceasului și `--bid-safety-ms`;
+`--snipe-lead-ms` adaugă o marjă înaintea acestei limite. Un decalaj stabil
+de 0–60 ms diferențiază boții identici. `--snipe-cap-fraction` controlează
+saltul ca fracție din diferența până la plafonul economic. O valoare de 1
+înseamnă salt direct la plafon; nu înseamnă cheltuirea întregului sold.
+Limita de magazine și rezerva de aprovizionare se aplică în continuare.
+
+Comportamentul rămâne dezactivat implicit, astfel încât modelele și
+fingerprint-urile istorice se păstrează. Evaluarea unui magazin este
+reutilizată la actualizările care schimbă doar prețul licitației; se
+recalculează când se schimbă metadatele sau se închide o rundă.
+
+Antrenarea specifică folosește 20 de echipe, 40 de magazine, 500 de tickuri,
+100.000 cash, runde de 3 și 10 secunde și latențe de 20, 50 și 90 ms:
+
+```bash
+python3 -m spicesim.train_sniper --generations 2 --games 12 --validation-games 40 --workers 12
+```
+
+Fiecare candidat înlocuiește doar botul testat. Harta, seed-ul, poziția și
+adversarii rămân identici în pereche; DNQ are prioritate la selecție.
+Parametrii finali sunt fixați înaintea validării pe hărți noi, în două
+componențe: zece adversari noi plus nouă controale mixte, apoi 19 adversari
+existenți. Scenariile, parametrii, toate meciurile și intervalele bootstrap
+de 95% sunt scrise automat într-o sesiune nouă cu sufixul `-sniper`.
+
+[opponents.py](spicesim/opponents.py) oferă specificațiile `rival:patient`,
+`rival:late`, `rival:penny`, `rival:pressure` și `rival:fast`. Acestea
+aproximează comportamente din loguri: salt târziu, supralicitare cu +1,
+presiune mai devreme și adjudecarea magazinelor mai slabe la prețul minim.
+Varianta `fast` testează un adversar mai rapid. Sunt adversari de stres,
+nu reproduceri ale codului privat al celeilalte echipe.
+
+Analiza și măsurarea timpului local de calcul se pot reproduce separat:
+
+```bash
+python3 -m spicesim.analyze_auctions --server-log ../game-server.log --bot-logs logs/final-bots-20261205-202812-et0fq6vh --out auction-analysis.json
+python3 -m spicesim.benchmark_auction --out auction-performance.json
+```
+
+### Pornirea a 10 boți finali
+
+```bash
+python3 run_final_bots.py
+```
+
+[run_final_bots.py](run_final_bots.py) cere adresa serverului și 10 chei API
+diferite înainte de a porni procesele. Poți introduce câte o cheie la fiecare
+prompt sau toate cele 10 separate prin virgule/spații, pe aceeași linie.
+Introducerea cheilor este ascunsă. Launcher-ul nu le scrie în fișiere și
+nu le transmite în argumentele proceselor vizibile în sistem.
+
+Fiecare proces rulează [modelul sniper](models/final-sniper.json), cu **500 de
+tickuri**. Logurile sunt separate, în `logs/final-bots-*/bot-01.log` până
+la `bot-10.log`. Păstrează terminalul deschis; **Ctrl+C oprește toți boții**.
+Un bot care eșuează nu oprește ceilalți; la final launcher-ul întoarce un
+cod de eroare dacă a eșuat vreun bot.
+
+Poți furniza serverul direct și păstra boții pentru jocurile următoare:
+
+```bash
+python3 run_final_bots.py --server http://HOST:8080 --persist
+```
+
+Pentru chei într-un fișier JSON, în loc de introducere interactivă:
+
+```bash
+python3 run_final_bots.py --server http://HOST:8080 --keys-file keys.json
+```
+
+Fișierul conține un array cu exact 10 stringuri, de exemplu:
+
+```json
+["KEY_01", "KEY_02", "KEY_03", "KEY_04", "KEY_05", "KEY_06", "KEY_07", "KEY_08", "KEY_09", "KEY_10"]
+```
+
+Este acceptată și forma `{"keys": ["KEY_01", "... celelalte 9 chei ..."]}`.
+Cheile trebuie să fie distincte și nenule. Un fișier invalid oprește
+launcher-ul înainte să pornească vreun bot.
+Sunt acceptate direct și exporturile LAN cu `teams[].apiKey`, precum
+`../lan-server/.state/team-a-keys.json`; nu este necesară conversia lor.
+
+`--log-dir` schimbă directorul părinte al logurilor. Numărul de procese
+locale nu modifică numărul de echipe presupus de model; botul citește
+participanții din joc. Acest launcher este inclus și în ZIP-ul standalone.
 
 **Setările jocului trebuie cerute organizatorilor.** Valorile implicite sunt
 cele din manual. Dacă organizatorii le schimbă, transmite-le botului:
@@ -41,22 +188,9 @@ testate și nu trebuie schimbate de obicei. Valorile implicite păstrează
 comportamentul modelelor salvate și al rosterelor de antrenare. Lista
 completă: `python3 -m spicebot -h`.
 
-**Setări recomandate pentru jocuri de 500 de tickuri.** Cele mai bune setări
-din sesiunea `20261205-20bots-40outposts`, plus trei schimbări validate în
-meciuri pereche în simulator (20 de echipe, 40 de outposturi):
-
-```bash
-python3 -m spicebot --server http://HOST:8080 --api-key KEY --playing-ticks 500 \
-  --base-aggression 0.35 --second-store-aggression 0.15 --snipe-window-s 2.314 \
-  --shade-bids --min-budget-frac 0.1 \
-  --skip-ratio 0 --reserve-scale 0.3 --preferred-duration 50
-```
-
-Pe meciurile cu licitații secvențiale, ultimele trei flaguri au adus +2,2M
-(17 din 18 meciuri mai bune) contra boților antrenați și +1,2M (15/18)
-într-un câmp mixt, față de aceleași setări fără ele. Contra boților simpli
-diferența e neglijabilă. Fără `--playing-ticks 500`, botul evaluează
-magazinele la licitație ca pentru un joc de 50 de tickuri.
+Profilul final setează deja `playing_ticks=500`. Fără profil și fără
+`--playing-ticks 500`, botul poate evalua magazinele la licitație ca pentru
+un joc de 50 de tickuri.
 
 Testele (formulele serverului, exemplele din manual, optimizatorul de preț):
 
@@ -432,25 +566,28 @@ comparațiile doar pentru meciurile secvențiale.
 
 ## Validare izolată a finaliștilor
 
-[validate_paired.py](validate_paired.py) compară strategii complete în același
+`python -m spicesim.validate --paired` compară strategii complete în același
 loc dintr-un câmp mixt. Păstrează cei 20 de boți din prima iterație, inclusiv
 câștigătorii vechi și cei 4 adversari slabi. Pentru fiecare hartă rulează
 baseline-ul, apoi înlocuiește doar strategia botului testat cu fiecare
 finalist. Numele echipelor, ordinea, locurile, harta, seed-ul și bugetul sunt
-identice în cele cinci meciuri. Nu activează automat fallback-ul.
+identice în meciurile unei perechi. Nu activează automat fallback-ul.
 
 Din `pybot`, pe coordonator:
 
 ```bash
-python -m validate_paired --session spicesim/training/sessions/20261205T150835Z --baseline seed-latest-base-G10-C15-spice --games 300 --starting-cash 50000,100000,200000 --listen 0.0.0.0:8765 --token TOKEN_COMUN --workers 12
+python -m spicesim.validate --paired --session spicesim/training/sessions/20261205T162754Z --baseline seed-validated-G19-C09-spice --finalists 1 --games 300 --starting-cash 50000,100000,200000 --seed 20261215 --listen 0.0.0.0:8765 --token TOKEN_COMUN --workers 12
 ```
 
-Aceasta înseamnă **300 de hărți × 5 = 1.500 de meciuri**, cu 100 de hărți
+Aceasta înseamnă **300 de hărți × 2 = 600 de meciuri**, cu 100 de hărți
 pentru fiecare buget, întotdeauna 500 de tickuri și licitații secvențiale.
 `--games` admite 10–1000 de hărți; `--finalists` este implicit 4. Fără
 `--baseline`, referința este câștigătorul primei iterații. Bugetele sunt
 moștenite din sesiune dacă omiți `--starting-cash`. Sunt excluse toate
-hărțile din sesiunile de training salvate local.
+hărțile din sesiunile de training salvate local. Cu cei 4 finaliști
+impliciți, fiecare hartă produce 5 meciuri. Comanda veche
+`python -m validate_paired` rămâne un wrapper de compatibilitate pentru
+același validator și același parser de argumente.
 
 Pe fiecare PC suplimentar:
 
@@ -458,9 +595,10 @@ Pe fiecare PC suplimentar:
 python -m spicesim.worker --coordinator http://IP_COORDONATOR:8765 --token TOKEN_COMUN --workers 8 --name pc-2
 ```
 
-Acest runner folosește protocolul și simulatorul existente; workerii cu
-același cod ca sesiunea de training nu necesită modificări pentru noul
-runner. Fără `--listen`, rulează local. Rezultatele se salvează într-un
+După consolidarea validatorului și adăugarea încărcării modelelor,
+actualizează codul pe toate PC-urile înainte de un nou training sau o nouă
+validare: hash-urile surselor au fost schimbate de refactorizare.
+Fără `--listen`, rulează local. Rezultatele se salvează într-un
 director nou `spicesim/training/validations/*-paired/`, cu modelele înghețate,
 fiecare meci și comparații generale și pe buget. În fișierele meciurilor,
 botul testat păstrează numele baseline-ului pentru a păstra locul;

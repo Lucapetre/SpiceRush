@@ -3,6 +3,7 @@ store's value, our cash reserve for stock, and how urgently we need a store
 (a team with no store at the end is classified DNQ)."""
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import re
@@ -32,6 +33,7 @@ class Round:
     zone_names: list[str] = field(default_factory=list)
     win_outcome: str | None = None
     my_bid: int = 0
+    opening_attempted: bool = False
 
 
 class AuctionManager:
@@ -63,6 +65,10 @@ class AuctionManager:
 
     def safety_s(self) -> float:
         bot = self.bot
+        if bot.settings.auction_sniping:
+            # Cover the full clock error and a complete RTT, including server work.
+            return (bot.settings.bid_safety_ms / 1000.0 + bot.api.rtt
+                    + bot.clock.uncertainty)
         return (bot.settings.bid_safety_ms / 1000.0 + bot.api.rtt
                 + min(0.6, bot.clock.uncertainty * 0.5))
 
@@ -74,6 +80,7 @@ class AuctionManager:
         first = r is None
         if first:
             r = self.rounds[rid] = Round(rid, ev.get("storeName") or "?")
+        old_metadata = (r.shelf, tuple(r.zone_names))
         r.store_name = ev.get("storeName") or r.store_name
         r.shelf = int(ev.get("shelfCapacity") or r.shelf)
         r.ends_at = (ev.get("endsAtEpochMs") or 0) / 1000.0
@@ -85,7 +92,8 @@ class AuctionManager:
             r.leader = ev.get("currentLeader")
         bot.world.note_store_zones(r.store_name, r.zone_names, r.shelf)
         sid = bot.world.store_by_name.get(r.store_name)
-        if sid is not None:
+        if sid is not None and (not bot.settings.auction_sniping
+                                or old_metadata != (r.shelf, tuple(r.zone_names))):
             self.value_cache.pop(sid, None)
         if first and ev.get("status") == "OPEN" and r.ends_at > 0:
             bot.clock.observe_lower_bound(r.ends_at - self.round_duration_s(), t_recv)
@@ -348,7 +356,29 @@ class AuctionManager:
         return int(max(0, min(cap, budget, max_bid)))
 
     # ------------------------------------------------------------ bidding
+    def snipe_target_s(self, r: Round) -> float:
+        # Stable across processes and seeds; disperse identical teammates over 60ms.
+        key = f"{self.bot.team_name}:{r.id}".encode()
+        jitter = int.from_bytes(hashlib.blake2s(key, digest_size=2).digest(), "big") % 61
+        return self.safety_s() + (max(0, self.bot.settings.snipe_lead_ms) + jitter) / 1000.0
+
+    def sniper_amount(self, r: Round, cap: int, time_left: float) -> int | None:
+        minimum = int(self.settings.get("minBid") or 1)
+        target = self.snipe_target_s(r)
+        if time_left > target:
+            # A rejected opening also spends the cooldown. Do not retry it or start
+            # an escalation that exposes our cap and blocks the final counterbid.
+            room = target + self.cooldown_s() + self.bot.api.rtt + 0.05
+            if not r.opening_attempted and not r.high and not r.leader and time_left > room:
+                return minimum if minimum <= cap else None
+            return None
+        fraction = min(1.0, max(0.0, self.bot.settings.snipe_cap_fraction))
+        amount = max(minimum, r.high + max(1, math.ceil((cap - r.high) * fraction)))
+        return min(amount, cap, int(self.bot.balance)) if cap > r.high and cap >= minimum else None
+
     def next_amount(self, r: Round, cap: int, time_left: float) -> int | None:
+        if self.bot.settings.auction_sniping:
+            return self.sniper_amount(r, cap, time_left)
         min_bid = int(self.settings.get("minBid") or 1)
         snipe = self.bot.settings.snipe_window_s
         if r.high <= 0 and not r.leader:
@@ -403,10 +433,15 @@ class AuctionManager:
 
     def place(self, r: Round, amount: int) -> None:
         bot = self.bot
+        r.opening_attempted = True
         self.next_allowed = time.time() + self.cooldown_s() + 0.03
         try:
             bot.api.bid(r.id, amount)
         except ApiError as e:
+            if bot.settings.auction_sniping:
+                # The limiter timestamps server admission, which can occur well
+                # after our send time when requests queue at the server.
+                self.next_allowed = time.time() + self.cooldown_s() + 0.02
             code = e.code or ""
             if e.status == 429:
                 self.next_allowed = time.time() + (e.retry_after_ms or 500) / 1000.0 + 0.02
@@ -423,6 +458,8 @@ class AuctionManager:
                 bot.request_refresh()
             log.info("bid %s on %s rejected: %s %s", f"{amount:,}", r.store_name, e.status, code or e.message)
             return
+        if bot.settings.auction_sniping:
+            self.next_allowed = time.time() + self.cooldown_s() + 0.02
         r.high = amount
         r.leader = bot.team_name
         r.my_bid = amount

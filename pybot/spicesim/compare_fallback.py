@@ -16,7 +16,7 @@ import os
 from pathlib import Path
 import time
 
-from .distributed import Coordinator, TOKEN_ENV, execute_payload, make_payload, source_manifest, validate_result
+from .distributed import Coordinator, TOKEN_ENV, execute_checked_payload as play, make_payload, source_manifest
 from .evolve import (CONTROL_NAMES, Member, initial_population, make_scenarios, parse_starting_cash, snapshot_population,
                      summarize, write_json)
 from .fitness import paired_samples
@@ -64,12 +64,6 @@ def build_population(session: Path) -> tuple[list[Member], list[tuple[str, str]]
     if len(selected) != 16 or len(weak) != 4:
         raise ValueError('Need 16 distinct strategic bots and four weak opponents')
     return selected + weak, pairs
-
-
-def play(payload):
-    result = execute_payload(payload)
-    validate_result(payload, result)
-    return result
 
 
 def run_comparison(args) -> Path:

@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from spicesim.evolve import Member, make_scenarios, write_json
 from validate_paired import main, make_jobs, prepare, report
+from spicesim import validate
 
 
 def population():
@@ -19,6 +20,20 @@ def population():
 
 
 class PairedValidationTests(unittest.TestCase):
+    def test_canonical_command_dispatches_both_modes_and_preserves_their_defaults(self):
+        with patch('spicesim.validate.run_paired_validation') as paired, \
+                patch('spicesim.validate.run_validation') as league:
+            self.assertEqual(validate.main(['--session', 'unused', '--paired', '--baseline', 'old']), 0)
+            self.assertEqual(paired.call_args.args[0].games, 300)
+            self.assertEqual(paired.call_args.args[0].baseline, 'old')
+            league.assert_not_called()
+            self.assertEqual(validate.main(['--session', 'unused']), 0)
+            self.assertEqual(league.call_args.args[0].games, 200)
+            for args in (['--baseline', 'old'], ['--paired', '--field', 'final'],
+                         ['--paired', '--tick-list', '50']):
+                with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                    validate.main(['--session', 'unused', *args])
+
     def test_only_one_slot_changes_and_every_pair_keeps_seed_names_order_cash_and_map(self):
         original = population()
         before = copy.deepcopy(original)

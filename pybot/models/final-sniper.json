@@ -1,0 +1,118 @@
+{
+  "name": "spice-lan-sniper",
+  "kind": "spice",
+  "params": {
+    "playing_ticks": 500,
+    "demand_per_customer": 1.5,
+    "elasticity_k": 3.0,
+    "fulfillment_target": 0.8,
+    "fulfillment_reward_scale": 0.02,
+    "stockout_penalty_scale": 0.05,
+    "rating_delta_scale": 0.05,
+    "min_rating": 0.5,
+    "max_rating": 5.0,
+    "cancel_penalty_percent": 20,
+    "max_contract_fraction": 0.1,
+    "expected_teams": null,
+    "bid_safety_ms": 40,
+    "first_store_fallback": false,
+    "cancel_trick": true,
+    "explore": true,
+    "base_aggression": 0.2,
+    "first_store_aggression": 0.849,
+    "second_store_aggression": 0.327,
+    "value_haircut": 0.4,
+    "snipe_window_s": 3.0,
+    "safety_stock": 0.0,
+    "preferred_duration": 20,
+    "rating_discount": 0.978,
+    "premium_step": 5,
+    "shade_factor": 0.594,
+    "min_budget_frac": 0.3,
+    "queue_patience": false,
+    "shade_bids": true,
+    "reserve_scale": 0.3,
+    "skip_ratio": 0.0,
+    "auction_sniping": true,
+    "snipe_lead_ms": 120,
+    "snipe_cap_fraction": 0.2
+  },
+  "settings": {},
+  "source": {
+    "session": "20261205T185107Z-sniper",
+    "winner": "incumbent",
+    "fingerprint": "b088a030afd06304f0d19a93a246bce08c924dc5926d815ead013efaec20b574"
+  },
+  "validation": {
+    "lan": {
+      "games": 40,
+      "dnq": 0,
+      "score": 3205268.15,
+      "rank": 4.4,
+      "paid": 79063.85,
+      "stores": 1.975,
+      "metrics": {
+        "attempts": 519,
+        "accepted": 201,
+        "too_low": 318,
+        "rate_limited": 0,
+        "expired": 0,
+        "counterbids": 99,
+        "late_counterbids": 99
+      },
+      "paired": {
+        "candidate": "challenger",
+        "baseline": "baseline",
+        "games": 40,
+        "mean_difference": 434623.1,
+        "improvement_pct": 15.68671165582903,
+        "ci95": [
+          -21083.2,
+          880956.775
+        ],
+        "ahead": 22,
+        "behind": 18,
+        "ties": 0,
+        "evidence": "inconclusive",
+        "candidate_dnq": 0,
+        "baseline_dnq": 0,
+        "dnq_difference": 0
+      }
+    },
+    "mixed": {
+      "games": 40,
+      "dnq": 0,
+      "score": 5180024.075,
+      "rank": 1.825,
+      "paid": 75449.025,
+      "stores": 2,
+      "metrics": {
+        "attempts": 306,
+        "accepted": 148,
+        "too_low": 158,
+        "rate_limited": 0,
+        "expired": 0,
+        "counterbids": 100,
+        "late_counterbids": 100
+      },
+      "paired": {
+        "candidate": "challenger",
+        "baseline": "baseline",
+        "games": 40,
+        "mean_difference": 981039.375,
+        "improvement_pct": 23.363728260310165,
+        "ci95": [
+          433286.425,
+          1614801.45
+        ],
+        "ahead": 28,
+        "behind": 12,
+        "ties": 0,
+        "evidence": "positive",
+        "candidate_dnq": 0,
+        "baseline_dnq": 0,
+        "dnq_difference": 0
+      }
+    }
+  }
+}

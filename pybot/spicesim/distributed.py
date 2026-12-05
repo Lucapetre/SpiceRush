@@ -80,6 +80,13 @@ def execute_payload(payload: dict) -> dict:
         return {**scenario, "error": f"{type(error).__name__}: {error}"}
 
 
+def execute_checked_payload(payload: dict) -> dict:
+    """Execute a match and enforce the same result contract as remote workers."""
+    result = execute_payload(payload)
+    validate_result(payload, result)
+    return result
+
+
 def validate_result(payload: dict, result: dict) -> None:
     if not isinstance(result, dict):
         raise ValueError("result must be a JSON object")

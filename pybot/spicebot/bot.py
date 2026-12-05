@@ -254,6 +254,14 @@ class Bot:
 
     def periodic(self) -> None:
         now = time.time()
+        if self.phase == "AUCTION" and self.settings.auction_sniping:
+            self.auction.step()
+            # A synchronous read may retry and consume the whole round. Auction
+            # state changes arrive through SSE; poll again after expiry so a
+            # disconnected stream cannot keep us stuck on an obsolete round.
+            opened = self.auction.open_rounds()
+            if any(r.ends_at > self.clock.server_now() for r in opened):
+                return
         if self.phase == "AUCTION":
             quiet = not self.auction.open_rounds() or self.auction.all_closed()
             interval = 0.15 if quiet else 2.0

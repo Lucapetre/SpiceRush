@@ -1,4 +1,4 @@
-"""Command-line settings.
+"""Command-line settings and native model profiles.
 
 Game settings that the server does not publish to players (game length, demand,
 rating and contract parameters) default to the server defaults from the manual.
@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import json
+import math
+from pathlib import Path
 
 
 @dataclass
@@ -46,6 +49,9 @@ class Settings:
     skip_ratio: float = 0.9            # skip a store worth less than this share of a better one still to come
     reserve_scale: float = 1.0         # multiplier on the cash kept back for the first stock contracts
     first_store_fallback: bool = False  # take an uncontested cheap outpost when qualification is at risk
+    auction_sniping: bool = False      # opt-in: cheap opening, then one deadline-aware counterbid
+    snipe_lead_ms: int = 120           # extra time above transport/clock safety for the final bid
+    snipe_cap_fraction: float = 1.0    # share of remaining economic cap used for the final jump
 
     # --- trading strategy ---
     safety_stock: float = 0.12         # stock buffer as a share of forecast sales
@@ -65,10 +71,14 @@ GAME_FIELDS = ("playing_ticks", "demand_per_customer", "elasticity_k", "fulfillm
                "max_rating", "cancel_penalty_percent", "max_contract_fraction", "expected_teams")
 AUCTION_FIELDS = ("base_aggression", "first_store_aggression", "second_store_aggression", "value_haircut",
                   "bid_safety_ms", "snipe_window_s", "shade_bids", "shade_factor",
-                  "min_budget_frac", "skip_ratio", "reserve_scale", "first_store_fallback")
+                  "min_budget_frac", "skip_ratio", "reserve_scale", "first_store_fallback",
+                  "auction_sniping", "snipe_lead_ms", "snipe_cap_fraction")
 TRADING_FIELDS = ("safety_stock", "preferred_duration", "cancel_trick", "rating_discount", "explore",
                   "queue_patience", "premium_step")
 HELP = {
+    "auction_sniping": "open cheaply and reserve the bid cooldown for a final counterbid",
+    "snipe_lead_ms": "milliseconds before the transport/clock safety boundary to send the final bid",
+    "snipe_cap_fraction": "fraction of the remaining economic cap used for the final counterbid (0 to 1)",
     "first_store_fallback": "when still unqualified, allow a minimum-price bid on an uncontested "
                             "profitable outpost under qualification pressure",
     "playing_ticks": "PLAYING length; inferred from the contract cap when omitted",
@@ -88,23 +98,55 @@ HELP = {
 
 
 def _add_field(group, name: str) -> None:
-    """One flag per Settings field, defaulting to the dataclass value: --name-with-dashes,
-    or --no-name for a setting that is on by default."""
+    """Use dataclass defaults; booleans accept both --name and --no-name."""
     f = Settings.__dataclass_fields__[name]
     default = f.default
     flag = "--" + name.replace("_", "-")
     if isinstance(default, bool):
-        if default:
-            group.add_argument("--no-" + name.replace("_", "-"), dest=name, action="store_false",
-                               help=HELP.get(name, " "))
-        else:
-            group.add_argument(flag, dest=name, action="store_true", help=HELP.get(name, " "))
-        group.set_defaults(**{name: default})
+        group.add_argument(flag, action=argparse.BooleanOptionalAction, default=default,
+                           help=HELP.get(name, " "))
         return
     kind = {"int": int, "float": float}.get(str(f.type).split(" ")[0].replace("|", "").strip(), None)
     if kind is None:
         kind = type(default) if default is not None else int
     group.add_argument(flag, dest=name, type=kind, default=default, help=HELP.get(name, " "))
+
+
+def load_model(path: Path) -> dict:
+    """Load a native training snapshot or an exported profile, without credentials.
+
+    Profiles may freeze otherwise implicit defaults in ``settings``. The original
+    ``params`` take precedence, followed by any explicit command-line options.
+    """
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("model must be a JSON object")
+    if "params" in data:
+        if data.get("kind", "spice") != "spice":
+            raise ValueError("spicebot can only load native spice models")
+        params, defaults = data["params"], data.get("settings", {})
+        if not isinstance(params, dict) or not isinstance(defaults, dict):
+            raise ValueError("model params and settings must be JSON objects")
+        values = {**defaults, **params}
+    else:
+        values = data
+    allowed = set(GAME_FIELDS + AUCTION_FIELDS + TRADING_FIELDS)
+    unknown = set(values) - allowed
+    if unknown:
+        raise ValueError("unknown model settings: " + ", ".join(sorted(unknown)))
+    for name, value in values.items():
+        default = Settings.__dataclass_fields__[name].default
+        if default is None:
+            valid = value is None or type(value) is int
+        elif isinstance(default, bool):
+            valid = type(value) is bool
+        elif isinstance(default, int):
+            valid = type(value) is int
+        else:
+            valid = type(value) in (int, float) and math.isfinite(value)
+        if not valid:
+            raise ValueError(f"invalid value for model setting {name}: {value!r}")
+    return values
 
 
 def parse_args(argv: list[str] | None = None) -> Settings:
@@ -116,6 +158,7 @@ def parse_args(argv: list[str] | None = None) -> Settings:
     p.add_argument("--server", default="http://localhost:8080")
     p.add_argument("--api-key", required=True)
     p.add_argument("--display-name", default=None)
+    p.add_argument("--model", type=Path, help="native model JSON or exported profile; explicit flags override it")
     for title, fields in (("game settings (ask the organizers)", GAME_FIELDS),
                           ("auction strategy", AUCTION_FIELDS), ("trading strategy", TRADING_FIELDS)):
         g = p.add_argument_group(title)
@@ -124,6 +167,14 @@ def parse_args(argv: list[str] | None = None) -> Settings:
     p.add_argument("--persist", action="store_true",
                    help="stay connected and play the next game after FINISHED")
     p.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
-    ns = vars(p.parse_args(argv))
+    args = p.parse_args(argv)
+    if args.model is not None:
+        try:
+            p.set_defaults(**load_model(args.model))
+        except (OSError, ValueError) as error:
+            p.error(f"cannot load model {args.model}: {error}")
+        args = p.parse_args(argv)
+    ns = vars(args)
+    ns.pop("model")
     ns["server"] = ns["server"].rstrip("/")
     return Settings(**ns)

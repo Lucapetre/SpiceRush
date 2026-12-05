@@ -8,6 +8,7 @@ Agent specs:
   evo | evo:PATH.json       colleagues' evolved bot (default: trained champion genome)
   v1 | v2 | v3 | v4         colleagues' strategy versions
   weak:idle|allin|random     deliberately poor training opponents
+  rival:patient|late|penny|pressure|fast  LAN-inspired auction stress opponents
   NAME=SPEC                 the same, with an explicit team name
 """
 from __future__ import annotations
@@ -25,6 +26,7 @@ from dataclasses import asdict, dataclass, field
 from .engine import Engine, GameConfig, MapData
 from .maps import load_map
 from .runtime import AgentLogFilter, PlaybotAgent, SpicebotAgent, VirtualTime, WeakbotAgent, install_virtual_time
+from .opponents import PROFILES, RivalAgent
 
 
 @dataclass
@@ -44,6 +46,8 @@ class AgentSpec:
             return f"evo[{Path(self.genome).name}]"
         if self.kind == "weak":
             return f"weak[{self.overrides['mode']}]"
+        if self.kind == "rival":
+            return f"rival[{self.overrides['profile']}]"
         return self.kind
 
 
@@ -72,6 +76,11 @@ def parse_spec(text: str) -> AgentSpec:
         return AgentSpec("spice", overrides, name=name)
     if kind == "evo":
         return AgentSpec("evo", genome=rest or None, name=name)
+    if kind == "rival":
+        profile = rest or "patient"
+        if profile not in PROFILES:
+            raise ValueError(f"unknown rival profile: {profile}")
+        return AgentSpec("rival", {"profile": profile}, name=name)
     if kind == "weak":
         mode = rest or "random"
         if mode not in WeakbotAgent.MODES:
@@ -135,6 +144,8 @@ def run_match(game_map: MapData, cfg: GameConfig, specs: list[AgentSpec], seed: 
     for sp, name in zip(specs, names):
         if sp.kind == "spice":
             agents.append(SpicebotAgent(engine, name, vt, dict(sp.overrides), latency_ms))
+        elif sp.kind == "rival":
+            agents.append(RivalAgent(engine, name, vt, sp.overrides["profile"], latency_ms))
         elif sp.kind == "weak":
             agents.append(WeakbotAgent(engine, name, vt, sp.overrides["mode"], latency_ms, seed))
         else:
