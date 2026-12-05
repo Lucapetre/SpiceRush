@@ -172,3 +172,49 @@ modelele și componența fiecărei iterații, rezultatul fiecărui meci,
 progresul și clasamentele. `best.json` descrie câștigătorul ultimei iterații;
 `best-genome.json` sau `best-settings.json` conține parametrii lui, în
 funcție de familia strategiei. Sesiunile anterioare nu sunt suprascrise.
+
+## Antrenare pe mai multe PC-uri
+
+Toate PC-urile trebuie să aibă același cod și aceeași versiune Python
+major.minor (de exemplu 3.14), cu dependențele din `requirements.txt`
+instalate. Comenzile următoare se rulează din `pybot`, folosind mediul
+virtual al fiecărui PC. Sunt acceptate Linux, macOS și Windows; procesele
+de simulare folosesc `spawn`. Diferențele de terminatori LF/CRLF sunt acceptate.
+
+Pe PC-ul principal pornește coordonatorul:
+
+```bash
+python -m spicesim.evolve --listen 0.0.0.0:8765 --token TOKEN_COMUN --workers 4 --iterations 3 --games 16 --tick-list 500
+```
+
+Pe fiecare PC suplimentar pornește un lucrător, înlocuind IP-ul cu adresa
+LAN a coordonatorului:
+
+```bash
+python -m spicesim.worker --coordinator http://192.168.1.10:8765 --token TOKEN_COMUN --workers 8 --name pc-2
+```
+
+`--workers` este numărul de meciuri simultane pe PC-ul respectiv. Pe
+coordonator, `--workers 0` rezervă tot calculul pentru PC-urile suplimentare.
+Cu 16 meciuri pe iterație sunt utile cel mult 16 procese simultane.
+Tokenul trebuie să coincidă; poate fi transmis și prin variabila de mediu
+`SPICERUSH_TRAINING_TOKEN`, fără argumentul `--token`.
+
+Coordonatorul trimite harta, seed-ul și parametrii întregii populații.
+Lucrătorii nu au nevoie de directoare partajate sau de serverul Spring Boot.
+Fiecare proces simulează local întregul meci cu 20 de boți și 40 de outposturi.
+Coordonatorul colectează rezultatele și trece la generația următoare după
+terminarea tuturor meciurilor. Progresul include lucrătorii și reîncercările.
+
+Lucrătorii confirmă periodic că sunt activi. După expirarea unei atribuiri
+(`--lease-seconds`, implicit 90), meciul poate fi preluat de alt PC.
+Rezultatele întârziate sau duplicate nu suprascriu rezultatul acceptat.
+După `--max-attempts` încercări (implicit 3), un meci eșuat oprește selecția;
+rezultatele parțiale sunt păstrate. `--worker-timeout` limitează așteptarea
+fără contact de la niciun lucrător (implicit 300 de secunde).
+
+Transportul HTTP este destinat unui LAN de încredere; permite portul TCP
+8765 pe coordonator. Pentru acces din afara LAN folosește un tunel SSH.
+Coordonatorul trebuie să rămână pornit pe durata sesiunii. La terminare,
+lucrătorii conectați se opresc; un lucrător care pierde complet conexiunea
+iese după `--connect-timeout` secunde (implicit 60).

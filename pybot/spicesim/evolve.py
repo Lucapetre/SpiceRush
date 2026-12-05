@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import argparse
 import copy
+from contextlib import ExitStack, nullcontext
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 import multiprocessing as mp
 import os
 from pathlib import Path
@@ -25,9 +27,10 @@ import time
 from spicebot.config import Settings
 
 from .engine import GameConfig
+from .distributed import Coordinator, TOKEN_ENV, execute_payload, make_payload, source_manifest
 from .improve import GENOME_SPACE, SPICE_SPACE, mutate
 from .maps import REPO, coverage, load_map
-from .match import parse_spec, run_match
+from .match import parse_spec
 from .runtime import _import_playbot
 from .tournament import TRAINING
 
@@ -139,20 +142,7 @@ def make_scenarios(n: int, seed: int, ticks: list[int], seen: set[int]) -> list[
 def play_scenario(args) -> dict:
     roster, scenario = args
     try:
-        if len(roster) != 20 or sum(row["kind"] == "weak" for row in roster) > 5:
-            raise ValueError("a training match requires 20 bots, at most five deliberately weak")
-        game_map = load_map(scenario["map_spec"])
-        if len(game_map.stores) != 40:
-            raise ValueError("a training map requires exactly 40 outposts")
-        shuffled = list(roster)
-        random.Random(scenario["seed"]).shuffle(shuffled)
-        specs = []
-        for row in shuffled:
-            spec = parse_spec(row["spec"])
-            spec.name = row["name"]
-            specs.append(spec)
-        result = run_match(game_map, GameConfig(**scenario["config"]), specs, seed=scenario["seed"])
-        return {**scenario, **result.to_json()}
+        return execute_payload(make_payload(roster, scenario))
     except Exception as error:  # noqa: BLE001
         return {**scenario, "error": f"{type(error).__name__}: {error}"}
 
@@ -219,16 +209,14 @@ def run_training(args) -> Path:
     roster = json.loads(args.roster.read_text())
     population = initial_population(roster, args.weak_bots)
     controls = [copy.deepcopy(member) for member in population if member.name in CONTROL_NAMES]
-    source_files = sorted(str(path.relative_to(REPO)) for folder in ("pybot/spicesim", "pybot/spicebot")
-                          for path in (REPO / folder).glob("*.py"))
-    source_files += [f"playbot/{name}.py" for name in ("bot", "bot_v1", "bot_v2", "bot_v3", "bot_v4",
-                                                    "bot_evo", "strategy_common")]
     manifest = {"started_at": started.isoformat(), "pid": os.getpid(), "python": sys.version,
                 "iterations": args.iterations, "games_per_iteration": args.games, "teams": 20,
                 "outposts": 40, "weak_bots": args.weak_bots, "tick_list": ticks, "seed": args.seed,
                 "workers": args.workers, "selection": "mean final net worth; DNQ reported separately",
                 "controls": list(CONTROL_NAMES), "source_roster": roster,
-                "source_sha256": {name: hashlib.sha256((REPO / name).read_bytes()).hexdigest() for name in source_files}}
+                "source_sha256": source_manifest(), "source_line_endings": "LF",
+                "remote": {"listen": args.listen, "lease_seconds": args.lease_seconds,
+                           "max_attempts": args.max_attempts, "worker_timeout": args.worker_timeout}}
     write_json(directory / "manifest.json", manifest)
     progress = {"status": "running", "iteration": 0, "completed_matches": 0,
                 "total_matches": args.iterations * args.games, "pid": os.getpid()}
@@ -237,7 +225,16 @@ def run_training(args) -> Path:
     print(f"{args.iterations} iterations x {args.games} maps; 20 bots, 40 outposts, {args.weak_bots} weak; ticks {ticks}", flush=True)
     seen, rounds = set(), []
     t0 = time.perf_counter()
+    stack = ExitStack()
     try:
+        coordinator = None
+        if args.listen:
+            host, port = args.listen.rsplit(":", 1)
+            coordinator = stack.enter_context(Coordinator(host, int(port), args.token, args.lease_seconds,
+                                                          args.max_attempts, args.worker_timeout))
+            print(f"Coordinator listening on {host}:{coordinator.server.server_port}; waiting for workers", flush=True)
+            if args.workers:
+                coordinator.start_local_workers(args.workers)
         for generation in range(1, args.iterations + 1):
             round_dir = directory / f"iteration-{generation:02d}"
             rows = snapshot_population(population, round_dir)
@@ -250,8 +247,17 @@ def run_training(args) -> Path:
             progress.update(iteration=generation, completed_in_iteration=0)
             write_json(directory / "progress.json", progress)
             results = []
-            with mp.get_context("fork").Pool(min(args.workers, args.games)) as pool:
-                for result in pool.imap_unordered(play_scenario, [(rows, scenario) for scenario in scenarios], chunksize=1):
+            manager = (nullcontext(coordinator.results([make_payload(rows, scenario) for scenario in scenarios]))
+                       if coordinator else mp.get_context("spawn").Pool(min(args.workers, args.games)))
+            with manager as executor:
+                outputs = executor if coordinator else executor.imap_unordered(
+                    play_scenario, [(rows, scenario) for scenario in scenarios], chunksize=1)
+                for result in outputs:
+                    if coordinator:
+                        progress["remote"] = coordinator.queue.stats()
+                    if result is None:
+                        write_json(directory / "progress.json", progress)
+                        continue
                     results.append(result)
                     write_json(round_dir / "matches" / f"{result['index']:02d}.json", result)
                     progress["completed_matches"] += 1
@@ -290,7 +296,10 @@ def run_training(args) -> Path:
                         error=f"{type(error).__name__}: {error}", elapsed_s=time.perf_counter() - t0)
         raise
     finally:
-        write_json(directory / "progress.json", progress)
+        try:
+            stack.close()
+        finally:
+            write_json(directory / "progress.json", progress)
     print(f"Complete: {directory / 'summary.json'}", flush=True)
     return directory
 
@@ -305,9 +314,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, default=min(8, mp.cpu_count()))
     parser.add_argument("--seed", type=int, default=20261205)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--listen", help="serve remote workers on HOST:PORT, e.g. 0.0.0.0:8765")
+    parser.add_argument("--token", default=os.environ.get(TOKEN_ENV), help=f"shared worker token or {TOKEN_ENV}")
+    parser.add_argument("--lease-seconds", type=float, default=90)
+    parser.add_argument("--max-attempts", type=int, default=3)
+    parser.add_argument("--worker-timeout", type=float, default=300, help="fail after this many seconds without worker contact")
     args = parser.parse_args(argv)
-    if args.iterations < 1 or not 10 <= args.games <= 20 or not 0 <= args.weak_bots <= 5 or args.workers < 1:
-        parser.error("require iterations >= 1, 10-20 games, 0-5 weak bots and workers >= 1")
+    if args.iterations < 1 or not 10 <= args.games <= 20 or not 0 <= args.weak_bots <= 5 or args.workers < 0:
+        parser.error("require iterations >= 1, 10-20 games, 0-5 weak bots and workers >= 0")
+    if args.workers == 0 and not args.listen:
+        parser.error("--workers 0 requires --listen and remote workers")
+    if (not math.isfinite(args.lease_seconds) or args.lease_seconds <= 0 or args.max_attempts < 1
+            or not math.isfinite(args.worker_timeout) or args.worker_timeout <= 0):
+        parser.error("lease duration, worker timeout and maximum attempts must be positive")
+    if args.listen:
+        try:
+            host, port = args.listen.rsplit(":", 1)
+            if not host or not 0 <= int(port) <= 65535:
+                raise ValueError
+        except ValueError:
+            parser.error("--listen must be HOST:PORT with port between 0 and 65535")
+        if not args.token:
+            parser.error(f"--listen requires --token or the {TOKEN_ENV} environment variable")
     try:
         ticks = [int(value) for value in args.tick_list.split(",")]
         if not ticks or any(not 1 <= value <= 100_000 for value in ticks):

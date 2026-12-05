@@ -16,6 +16,7 @@ import argparse
 import ast
 import json
 import logging
+from pathlib import Path
 import random
 import sys
 import time as wall
@@ -40,7 +41,7 @@ class AgentSpec:
                 return "spice"
             return "spice[" + ",".join(f"{k}={v}" for k, v in self.overrides.items()) + "]"
         if self.kind == "evo" and self.genome:
-            return f"evo[{self.genome.rsplit('/', 1)[-1]}]"
+            return f"evo[{Path(self.genome).name}]"
         if self.kind == "weak":
             return f"weak[{self.overrides['mode']}]"
         return self.kind
