@@ -412,6 +412,48 @@ jocului; pentru rapoartele vechi folosește grupa
 `groups.auction_strategy.SEQUENTIAL`, care păstrează statisticile și
 comparațiile doar pentru meciurile secvențiale.
 
+## Validare izolată a finaliștilor
+
+[validate_paired.py](validate_paired.py) compară strategii complete în același
+loc dintr-un câmp mixt. Păstrează cei 20 de boți din prima iterație, inclusiv
+câștigătorii vechi și cei 4 adversari slabi. Pentru fiecare hartă rulează
+baseline-ul, apoi înlocuiește doar strategia botului testat cu fiecare
+finalist. Numele echipelor, ordinea, locurile, harta, seed-ul și bugetul sunt
+identice în cele cinci meciuri. Nu activează automat fallback-ul.
+
+Din `pybot`, pe coordonator:
+
+```bash
+python -m validate_paired --session spicesim/training/sessions/20261205T150835Z --baseline seed-latest-base-G10-C15-spice --games 300 --starting-cash 50000,100000,200000 --listen 0.0.0.0:8765 --token TOKEN_COMUN --workers 12
+```
+
+Aceasta înseamnă **300 de hărți × 5 = 1.500 de meciuri**, cu 100 de hărți
+pentru fiecare buget, întotdeauna 500 de tickuri și licitații secvențiale.
+`--games` admite 10–1000 de hărți; `--finalists` este implicit 4. Fără
+`--baseline`, referința este câștigătorul primei iterații. Bugetele sunt
+moștenite din sesiune dacă omiți `--starting-cash`. Sunt excluse toate
+hărțile din sesiunile de training salvate local.
+
+Pe fiecare PC suplimentar:
+
+```bash
+python -m spicesim.worker --coordinator http://IP_COORDONATOR:8765 --token TOKEN_COMUN --workers 8 --name pc-2
+```
+
+Acest runner folosește protocolul și simulatorul existente; workerii cu
+același cod ca sesiunea de training nu necesită modificări pentru noul
+runner. Fără `--listen`, rulează local. Rezultatele se salvează într-un
+director nou `spicesim/training/validations/*-paired/`, cu modelele înghețate,
+fiecare meci și comparații generale și pe buget. În fișierele meciurilor,
+botul testat păstrează numele baseline-ului pentru a păstra locul;
+`variant` identifică modelul care a jucat efectiv.
+
+Tabelul compară scorurile botului testat în meciurile separate, ordonate
+după DNQ și apoi net worth calificat. Intervalele bootstrap sunt pereche,
+fără ajustare pentru comparații multiple; candidatul principal este fixat
+înaintea evaluării. După inspectarea raportului, folosește un seed nou
+pentru orice confirmare ulterioară.
+
 ## Varianta cu protecție pentru primul outpost
 
 `first_store_fallback` este o opțiune separată, implicit dezactivată, astfel
