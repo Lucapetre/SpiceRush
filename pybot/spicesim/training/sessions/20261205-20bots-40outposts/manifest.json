@@ -1,0 +1,171 @@
+{
+  "started_at": "2026-12-05T09:27:46.105116+00:00",
+  "pid": 1259643,
+  "python": "3.14.10 (main, Nov  4 2026, 18:21:50) [GCC 16.2.1 20260810]",
+  "iterations": 3,
+  "games_per_iteration": 16,
+  "teams": 20,
+  "outposts": 40,
+  "weak_bots": 4,
+  "tick_list": [
+    500
+  ],
+  "seed": 20261205,
+  "workers": 8,
+  "selection": "mean final net worth; DNQ reported separately",
+  "controls": [
+    "spice-sniper2",
+    "evo-G10-06"
+  ],
+  "source_roster": [
+    {
+      "name": "spice",
+      "spec": "spice",
+      "origin": "spicebot, setari implicite",
+      "since": 0
+    },
+    {
+      "name": "delta",
+      "spec": "spice:value_haircut=0.6,safety_stock=0.25",
+      "origin": "spicebot, varianta delta",
+      "since": 0
+    },
+    {
+      "name": "evo-G10-06",
+      "spec": "evo:../playbot/trained_models/champion.json",
+      "origin": "colegi: campion antrenat",
+      "since": 0
+    },
+    {
+      "name": "evo-A3",
+      "spec": "evo:spicesim/models/evo-A3.json",
+      "origin": "imbunatatire #2: evo-mutant-A x evo-G7 (+ 1 mutatie)",
+      "since": 2
+    },
+    {
+      "name": "spice-shade2",
+      "spec": "spice:shade_bids=true,min_budget_frac=0.1,queue_patience=false,snipe_window_s=2.0",
+      "origin": "imbunatatire #3 din spice-shade (fara queue_patience, snipe 2.0s)",
+      "since": 3
+    },
+    {
+      "name": "spice-shade",
+      "spec": "spice:shade_bids=true,min_budget_frac=0.1",
+      "origin": "nou: spicebot cu licitatie pe cost de oportunitate",
+      "since": 1
+    },
+    {
+      "name": "evo-A2",
+      "spec": "evo:spicesim/models/evo-A2.json",
+      "origin": "imbunatatire #1 din evo-mutant-A (snipe 3.1s, actual_price_target=F, buffer_stock_only=F)",
+      "since": 1
+    },
+    {
+      "name": "evo-G4",
+      "spec": "evo:../playbot/trained_models/round-winners/g4.json",
+      "origin": "colegi: castigator G4",
+      "since": 0
+    },
+    {
+      "name": "evo-G6",
+      "spec": "evo:../playbot/trained_models/round-winners/g6.json",
+      "origin": "colegi: castigator G6",
+      "since": 0
+    },
+    {
+      "name": "evo-G7",
+      "spec": "evo:../playbot/trained_models/round-winners/g7.json",
+      "origin": "colegi: castigator G7",
+      "since": 0
+    },
+    {
+      "name": "evo-G9",
+      "spec": "evo:../playbot/trained_models/round-winners/g9.json",
+      "origin": "colegi: castigator G9",
+      "since": 0
+    },
+    {
+      "name": "evo-G10-15",
+      "spec": "evo:../playbot/trained_models/finalists/Continue-G10/02-G10-15-contest-timi.json",
+      "origin": "colegi: finalist G10",
+      "since": 0
+    },
+    {
+      "name": "evo-G10-07",
+      "spec": "evo:../playbot/trained_models/finalists/Continue-G10/03-G10-07-contest-timi.json",
+      "origin": "colegi: finalist G10",
+      "since": 0
+    },
+    {
+      "name": "evo-G10-04",
+      "spec": "evo:../playbot/trained_models/finalists/Continue-G10/16-G10-04-elite.json",
+      "origin": "colegi: elita G10",
+      "since": 0
+    },
+    {
+      "name": "spice-sniper",
+      "spec": "spice:base_aggression=0.35,first_store_aggression=0.8,second_store_aggression=0.3,snipe_window_s=1.2",
+      "origin": "nou: licitatie prudenta, atac tarziu",
+      "since": 0
+    },
+    {
+      "name": "evo-G6-r4",
+      "spec": "evo:spicesim/models/evo-G6-r4.json",
+      "origin": "imbunatatire #4: evo-G6 x evo-G4 (+ 1 mutatie)",
+      "since": 4
+    },
+    {
+      "name": "spice-lean",
+      "spec": "spice:safety_stock=0.0,preferred_duration=5,rating_discount=0.9",
+      "origin": "nou: stoc minim, contracte scurte",
+      "since": 0
+    },
+    {
+      "name": "spice-premium",
+      "spec": "spice:premium_step=3,safety_stock=0.2",
+      "origin": "nou: prioritate la furnizori",
+      "since": 0
+    },
+    {
+      "name": "spice-sniper2",
+      "spec": "spice:base_aggression=0.35,first_store_aggression=0.8,second_store_aggression=0.3,snipe_window_s=1.2,shade_bids=true,min_budget_frac=0.1,queue_patience=false",
+      "origin": "imbunatatire #5 din spice-sniper (cost de oportunitate, fara queue_patience)",
+      "since": 5
+    },
+    {
+      "name": "evo-mutant-B",
+      "spec": "evo:spicesim/models/evo-mutant-B.json",
+      "origin": "nou: genom evo pe monopoluri, final precis",
+      "since": 0
+    }
+  ],
+  "source_sha256": {
+    "pybot/spicebot/__init__.py": "fbbe84fe189bdef72a18f96a697e893a33b29cd362fee937d5b2918929c1dbb5",
+    "pybot/spicebot/__main__.py": "fa40d8d68916f331098881e19c6b90959747f67583056d4c5e0b5ea41e12ddb5",
+    "pybot/spicebot/api.py": "665412a5877d1b4de8978d6ccc8f55e3eb7d2967d4ae07f65af0d62b60812000",
+    "pybot/spicebot/auction.py": "27b78d5cfd43435819c4144bee590fef1370e299172010cc283c3e4ac49d969e",
+    "pybot/spicebot/bot.py": "5c9bc2ec3a4dedb86dacf40a3aa16b20d1619842cceba8f164ddcbf1be093332",
+    "pybot/spicebot/config.py": "d1338c8e6d602ad9f4fb3b2420fda026e25fb267b37006f6b410c9a6e716098b",
+    "pybot/spicebot/model.py": "c7fd8e26e983f4b42eefbe4261b45a1bb8eccf487bd04c2f2cdb297eca762bca",
+    "pybot/spicebot/sse.py": "5a7e4830988d4c03bb0f63cdcf1d00499fa4c8947743afe85d077b778782a13c",
+    "pybot/spicebot/trader.py": "623bad64d96f648b34ea438db712e6f20ae9f637a68138df583d8e12e15f35cb",
+    "pybot/spicebot/world.py": "10ce21ad30b2e43cc7ea9e192dd106ec95bada61bbc82f523cd711af16a8e9d7",
+    "pybot/spicesim/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pybot/spicesim/engine.py": "9eaf1cf014ef86d3485604a2f5887627d7f01982ab64728e18d69a8c32743957",
+    "pybot/spicesim/evolve.py": "158cd99b696ca3780a0ead6e3a443f650a3c3442fffddea0cdbd4f30664af61b",
+    "pybot/spicesim/improve.py": "c01c11b7ff3fdfd0897c9334061e7dfece9a21b91bf8653576c3510cb926c006",
+    "pybot/spicesim/maps.py": "f936d092fc6c92bc61da79136e559485ac25add96f1fcb79e8fad971fc7c0773",
+    "pybot/spicesim/match.py": "2c2d97b4cce700d9b8a82ad954d96eadbe6a600a090f59d6ce76f83c82c2cbd9",
+    "pybot/spicesim/runtime.py": "a7e15f3f45ab76b2138ba59535ee18846d0eae4b89421b98be31fd6a67d6d4ac",
+    "pybot/spicesim/tournament.py": "7de2a7fa55961c76d427ae46260639931b6b08370474bc20a8a290bd720ea376",
+    "pybot/spicesim/train.py": "85b9d16699a142b3d20d279cf638ce921b092e971f45c8f06d13c94742d47fcc",
+    "pybot/spicesim/verify_live.py": "e5935a3df099d3b739ebbd8eb2934e46cd4ad0986f41e45acb9fd6289c9f2e71",
+    "playbot/bot.py": "8f4f11891ec75e7e689894b04c5910e35e001ea5a6a0b55d34543b28af9f4e19",
+    "playbot/bot_v1.py": "fe1dfe90778e81b73363f3f6ee573f8223099421ec36a647259343c4f3777980",
+    "playbot/bot_v2.py": "2f1f517c50f461142e199945dc629994d300b9768011b915f1d62c45c408c937",
+    "playbot/bot_v3.py": "5e41cd2085ee64ce58e3ec3ca34cd50565a95241ff04e567be5543ae55aceaa4",
+    "playbot/bot_v4.py": "e5b4ffcea9f45cd81425c2c64ede9499f44d15fe4a361d6abae4bc4008341aab",
+    "playbot/bot_evo.py": "30120b9c27cf4f9359669311cde4ff52f81e0c184656fa80db8354749545d7e4",
+    "playbot/strategy_common.py": "98e7c1043465dcf15150da0b29afc495062f71aaada40511d6fb49cfe774b277"
+  }
+}

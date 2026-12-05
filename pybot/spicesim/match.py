@@ -7,6 +7,7 @@ Agent specs:
   spice:k=v,k=v             spicebot with Settings overrides (e.g. value_haircut=0.6)
   evo | evo:PATH.json       colleagues' evolved bot (default: trained champion genome)
   v1 | v2 | v3 | v4         colleagues' strategy versions
+  weak:idle|allin|random     deliberately poor training opponents
   NAME=SPEC                 the same, with an explicit team name
 """
 from __future__ import annotations
@@ -22,12 +23,12 @@ from dataclasses import asdict, dataclass, field
 
 from .engine import Engine, GameConfig, MapData
 from .maps import load_map
-from .runtime import AgentLogFilter, PlaybotAgent, SpicebotAgent, VirtualTime, install_virtual_time
+from .runtime import AgentLogFilter, PlaybotAgent, SpicebotAgent, VirtualTime, WeakbotAgent, install_virtual_time
 
 
 @dataclass
 class AgentSpec:
-    kind: str                    # "spice" | "evo" | "v1".."v4"
+    kind: str                    # "spice" | "evo" | "v1".."v4" | "weak"
     overrides: dict = field(default_factory=dict)
     genome: str | None = None
     name: str | None = None
@@ -40,6 +41,8 @@ class AgentSpec:
             return "spice[" + ",".join(f"{k}={v}" for k, v in self.overrides.items()) + "]"
         if self.kind == "evo" and self.genome:
             return f"evo[{self.genome.rsplit('/', 1)[-1]}]"
+        if self.kind == "weak":
+            return f"weak[{self.overrides['mode']}]"
         return self.kind
 
 
@@ -68,6 +71,11 @@ def parse_spec(text: str) -> AgentSpec:
         return AgentSpec("spice", overrides, name=name)
     if kind == "evo":
         return AgentSpec("evo", genome=rest or None, name=name)
+    if kind == "weak":
+        mode = rest or "random"
+        if mode not in WeakbotAgent.MODES:
+            raise ValueError(f"unknown weak bot mode: {mode}")
+        return AgentSpec("weak", {"mode": mode}, name=name)
     if kind in ("v1", "v2", "v3", "v4"):
         return AgentSpec(kind, name=name)
     raise ValueError(f"unknown agent spec: {text}")
@@ -126,6 +134,8 @@ def run_match(game_map: MapData, cfg: GameConfig, specs: list[AgentSpec], seed: 
     for sp, name in zip(specs, names):
         if sp.kind == "spice":
             agents.append(SpicebotAgent(engine, name, vt, dict(sp.overrides), latency_ms))
+        elif sp.kind == "weak":
+            agents.append(WeakbotAgent(engine, name, vt, sp.overrides["mode"], latency_ms, seed))
         else:
             agents.append(PlaybotAgent(engine, name, vt, sp.kind, sp.genome, latency_ms, seed))
     _configure_logging(log_team)

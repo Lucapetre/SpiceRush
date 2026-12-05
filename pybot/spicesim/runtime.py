@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import random
 import sys
 from pathlib import Path
 from typing import Any
@@ -322,3 +323,80 @@ class PlaybotAgent:
         # Match EvoRunner: only opted-in genomes get the initial tick-zero turn.
         if self.engine.phase == "PLAYING" and (self.engine.tick > 0 or self.fast_start_supply):
             self.strategy.trade(self.view())
+
+
+class WeakbotAgent:
+    """Deliberately poor, reproducible opponents using only legal game actions."""
+
+    kind = "weak"
+    auction_poll_ms = 250
+    MODES = ("idle", "allin", "random")
+
+    def __init__(self, engine: Engine, team: str, vt: VirtualTime, mode: str,
+                 latency_ms: int = 20, seed: int = 0):
+        if mode not in self.MODES:
+            raise ValueError(f"unknown weak bot mode: {mode}")
+        self.engine, self.team, self.vt = engine, team, vt
+        self.mode, self.latency_ms = mode, latency_ms
+        self.rng = random.Random(f"{seed}:{team}")
+        self.last_bid_ms = -10**12
+
+    def start(self) -> None:
+        pass
+
+    def deliver(self, name: str, data: dict, t_recv: float) -> None:
+        pass
+
+    def step(self, now_ms: int) -> None:
+        eng = self.engine
+        if eng.phase != "AUCTION" or self.mode == "idle":
+            return
+        owned = eng.owned_count(self.team)
+        if owned >= eng.cfg.max_stores or (self.mode == "allin" and owned):
+            return
+        if now_ms - self.last_bid_ms < eng.cfg.bid_cooldown_ms:
+            return
+        balance = eng.teams[self.team].balance
+        rounds = [r for r in eng.open_rounds()
+                  if (r.high() is None or r.high().team != self.team)
+                  and r.end_ms - now_ms > self.latency_ms]
+        if not rounds or balance < eng.cfg.min_bid:
+            return
+        if self.mode == "random" and self.rng.random() < 0.6:
+            return
+        auction = self.rng.choice(rounds)
+        high = auction.high()
+        minimum = max(eng.cfg.min_bid, high.amount + 1 if high else 0)
+        maximum = min(balance, eng.cfg.max_bid)
+        if minimum > maximum:
+            return
+        amount = maximum if self.mode == "allin" else self.rng.randint(minimum, maximum)
+        self.last_bid_ms = now_ms
+        try:
+            eng.place_bid(self.team, auction.id, amount, now_ms + self.latency_ms)
+        except GameError:
+            pass
+
+    def after_tick(self, now_ms: int) -> None:
+        eng = self.engine
+        if eng.phase != "PLAYING" or self.mode != "random":
+            return
+        for contract in list(eng.contracts.values()):
+            if contract.team == self.team and contract.status in ("QUEUED", "ACTIVE") and self.rng.random() < 0.2:
+                eng.cancel_contract(self.team, contract.id)
+        for store in eng.stores.values():
+            if store.owner != self.team:
+                continue
+            supplier = self.rng.choice(list(eng.suppliers.values()))
+            price = self.rng.choice([1, supplier.price // 2, supplier.price, supplier.price * 3, 1_000_000])
+            eng.set_price(self.team, store.id, max(1, price))
+            duration = self.rng.randint(1, eng.cfg.max_contract_duration)
+            offer = supplier.price + self.rng.randint(0, 20)
+            affordable = eng.teams[self.team].balance // (offer * duration)
+            maximum = min(affordable, store.shelf, supplier.capacity)
+            if maximum <= 0:
+                continue
+            try:
+                eng.submit_contract(self.team, supplier.id, store.id, self.rng.randint(1, maximum), offer, duration)
+            except GameError:
+                pass

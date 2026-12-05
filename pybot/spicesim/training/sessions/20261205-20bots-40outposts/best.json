@@ -1,0 +1,59 @@
+{
+  "name": "G02-C06-spice",
+  "kind": "spice",
+  "params": {
+    "base_aggression": 0.35,
+    "first_store_aggression": 0.9,
+    "second_store_aggression": 0.15,
+    "value_haircut": 0.8,
+    "snipe_window_s": 2.314,
+    "safety_stock": 0.12,
+    "preferred_duration": 12,
+    "rating_discount": 0.97,
+    "premium_step": 1,
+    "shade_factor": 0.8,
+    "min_budget_frac": 0.1,
+    "queue_patience": true,
+    "shade_bids": true
+  },
+  "parents": [
+    "spice-sniper",
+    "spice-shade"
+  ],
+  "changes": {
+    "first_store_aggression": {
+      "before": 0.8,
+      "after": 0.9
+    },
+    "second_store_aggression": {
+      "before": 0.3,
+      "after": 0.15
+    },
+    "snipe_window_s": {
+      "before": 1.2,
+      "after": 2.314
+    },
+    "min_budget_frac": {
+      "before": 0.0,
+      "after": 0.1
+    },
+    "shade_bids": {
+      "before": false,
+      "after": true
+    }
+  },
+  "metrics": {
+    "name": "G02-C06-spice",
+    "kind": "spice",
+    "fingerprint": "68d82ea9c243379f2cab299ad1d3b8090f3018e8eafc19901bb9c51f57e9022e",
+    "games": 16,
+    "net_worth": 2913913.0625,
+    "score_se": 468365.736642997,
+    "worst_score": 520706,
+    "avg_rank": 7.75,
+    "dnq": 0,
+    "wins": 2,
+    "paid": 72139.8125
+  },
+  "iteration": 3
+}

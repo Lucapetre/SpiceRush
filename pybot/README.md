@@ -147,3 +147,28 @@ furnizorii și durata maximă a contractelor se descoperă în timpul jocului.
 | t3 | 2 spicebot + 4 boți simpli, 30 tickuri | 219.578 și 211.222. Boții simpli: toți DNQ. |
 
 Toate echipele pornesc cu 100.000.
+
+## Antrenare evolutivă cu 20 de boți
+
+Simulatorul rulează întreaga populație pe 10–20 de hărți noi pe iterație,
+fiecare cu exact 40 de outposturi. Implicit sunt 16 strategii competitive și
+4 adversari intenționat slabi: unul nu licitează, unul cheltuie tot bugetul
+pe un outpost și nu mai tranzacționează, iar doi iau decizii aleatoare.
+
+```bash
+cd pybot
+python3 -m spicesim.evolve --iterations 3 --games 16 --tick-list 500 --workers 8
+```
+
+`--tick-list 50,60,80` permite jocuri mai scurte. `--weak-bots` admite cel
+mult 5 adversari intenționat slabi. Restul populației este selectat după
+**net worth final mediu**, cu DNQ raportat separat. Cei mai buni patru sunt
+păstrați; două controale fixe (`spice-sniper2` și `evo-G10-06`) sunt păstrate
+în toate iterațiile. Locurile rămase primesc mutații și încrucișări.
+
+Fiecare sesiune creează un director nou în `spicesim/training/sessions/`.
+Acesta conține configurația sesiunii și hash-urile surselor, hărțile,
+modelele și componența fiecărei iterații, rezultatul fiecărui meci,
+progresul și clasamentele. `best.json` descrie câștigătorul ultimei iterații;
+`best-genome.json` sau `best-settings.json` conține parametrii lui, în
+funcție de familia strategiei. Sesiunile anterioare nu sunt suprascrise.

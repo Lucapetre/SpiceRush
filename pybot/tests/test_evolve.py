@@ -1,0 +1,114 @@
+"""Training constraints, reproducibility, selection and deliberately weak bots."""
+from dataclasses import asdict
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from spicesim.engine import GameConfig, MapData
+from spicesim.evolve import (CONTROL_NAMES, Member, breed, initial_population, make_scenarios,
+                            native_spec, snapshot_population, summarize)
+from spicesim.maps import load_map
+from spicesim.match import parse_spec, run_match
+from spicesim.tournament import TRAINING
+
+
+class WeakbotTests(unittest.TestCase):
+    def game_map(self):
+        return MapData("weak-test", [{"name": "Zone", "population": 100, "stores": ["Store"]}],
+                       [{"name": "Store", "shelfCapacity": 200}],
+                       [{"name": "Supplier", "pricePerUnit": 20, "capacityPerTick": 100}])
+
+    def test_idle_qualifies_for_no_store_and_allin_spends_everything_without_trading(self):
+        result = run_match(self.game_map(), GameConfig(playing_ticks=20, round_s=1),
+                           [parse_spec("idle=weak:idle"), parse_spec("allin=weak:allin")], seed=9)
+        by_name = {team.team: team for team in result.teams}
+        self.assertTrue(by_name["idle"].dnq)
+        self.assertEqual(by_name["idle"].score, 100000)
+        self.assertFalse(by_name["allin"].dnq)
+        self.assertEqual(by_name["allin"].paid_auction, 100000)
+        self.assertEqual((by_name["allin"].score, by_name["allin"].revenue), (0, 0))
+
+    def test_random_bot_is_reproducible(self):
+        def play():
+            result = run_match(self.game_map(), GameConfig(playing_ticks=20, round_s=1),
+                               [parse_spec("random=weak:random")], seed=19)
+            return [asdict(team) for team in result.teams]
+        self.assertEqual(play(), play())
+
+    def test_unknown_weak_mode_is_rejected(self):
+        with self.assertRaises(ValueError):
+            parse_spec("weak:unknown")
+
+
+class EvolutionLeagueTests(unittest.TestCase):
+    def population(self):
+        return initial_population(json.loads((TRAINING / "roster.json").read_text()), 4)
+
+    def test_every_iteration_has_fresh_reproducible_maps_with_exactly_forty_outposts(self):
+        seen = set()
+        first = make_scenarios(16, 11, [50, 500], seen)
+        second = make_scenarios(16, 12, [50, 500], seen)
+        self.assertEqual(first, make_scenarios(16, 11, [50, 500], set()))
+        self.assertEqual(len({game["map_spec"] for game in first + second}), 32)
+        for scenario in first + second:
+            game_map = load_map(scenario["map_spec"])
+            self.assertEqual(len(game_map.stores), 40)
+            self.assertEqual(len({store["name"] for store in game_map.stores}), 40)
+
+    def test_seed_population_has_twenty_bots_four_weak_and_both_controls(self):
+        population = self.population()
+        strategic = [member for member in population if member.kind != "weak"]
+        self.assertEqual(len(population), 20)
+        self.assertEqual(len(strategic), 16)
+        self.assertEqual(len({member.fingerprint for member in strategic}), 16)
+        self.assertTrue(set(CONTROL_NAMES) <= {member.name for member in strategic})
+        self.assertEqual([member.params["mode"] for member in population if member.kind == "weak"],
+                         ["idle", "allin", "random", "random"])
+
+    def test_breeding_preserves_controls_weak_bots_and_unique_strategies(self):
+        population = self.population()
+        controls = [member for member in population if member.name in CONTROL_NAMES]
+        table = [{"name": member.name} for member in population]
+        children = breed(population, table, controls, 2, 17)
+        self.assertEqual(children, breed(population, table, controls, 2, 17))
+        self.assertEqual(len(children), 20)
+        strategic = [member for member in children if member.kind != "weak"]
+        self.assertEqual(len({member.fingerprint for member in strategic}), 16)
+        for control in controls:
+            self.assertIn(control, children)
+        self.assertEqual([member for member in children if member.kind == "weak"], population[-4:])
+        new = [member for member in children if member.parents]
+        self.assertTrue(new)
+        self.assertTrue(all(member.changes for member in new))
+
+    def test_selection_uses_net_worth_instead_of_relative_score(self):
+        population = [Member("A", "spice", {}), Member("B", "spice", {})]
+        results = [{"teams": [
+            {"team": "A", "score": 300000, "rank": 1, "dnq": False, "paid_auction": 100},
+            {"team": "B", "score": 200000, "rank": 2, "dnq": False, "paid_auction": 200}]}]
+        table = summarize(results, population)
+        self.assertEqual(table[0]["name"], "A")
+        self.assertEqual(table[0]["net_worth"], 300000)
+        with self.assertRaises(ValueError):
+            summarize([{"error": "failed match"}], population)
+
+    def test_population_snapshots_preserve_models_and_native_settings(self):
+        population = self.population()
+        with tempfile.TemporaryDirectory() as directory:
+            rows = snapshot_population(population, Path(directory))
+            self.assertEqual(len(rows), 20)
+            for row, member in zip(rows, population):
+                spec = parse_spec(row["spec"])
+                self.assertEqual(spec.kind, member.kind)
+                if spec.kind == "evo":
+                    model = json.loads(Path(spec.genome).read_text())
+                    self.assertEqual(model.pop("name"), member.name)
+                    self.assertEqual(model, member.params)
+                elif spec.kind == "spice":
+                    self.assertEqual(spec.overrides, member.params)
+                    self.assertEqual(row["spec"], native_spec(member.params))
+
+
+if __name__ == "__main__":
+    unittest.main()

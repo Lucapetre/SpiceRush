@@ -37,7 +37,10 @@ def load_map(spec: str | Path) -> MapData:
     elif s in PRESETS:
         return preset_map(s)
     elif s.startswith("tribal:"):
-        return random_tribal(int(s.split(":", 1)[1]))
+        parts = s.split(":")
+        if len(parts) not in (2, 3):
+            raise ValueError("tribal map spec must be tribal:SEED[:STORES]")
+        return random_tribal(int(parts[1]), int(parts[2]) if len(parts) == 3 else None)
     elif s == "random" or s.startswith("random:"):
         seed = int(s.split(":", 1)[1]) if ":" in s else 0
         return random_map(seed)
@@ -210,11 +213,13 @@ def preset_map(name: str) -> MapData:
     return tribal_map(name=name, **p)
 
 
-def random_tribal(seed: int) -> MapData:
-    """Random map from the same family, for validating improvements away from the round maps."""
+def random_tribal(seed: int, stores: int | None = None) -> MapData:
+    """Random tribal map; optionally fix its outpost count for a training league."""
+    if stores is not None and stores < 4:
+        raise ValueError("tribal maps require at least four stores")
     rng = random.Random(seed * 7919 + 13)
     zones = rng.choice([3, 4, 6, 8, 10, 12, 16])
-    stores = rng.choice([28, 32, 36, 40, 44, 48])
+    stores = rng.choice([28, 32, 36, 40, 44, 48]) if stores is None else stores
     mix = {1: rng.uniform(0.3, 0.65), 2: rng.uniform(0.15, 0.35), 3: rng.uniform(0.05, 0.25),
            4: rng.uniform(0.0, 0.1)}
     return tribal_map(seed, f"tribal-{seed}", zones, stores, mix, pop_skew=rng.uniform(0.3, 1.0),
