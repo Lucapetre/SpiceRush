@@ -1,0 +1,174 @@
+{
+  "index": 6,
+  "map_spec": "default",
+  "seed": 20261208,
+  "config": {
+    "playing_ticks": 50,
+    "tick_ms": 2000,
+    "round_s": 10,
+    "poll_ms": 250,
+    "bid_cooldown_ms": 500,
+    "max_stores": 2,
+    "min_bid": 1,
+    "max_bid": 1000000,
+    "starting_balance": 100000,
+    "initial_rating": 3.0,
+    "demand_per_customer": 1.5,
+    "elasticity_k": 3.0,
+    "fulfillment_target": 0.8,
+    "fulfillment_reward_scale": 0.02,
+    "stockout_penalty_scale": 0.05,
+    "rating_delta_scale": 0.05,
+    "min_rating": 0.5,
+    "max_rating": 5.0,
+    "cancel_penalty_percent": 20,
+    "max_contract_fraction": 0.1,
+    "public_prices": false,
+    "expose_queued": false,
+    "auction_strategy": "SEQUENTIAL",
+    "max_contracts_total": 5000,
+    "max_live_contracts": 256
+  },
+  "strong_bot": "evo-G10-06",
+  "weak_modes": [
+    "idle",
+    "idle",
+    "allin",
+    "allin",
+    "random",
+    "random",
+    "random"
+  ],
+  "roster_names": [
+    "evo-G10-06",
+    "weak-1",
+    "weak-2",
+    "weak-3",
+    "weak-4",
+    "weak-5",
+    "weak-6",
+    "weak-7"
+  ],
+  "map": "config",
+  "wall_s": 0.2574982569931308,
+  "teams": [
+    {
+      "team": "evo-G10-06",
+      "label": "evo[model-0.json]",
+      "score": 356716,
+      "balance": 343851,
+      "revenue": 524798,
+      "inventory_value": 2106,
+      "refund_value": 10759,
+      "paid_auction": 200,
+      "stores": [
+        "Aloe Water Market",
+        "Creosote Dry Goods"
+      ],
+      "rank": 1,
+      "dnq": false
+    },
+    {
+      "team": "weak-1",
+      "label": "weak[idle]",
+      "score": 100000,
+      "balance": 100000,
+      "revenue": 0,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 0,
+      "stores": [],
+      "rank": 2,
+      "dnq": true
+    },
+    {
+      "team": "weak-2",
+      "label": "weak[idle]",
+      "score": 100000,
+      "balance": 100000,
+      "revenue": 0,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 0,
+      "stores": [],
+      "rank": 3,
+      "dnq": true
+    },
+    {
+      "team": "weak-5",
+      "label": "weak[random]",
+      "score": 6,
+      "balance": 6,
+      "revenue": 1937,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 96881,
+      "stores": [
+        "Heat Haze Provision House",
+        "Gazelle Trading Post"
+      ],
+      "rank": 4,
+      "dnq": false
+    },
+    {
+      "team": "weak-3",
+      "label": "weak[allin]",
+      "score": 0,
+      "balance": 0,
+      "revenue": 0,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 100000,
+      "stores": [
+        "Juniper Water Market"
+      ],
+      "rank": 5,
+      "dnq": false
+    },
+    {
+      "team": "weak-6",
+      "label": "weak[random]",
+      "score": 0,
+      "balance": 0,
+      "revenue": 0,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 100000,
+      "stores": [
+        "Goldsand Trading Post"
+      ],
+      "rank": 6,
+      "dnq": false
+    },
+    {
+      "team": "weak-7",
+      "label": "weak[random]",
+      "score": 0,
+      "balance": 0,
+      "revenue": 0,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 100000,
+      "stores": [
+        "Addax Dry Goods"
+      ],
+      "rank": 7,
+      "dnq": false
+    },
+    {
+      "team": "weak-4",
+      "label": "weak[allin]",
+      "score": 0,
+      "balance": 0,
+      "revenue": 0,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 100000,
+      "stores": [
+        "Mirage Trading Post"
+      ],
+      "rank": 8,
+      "dnq": false
+    }
+  ]
+}

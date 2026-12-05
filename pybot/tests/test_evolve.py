@@ -99,6 +99,22 @@ class EvolutionLeagueTests(unittest.TestCase):
         self.assertEqual([member.params["mode"] for member in population if member.kind == "weak"],
                          ["idle", "allin", "random", "random"])
 
+    def test_promoted_models_are_included_even_when_the_legacy_seed_list_fills_the_population(self):
+        roster = json.loads((TRAINING / "roster.json").read_text())
+        promoted = [row for row in roster if row.get("training_seed")]
+        self.assertEqual(len(promoted), 4)
+        # Put them last, as in a registry that already contains enough old models.
+        roster = [row for row in roster if not row.get("training_seed")] + promoted
+        population = initial_population(roster, 4)
+        by_name = {member.name: member for member in population}
+        for row in promoted:
+            self.assertIn(row["name"], set(by_name))
+            self.assertEqual(by_name[row["name"]].fingerprint, row["source_fingerprint"])
+            self.assertEqual(by_name[row["name"]].params, parse_spec(row["spec"]).overrides)
+            self.assertTrue(row["name"].startswith("seed-"))
+        self.assertEqual(len(population), 20)
+        self.assertTrue(set(CONTROL_NAMES) <= set(by_name))
+
     def test_breeding_preserves_controls_weak_bots_and_unique_strategies(self):
         population = self.population()
         controls = [member for member in population if member.name in CONTROL_NAMES]

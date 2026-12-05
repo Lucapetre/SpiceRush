@@ -1,0 +1,406 @@
+{
+  "manifest": {
+    "mode": "paired_strategy_comparison",
+    "source_session": "/home/luca/Desktop/hackathon/SpiceRush/pybot/spicesim/training/sessions/20261205T105651Z",
+    "source_sha256": {
+      "playbot/bot.py": "8f4f11891ec75e7e689894b04c5910e35e001ea5a6a0b55d34543b28af9f4e19",
+      "playbot/bot_evo.py": "30120b9c27cf4f9359669311cde4ff52f81e0c184656fa80db8354749545d7e4",
+      "playbot/bot_v1.py": "fe1dfe90778e81b73363f3f6ee573f8223099421ec36a647259343c4f3777980",
+      "playbot/bot_v2.py": "2f1f517c50f461142e199945dc629994d300b9768011b915f1d62c45c408c937",
+      "playbot/bot_v3.py": "5e41cd2085ee64ce58e3ec3ca34cd50565a95241ff04e567be5543ae55aceaa4",
+      "playbot/bot_v4.py": "e5b4ffcea9f45cd81425c2c64ede9499f44d15fe4a361d6abae4bc4008341aab",
+      "playbot/strategy_common.py": "98e7c1043465dcf15150da0b29afc495062f71aaada40511d6fb49cfe774b277",
+      "pybot/spicebot/__init__.py": "fbbe84fe189bdef72a18f96a697e893a33b29cd362fee937d5b2918929c1dbb5",
+      "pybot/spicebot/__main__.py": "fa40d8d68916f331098881e19c6b90959747f67583056d4c5e0b5ea41e12ddb5",
+      "pybot/spicebot/api.py": "665412a5877d1b4de8978d6ccc8f55e3eb7d2967d4ae07f65af0d62b60812000",
+      "pybot/spicebot/auction.py": "4d3775b47f84d5bfae2c37b505202142163c3208a33fc8edbcb4237f01650b2b",
+      "pybot/spicebot/bot.py": "5c9bc2ec3a4dedb86dacf40a3aa16b20d1619842cceba8f164ddcbf1be093332",
+      "pybot/spicebot/config.py": "438181e6a0d20767235f165d82e0a14523aa51070298bc4eea2ac46bcfa7d9d8",
+      "pybot/spicebot/model.py": "c7fd8e26e983f4b42eefbe4261b45a1bb8eccf487bd04c2f2cdb297eca762bca",
+      "pybot/spicebot/sse.py": "5a7e4830988d4c03bb0f63cdcf1d00499fa4c8947743afe85d077b778782a13c",
+      "pybot/spicebot/trader.py": "623bad64d96f648b34ea438db712e6f20ae9f637a68138df583d8e12e15f35cb",
+      "pybot/spicebot/world.py": "10ce21ad30b2e43cc7ea9e192dd106ec95bada61bbc82f523cd711af16a8e9d7",
+      "pybot/spicesim/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "pybot/spicesim/compare_fallback.py": "59e36fa6f20738f6b7ae4c46a9708bf2840696a30127c044fd8ff5d1f3957eb5",
+      "pybot/spicesim/distributed.py": "0b5d98159ebe23d5739cf7a928346d9c85ad88e0285c81a83450d20c0e6f7196",
+      "pybot/spicesim/engine.py": "9eaf1cf014ef86d3485604a2f5887627d7f01982ab64728e18d69a8c32743957",
+      "pybot/spicesim/evolve.py": "94b70d751bb5db15093d25d630432d3e8d4a9e3a49af15281965e384118797be",
+      "pybot/spicesim/improve.py": "b41cdfec4a7fac87aeb456348ad2f078a80bebee3ac168b431c280ff5a7eb266",
+      "pybot/spicesim/maps.py": "84fb87dac9b2524e99fd33d3485a986e245276ca5e083ecc11242ada93312568",
+      "pybot/spicesim/match.py": "243f81eef04ec58b63ccea83d360dd7dc57925b9b1f3e4c88546a05d1e0edcbe",
+      "pybot/spicesim/runtime.py": "a7e15f3f45ab76b2138ba59535ee18846d0eae4b89421b98be31fd6a67d6d4ac",
+      "pybot/spicesim/tournament.py": "7de2a7fa55961c76d427ae46260639931b6b08370474bc20a8a290bd720ea376",
+      "pybot/spicesim/train.py": "85b9d16699a142b3d20d279cf638ce921b092e971f45c8f06d13c94742d47fcc",
+      "pybot/spicesim/validate.py": "88a741e9d6eceb46ebff941e7344614e515398b833e65c2210937f947c47def8",
+      "pybot/spicesim/verify_live.py": "e5935a3df099d3b739ebbd8eb2934e46cd4ad0986f41e45acb9fd6289c9f2e71",
+      "pybot/spicesim/worker.py": "0a0353b7615e9784a190b16490f0ab9ecdf63c8fff229e928c11859fc1e4adbc"
+    },
+    "pairs": [
+      [
+        "guard-G10-C10-spice",
+        "base-G10-C10-spice"
+      ],
+      [
+        "guard-G09-C09-spice",
+        "base-G09-C09-spice"
+      ],
+      [
+        "guard-G09-C07-spice",
+        "base-G09-C07-spice"
+      ],
+      [
+        "guard-G10-C09-spice",
+        "base-G10-C09-spice"
+      ]
+    ],
+    "seed": 20261210,
+    "tribal_games": 32,
+    "players": 20,
+    "outposts": 40,
+    "weak_bots": 4,
+    "playing_ticks": 500,
+    "auction_strategy": "SEQUENTIAL",
+    "workers": 8,
+    "selection": "top four non-control strategies by mean net worth on tribal20",
+    "strategy_flag": "first_store_fallback; fixed per lineage, not mutated",
+    "reused_matches": 13,
+    "reused_from": "/home/luca/Desktop/hackathon/SpiceRush/pybot/spicesim/training/comparisons/20261205-fallback-500"
+  },
+  "groups": {
+    "tribal20": {
+      "games": 32,
+      "table": [
+        {
+          "name": "guard-G10-C10-spice",
+          "kind": "spice",
+          "fingerprint": "770cd26156d99682cc3075e0f02b2b03721f96ca6dfae4ec61588e7deabbba06",
+          "games": 32,
+          "net_worth": 3211612.96875,
+          "score_se": 290892.41144634126,
+          "worst_score": 1149754,
+          "avg_rank": 5.1875,
+          "dnq": 0,
+          "wins": 4,
+          "paid": 59059.34375
+        },
+        {
+          "name": "guard-G09-C09-spice",
+          "kind": "spice",
+          "fingerprint": "bc3ba34fc7253d334ac854105c8107428ed5528bbfc379ebf7bd8544b76b82de",
+          "games": 32,
+          "net_worth": 3200108.625,
+          "score_se": 284464.6965841441,
+          "worst_score": 732442,
+          "avg_rank": 5.6875,
+          "dnq": 0,
+          "wins": 8,
+          "paid": 55566.46875
+        },
+        {
+          "name": "base-G10-C09-spice",
+          "kind": "spice",
+          "fingerprint": "21268039e4550eb97bdb31e3445e6cafb64ee9d6bfef8134058cc3a3731ee18e",
+          "games": 32,
+          "net_worth": 2879887.15625,
+          "score_se": 244672.8101589031,
+          "worst_score": 725897,
+          "avg_rank": 5.5625,
+          "dnq": 0,
+          "wins": 2,
+          "paid": 65957.34375
+        },
+        {
+          "name": "base-G09-C09-spice",
+          "kind": "spice",
+          "fingerprint": "2be6d3f32f565d3ac14bec3055cf331ec3cfea6e651407e20df75e03b05965a5",
+          "games": 32,
+          "net_worth": 2774002.71875,
+          "score_se": 253189.72840290412,
+          "worst_score": 361065,
+          "avg_rank": 6.96875,
+          "dnq": 0,
+          "wins": 3,
+          "paid": 70237.65625
+        },
+        {
+          "name": "base-G10-C10-spice",
+          "kind": "spice",
+          "fingerprint": "69fc6f96b70970823929e3df7b7edfe684184b5d7b9b5a7c91dab549c6ec2288",
+          "games": 32,
+          "net_worth": 2756719.1875,
+          "score_se": 275248.0577420832,
+          "worst_score": 982167,
+          "avg_rank": 8.25,
+          "dnq": 0,
+          "wins": 3,
+          "paid": 73210.90625
+        },
+        {
+          "name": "guard-G10-C09-spice",
+          "kind": "spice",
+          "fingerprint": "1bae13df4cf1759cf90992a7255461e6ef6f7ee731e84aa5c475398cc504a149",
+          "games": 32,
+          "net_worth": 2748455.90625,
+          "score_se": 204531.2684869129,
+          "worst_score": 1361656,
+          "avg_rank": 6.09375,
+          "dnq": 0,
+          "wins": 3,
+          "paid": 58534.65625
+        },
+        {
+          "name": "guard-G09-C07-spice",
+          "kind": "spice",
+          "fingerprint": "deeff255bf600f0d5a87b25c68376bfb696efbd2e91b0bf36106e89d5fdb9361",
+          "games": 32,
+          "net_worth": 2521106.5625,
+          "score_se": 208366.91456123264,
+          "worst_score": 1066230,
+          "avg_rank": 7.9375,
+          "dnq": 0,
+          "wins": 2,
+          "paid": 62114.6875
+        },
+        {
+          "name": "base-G09-C07-spice",
+          "kind": "spice",
+          "fingerprint": "74cea5e3639305101eea32cb95ebd8b1c2975a5534ccfcfaafad9fbd7028ee4a",
+          "games": 32,
+          "net_worth": 2457666.65625,
+          "score_se": 290073.17961448705,
+          "worst_score": 715271,
+          "avg_rank": 9.09375,
+          "dnq": 0,
+          "wins": 3,
+          "paid": 68097
+        },
+        {
+          "name": "spice-sniper2",
+          "kind": "spice",
+          "fingerprint": "71c5fbc868d082db39211a7dde9899ef09fa53ddebf66c7ca64484e449dd7e12",
+          "games": 32,
+          "net_worth": 2355108,
+          "score_se": 171505.53612173346,
+          "worst_score": 696947,
+          "avg_rank": 8.21875,
+          "dnq": 0,
+          "wins": 1,
+          "paid": 68175.46875
+        },
+        {
+          "name": "evo-mutant-B",
+          "kind": "evo",
+          "fingerprint": "320ab5394641c1ed1a5fbc5da5f20fe8bad3622ff591f8a3b88e2685af5e1318",
+          "games": 32,
+          "net_worth": 2180022.78125,
+          "score_se": 141788.32758407222,
+          "worst_score": 714023,
+          "avg_rank": 8.34375,
+          "dnq": 0,
+          "wins": 0,
+          "paid": 10200.5625
+        },
+        {
+          "name": "spice-shade2",
+          "kind": "spice",
+          "fingerprint": "36f60814d4543cf59bca17148079c14b81f6a327e436dd090ca710089dcd8a69",
+          "games": 32,
+          "net_worth": 2146154.75,
+          "score_se": 162677.05576508684,
+          "worst_score": 231419,
+          "avg_rank": 8.59375,
+          "dnq": 0,
+          "wins": 2,
+          "paid": 71913.9375
+        },
+        {
+          "name": "spice-shade",
+          "kind": "spice",
+          "fingerprint": "deae7302131f6827ae77f6f8ba1e0d1c8f37ff369b85497d020ef19de445c351",
+          "games": 32,
+          "net_worth": 2108825.125,
+          "score_se": 130540.8977760028,
+          "worst_score": 899305,
+          "avg_rank": 9.03125,
+          "dnq": 0,
+          "wins": 1,
+          "paid": 65770.40625
+        },
+        {
+          "name": "evo-G10-06",
+          "kind": "evo",
+          "fingerprint": "4526b628919c88d1a9060f530815781a927bc42d4d8aadf3f9d45664f22a6343",
+          "games": 32,
+          "net_worth": 1976135.65625,
+          "score_se": 159474.37032280155,
+          "worst_score": 612377,
+          "avg_rank": 9.65625,
+          "dnq": 0,
+          "wins": 0,
+          "paid": 11101.5625
+        },
+        {
+          "name": "evo-G6",
+          "kind": "evo",
+          "fingerprint": "a186d8e96db30c5dff60afe4527c4d466288b90272f61ed922bf167bf7ade12b",
+          "games": 32,
+          "net_worth": 1862152.6875,
+          "score_se": 172302.1896246255,
+          "worst_score": 490823,
+          "avg_rank": 10.1875,
+          "dnq": 0,
+          "wins": 0,
+          "paid": 31827.21875
+        },
+        {
+          "name": "evo-A3",
+          "kind": "evo",
+          "fingerprint": "13886957638b7afebd22588e9418739cf1a8af0ac9b39d4e413e7ccce0ff2e98",
+          "games": 32,
+          "net_worth": 1761365.09375,
+          "score_se": 95442.06317688445,
+          "worst_score": 911427,
+          "avg_rank": 11.25,
+          "dnq": 0,
+          "wins": 0,
+          "paid": 13707.78125
+        },
+        {
+          "name": "evo-A2",
+          "kind": "evo",
+          "fingerprint": "cdeee8f7806007f64d512e312b3d4ce9e7d6c5f768b666a82d17fdee5d8ca3e5",
+          "games": 32,
+          "net_worth": 389458,
+          "score_se": 28553.31038753113,
+          "worst_score": 100000,
+          "avg_rank": 16,
+          "dnq": 4,
+          "wins": 0,
+          "paid": 3110.03125
+        },
+        {
+          "name": "weak-1-idle",
+          "kind": "weak",
+          "fingerprint": "8490abe33f2ac4f8918f66408025eb688464ca44ed166ab88298b6ba1f315d5d",
+          "games": 32,
+          "net_worth": 100000,
+          "score_se": 0.0,
+          "worst_score": 100000,
+          "avg_rank": 16.9375,
+          "dnq": 32,
+          "wins": 0,
+          "paid": 0
+        },
+        {
+          "name": "weak-4-random",
+          "kind": "weak",
+          "fingerprint": "1fab0216fc1e46ac37ce5d083fd7b23c79f4b8829a28837213e66c1cb5f9bdfe",
+          "games": 32,
+          "net_worth": 3.375,
+          "score_se": 0.9340662924598432,
+          "worst_score": 0,
+          "avg_rank": 18.8125,
+          "dnq": 0,
+          "wins": 0,
+          "paid": 95063.46875
+        },
+        {
+          "name": "weak-3-random",
+          "kind": "weak",
+          "fingerprint": "1fab0216fc1e46ac37ce5d083fd7b23c79f4b8829a28837213e66c1cb5f9bdfe",
+          "games": 32,
+          "net_worth": 3.15625,
+          "score_se": 1.0249993853263302,
+          "worst_score": 0,
+          "avg_rank": 18.9375,
+          "dnq": 0,
+          "wins": 0,
+          "paid": 96875.40625
+        },
+        {
+          "name": "weak-2-allin",
+          "kind": "weak",
+          "fingerprint": "2e06e606fab3fea4ad42cc0fa2513f910e5698b78a3729619bd3473cc9d6bdd9",
+          "games": 32,
+          "net_worth": 0,
+          "score_se": 0.0,
+          "worst_score": 0,
+          "avg_rank": 19.25,
+          "dnq": 0,
+          "wins": 0,
+          "paid": 100000
+        }
+      ],
+      "comparisons": [
+        {
+          "candidate": "guard-G10-C10-spice",
+          "baseline": "base-G10-C10-spice",
+          "games": 32,
+          "mean_difference": 454893.78125,
+          "improvement_pct": 16.501273808107086,
+          "ci95": [
+            -309977.5625,
+            1246382.21875
+          ],
+          "ahead": 22,
+          "behind": 10,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "guard-G09-C09-spice",
+          "baseline": "base-G09-C09-spice",
+          "games": 32,
+          "mean_difference": 426105.90625,
+          "improvement_pct": 15.360688126578642,
+          "ci95": [
+            -389744.4375,
+            1206533.25
+          ],
+          "ahead": 18,
+          "behind": 14,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "guard-G09-C07-spice",
+          "baseline": "base-G09-C07-spice",
+          "games": 32,
+          "mean_difference": 63439.90625,
+          "improvement_pct": 2.5813063821600197,
+          "ci95": [
+            -577633,
+            671754.96875
+          ],
+          "ahead": 16,
+          "behind": 16,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "guard-G10-C09-spice",
+          "baseline": "base-G10-C09-spice",
+          "games": 32,
+          "mean_difference": -131431.25,
+          "improvement_pct": -4.563763886191331,
+          "ci95": [
+            -646971.25,
+            317965.46875
+          ],
+          "ahead": 18,
+          "behind": 14,
+          "ties": 0,
+          "evidence": "inconclusive"
+        }
+      ]
+    }
+  },
+  "selected": [
+    "guard-G10-C10-spice",
+    "guard-G09-C09-spice",
+    "base-G10-C09-spice",
+    "base-G09-C09-spice"
+  ],
+  "training_roster": "/home/luca/Desktop/hackathon/SpiceRush/pybot/spicesim/training/comparisons/20261205-fallback-500-20players/training-roster.json",
+  "elapsed_s": 188.01475182699505
+}

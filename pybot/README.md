@@ -182,10 +182,26 @@ instalate. Comenzile următoare se rulează din `pybot`, folosind mediul
 virtual al fiecărui PC. Sunt acceptate Linux, macOS și Windows; procesele
 de simulare folosesc `spawn`. Diferențele de terminatori LF/CRLF sunt acceptate.
 
-Setup-ul de reluare păstrează populația inițială din `spicesim/training/roster.json`:
-20 de boți, 40 de outposturi, 4 boți slabi, 10 iterații a câte 50 de meciuri
-și 500 de tickuri pe meci. Toate licitațiile sunt **secvențiale**, automat,
-fără un flag suplimentar. Mai mulți workeri pot rula meciuri diferite simultan.
+Setup-ul de reluare folosește `spicesim/training/roster.json`: 20 de boți,
+40 de outposturi, 4 boți slabi, 10 iterații a câte 50 de meciuri și 500 de
+tickuri pe meci. Populația inițială include acum cei patru finaliști validați
+din sesiunea `20261205T105651Z`, cu parametrii originali fixați:
+
+- `seed-G10-C10-spice`;
+- `seed-G09-C09-spice`;
+- `seed-G10-C09-spice`;
+- `seed-G09-C07-spice`.
+
+Prefixul `seed-` identifică modelele importate și evită coliziuni cu numele
+copiilor generați în noua sesiune. Intrările cu `training_seed: true` au
+prioritate la formarea populației, alături de controalele `spice-sniper2`
+și `evo-G10-06`. Restul locurilor sunt completate cu modelele vechi;
+populația rămâne la 16 strategii competitive și 4 boți slabi. În generațiile
+următoare se aplică selecția obișnuită: cele două controale sunt fixe, iar
+ceilalți boți sunt păstrați sau înlocuiți după performanță.
+
+Toate licitațiile sunt **secvențiale**, automat, fără un flag suplimentar.
+Mai mulți workeri pot rula meciuri diferite simultan.
 
 Pe PC-ul principal pornește coordonatorul cu aceeași comandă ca în sesiunea
 anterioară (12 procese locale):
@@ -203,8 +219,13 @@ python -m spicesim.worker --coordinator http://192.168.1.10:8765 --token TOKEN_C
 
 Actualizează codul și repornește workerii pe toate PC-urile înainte de
 reluare. Fiecare pornire a coordonatorului creează o sesiune nouă. La pornire
-afișează `auctions SEQUENTIAL`; în configurația sesiunii și a fiecărui meci,
-`auction_strategy` este `SEQUENTIAL`.
+afișează `auctions SEQUENTIAL` și lista `Starting models`, în care trebuie
+să apară cei patru finaliști cu prefixul `seed-`. În configurația sesiunii
+și a fiecărui meci, `auction_strategy` este `SEQUENTIAL`.
+
+O sesiune deja pornită are populația fixată în memorie și în snapshot-uri.
+Pentru includerea finaliștilor oprește coordonatorul și workerii cu Ctrl+C,
+actualizează codul pe toate PC-urile, apoi pornește din nou aceleași comenzi.
 
 `--workers` este numărul de meciuri simultane pe PC-ul respectiv. Pe
 coordonator, `--workers 0` rezervă tot calculul pentru PC-urile suplimentare.
@@ -319,3 +340,35 @@ Sesiunile generate înainte de această corecție includeau aleator aproximativ
 jocului; pentru rapoartele vechi folosește grupa
 `groups.auction_strategy.SEQUENTIAL`, care păstrează statisticile și
 comparațiile doar pentru meciurile secvențiale.
+
+## Varianta cu protecție pentru primul outpost
+
+`first_store_fallback` este o opțiune separată, implicit dezactivată, astfel
+încât modelele vechi păstrează comportamentul anterior. Pentru un bot live,
+adaugă `--first-store-fallback`; în simulator adaugă
+`first_store_fallback=true` la parametrii strategiei `spice:`.
+
+Când nu are încă outpost, sunt multe echipe necalificate față de numărul
+outposturilor rămase și strategia normală ar sări peste unul fără oferte,
+varianta poate licita prețul minim. Cere valoare estimată pozitivă și bani
+suficienți după rezerva pentru marfă. Nu urmărește această ofertă prin
+supralicitări și oprește protecția după prima achiziție. Restul strategiei
+rămâne identic. Opțiunea se moștenește în descendenți ca variantă de
+strategie fixă; căutarea modifică parametrii obișnuiți.
+
+Comparația dintre original și varianta protejată folosește exclusiv **20 de
+jucători, 40 de outposturi, 4 boți slabi, 500 de tickuri și licitații
+secvențiale**. Include patru perechi original/protejat, cele două controale
+și șase adversari vechi:
+
+```bash
+python -m spicesim.compare_fallback --games 32 --workers 8
+```
+
+Fiecare pereche joacă pe aceleași hărți, în același meci. Rezultatele includ
+net worth, DNQ și intervale de încredere pentru diferențele pereche.
+`training-roster.json` promovează cele mai bune patru strategii după net
+worth mediu și păstrează controalele. Folosește-l la următorul training
+prin `--roster CALE/training-roster.json`; celelalte comenzi pentru
+coordonator și workerii remote sunt aceleași. Actualizează codul pe toate
+PC-urile înainte de o sesiune nouă.

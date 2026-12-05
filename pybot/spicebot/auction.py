@@ -271,6 +271,37 @@ class AuctionManager:
         return total + 1500.0
 
     def cap_for(self, r: Round) -> int:
+        cap = self._regular_cap_for(r)
+        bot = self.bot
+        if (not bot.settings.first_store_fallback or cap > 0 or bot.my_stores
+                or r.high > 0 or r.leader):
+            return cap
+        if any(other.leader == bot.team_name for other in self.open_rounds()):
+            return cap
+        w = bot.world
+        sid = w.store_by_name.get(r.store_name)
+        if sid is None:
+            return cap
+        total = len(w.stores)
+        remaining_after = max(0, total - len({round_.store_name for round_ in self.rounds.values()}))
+        owners = {store.owner for store in w.stores.values() if store.owner}
+        if w.participants:
+            unqualified = sum(team not in owners for team in w.participants)
+        else:
+            unqualified = max(1, (bot.settings.expected_teams or 10) - len(owners))
+        pressure = (remaining_after <= max(2, int(0.12 * total))
+                    or remaining_after + 1 <= 2 * unqualified)
+        if not pressure:
+            return cap
+        minimum = int(self.settings.get("minBid") or 1)
+        maximum = int(self.settings.get("maxBid") or 1_000_000)
+        value, _ = self.store_value(sid)
+        budget = bot.balance - self.reserve_for([sid])
+        if value > minimum and budget >= minimum and maximum >= minimum:
+            return minimum
+        return cap
+
+    def _regular_cap_for(self, r: Round) -> int:
         bot = self.bot
         w, s = bot.world, bot.settings
         sid = w.store_by_name.get(r.store_name)

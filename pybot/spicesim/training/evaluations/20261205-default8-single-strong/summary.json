@@ -1,0 +1,334 @@
+{
+  "map_spec": "default",
+  "players": 8,
+  "playing_ticks": 50,
+  "auction_strategy": "SEQUENTIAL",
+  "seed": 20261208,
+  "weak_modes": [
+    "idle",
+    "idle",
+    "allin",
+    "allin",
+    "random",
+    "random",
+    "random"
+  ],
+  "runs_per_bot": 1,
+  "total_matches": 8,
+  "models_source": "spicesim/training/evaluations/20261205-default8/models.json",
+  "models": [
+    {
+      "name": "G10-C10-spice",
+      "kind": "spice",
+      "params": {
+        "base_aggression": 0.497,
+        "first_store_aggression": 0.5,
+        "second_store_aggression": 0.3,
+        "value_haircut": 0.936,
+        "snipe_window_s": 2.514,
+        "safety_stock": 0.0,
+        "preferred_duration": 12,
+        "rating_discount": 0.978,
+        "premium_step": 1,
+        "shade_factor": 1.131,
+        "min_budget_frac": 0.168,
+        "queue_patience": true,
+        "shade_bids": true
+      },
+      "fingerprint": "69fc6f96b70970823929e3df7b7edfe684184b5d7b9b5a7c91dab549c6ec2288"
+    },
+    {
+      "name": "G09-C09-spice",
+      "kind": "spice",
+      "params": {
+        "base_aggression": 0.497,
+        "first_store_aggression": 0.5,
+        "second_store_aggression": 0.3,
+        "value_haircut": 0.936,
+        "snipe_window_s": 2.514,
+        "safety_stock": 0.0,
+        "preferred_duration": 12,
+        "rating_discount": 0.978,
+        "premium_step": 1,
+        "shade_factor": 1.131,
+        "min_budget_frac": 0.168,
+        "queue_patience": false,
+        "shade_bids": true
+      },
+      "fingerprint": "2be6d3f32f565d3ac14bec3055cf331ec3cfea6e651407e20df75e03b05965a5"
+    },
+    {
+      "name": "G10-C09-spice",
+      "kind": "spice",
+      "params": {
+        "base_aggression": 0.497,
+        "first_store_aggression": 0.9,
+        "second_store_aggression": 0.302,
+        "value_haircut": 0.476,
+        "snipe_window_s": 2.478,
+        "safety_stock": 0.12,
+        "preferred_duration": 20,
+        "rating_discount": 0.978,
+        "premium_step": 5,
+        "shade_factor": 0.727,
+        "min_budget_frac": 0.184,
+        "queue_patience": true,
+        "shade_bids": true
+      },
+      "fingerprint": "21268039e4550eb97bdb31e3445e6cafb64ee9d6bfef8134058cc3a3731ee18e"
+    },
+    {
+      "name": "G09-C07-spice",
+      "kind": "spice",
+      "params": {
+        "base_aggression": 0.497,
+        "first_store_aggression": 0.504,
+        "second_store_aggression": 0.302,
+        "value_haircut": 0.936,
+        "snipe_window_s": 2.514,
+        "safety_stock": 0.152,
+        "preferred_duration": 12,
+        "rating_discount": 0.97,
+        "premium_step": 1,
+        "shade_factor": 0.8,
+        "min_budget_frac": 0.168,
+        "queue_patience": true,
+        "shade_bids": true
+      },
+      "fingerprint": "74cea5e3639305101eea32cb95ebd8b1c2975a5534ccfcfaafad9fbd7028ee4a"
+    },
+    {
+      "name": "spice-sniper2",
+      "kind": "spice",
+      "params": {
+        "base_aggression": 0.35,
+        "first_store_aggression": 0.8,
+        "second_store_aggression": 0.3,
+        "value_haircut": 0.8,
+        "snipe_window_s": 1.2,
+        "safety_stock": 0.12,
+        "preferred_duration": 12,
+        "rating_discount": 0.97,
+        "premium_step": 1,
+        "shade_factor": 0.8,
+        "min_budget_frac": 0.1,
+        "queue_patience": false,
+        "shade_bids": true
+      },
+      "fingerprint": "71c5fbc868d082db39211a7dde9899ef09fa53ddebf66c7ca64484e449dd7e12"
+    },
+    {
+      "name": "evo-G10-06",
+      "kind": "evo",
+      "params": {
+        "family": "evo",
+        "bid_fraction": 0.5,
+        "reserve_mult": 0.85,
+        "snipe_window_ms": 1500,
+        "jump_bid_ratio": 0.01,
+        "open_jump_ratio": 0.0,
+        "selective_floor_quantile": 0.25,
+        "monopoly_bid_bonus": 1.1,
+        "rating_weight": 0.05,
+        "monopoly_zero_rating": true,
+        "smart_rival_prior": true,
+        "proactive_markup": false,
+        "markup_aggression": 0.45,
+        "shelf_buffer_ticks": 0.75,
+        "actual_price_target": true,
+        "fast_start_supply": true,
+        "max_markup_cap": 3,
+        "endgame_precision": false,
+        "margin_threshold": 0.98,
+        "capital_synergy": true,
+        "split_orders": true,
+        "contract_ticks": 10,
+        "rating_horizon_ticks": 0,
+        "buffer_stock_only": true
+      },
+      "fingerprint": "4526b628919c88d1a9060f530815781a927bc42d4d8aadf3f9d45664f22a6343"
+    },
+    {
+      "name": "spice-shade2",
+      "kind": "spice",
+      "params": {
+        "base_aggression": 0.55,
+        "first_store_aggression": 0.9,
+        "second_store_aggression": 0.5,
+        "value_haircut": 0.8,
+        "snipe_window_s": 2.0,
+        "safety_stock": 0.12,
+        "preferred_duration": 12,
+        "rating_discount": 0.97,
+        "premium_step": 1,
+        "shade_factor": 0.8,
+        "min_budget_frac": 0.1,
+        "queue_patience": false,
+        "shade_bids": true
+      },
+      "fingerprint": "36f60814d4543cf59bca17148079c14b81f6a327e436dd090ca710089dcd8a69"
+    },
+    {
+      "name": "evo-mutant-B",
+      "kind": "evo",
+      "params": {
+        "family": "evo",
+        "bid_fraction": 0.5,
+        "reserve_mult": 0.85,
+        "snipe_window_ms": 1000,
+        "jump_bid_ratio": 0.01,
+        "open_jump_ratio": 0.0,
+        "selective_floor_quantile": 0.25,
+        "monopoly_bid_bonus": 1.4,
+        "rating_weight": 0.3,
+        "monopoly_zero_rating": true,
+        "smart_rival_prior": true,
+        "proactive_markup": false,
+        "markup_aggression": 0.45,
+        "shelf_buffer_ticks": 0.5,
+        "actual_price_target": true,
+        "fast_start_supply": true,
+        "max_markup_cap": 3,
+        "endgame_precision": true,
+        "margin_threshold": 0.98,
+        "capital_synergy": true,
+        "split_orders": true,
+        "contract_ticks": 10,
+        "rating_horizon_ticks": 0,
+        "buffer_stock_only": true
+      },
+      "fingerprint": "320ab5394641c1ed1a5fbc5da5f20fe8bad3622ff591f8a3b88e2685af5e1318"
+    }
+  ],
+  "elapsed_s": 1.2320565480040386,
+  "results": [
+    {
+      "bot": "G10-C10-spice",
+      "net_worth": 775987,
+      "rank": 1,
+      "winner": "G10-C10-spice",
+      "winner_net_worth": 775987,
+      "cash": 760484,
+      "inventory_value": 0,
+      "refund_value": 15503,
+      "paid_auction": 9880,
+      "stores": [
+        "Badlands Spice Vault",
+        "Malachite Salt Shop"
+      ],
+      "dnq": false
+    },
+    {
+      "bot": "G09-C09-spice",
+      "net_worth": 775987,
+      "rank": 1,
+      "winner": "G09-C09-spice",
+      "winner_net_worth": 775987,
+      "cash": 760484,
+      "inventory_value": 0,
+      "refund_value": 15503,
+      "paid_auction": 9880,
+      "stores": [
+        "Badlands Spice Vault",
+        "Malachite Salt Shop"
+      ],
+      "dnq": false
+    },
+    {
+      "bot": "G09-C07-spice",
+      "net_worth": 775771,
+      "rank": 1,
+      "winner": "G09-C07-spice",
+      "winner_net_worth": 775771,
+      "cash": 758705,
+      "inventory_value": 36,
+      "refund_value": 17030,
+      "paid_auction": 9919,
+      "stores": [
+        "Badlands Spice Vault",
+        "Malachite Salt Shop"
+      ],
+      "dnq": false
+    },
+    {
+      "bot": "spice-sniper2",
+      "net_worth": 775436,
+      "rank": 1,
+      "winner": "spice-sniper2",
+      "winner_net_worth": 775436,
+      "cash": 757949,
+      "inventory_value": 234,
+      "refund_value": 17253,
+      "paid_auction": 8168,
+      "stores": [
+        "Badlands Spice Vault",
+        "Malachite Salt Shop"
+      ],
+      "dnq": false
+    },
+    {
+      "bot": "spice-shade2",
+      "net_worth": 772212,
+      "rank": 1,
+      "winner": "spice-shade2",
+      "winner_net_worth": 772212,
+      "cash": 754725,
+      "inventory_value": 234,
+      "refund_value": 17253,
+      "paid_auction": 11392,
+      "stores": [
+        "Badlands Spice Vault",
+        "Malachite Salt Shop"
+      ],
+      "dnq": false
+    },
+    {
+      "bot": "G10-C09-spice",
+      "net_worth": 760735,
+      "rank": 1,
+      "winner": "G10-C09-spice",
+      "winner_net_worth": 760735,
+      "cash": 744870,
+      "inventory_value": 234,
+      "refund_value": 15631,
+      "paid_auction": 5700,
+      "stores": [
+        "Badlands Spice Vault",
+        "Malachite Salt Shop"
+      ],
+      "dnq": false
+    },
+    {
+      "bot": "evo-G10-06",
+      "net_worth": 356716,
+      "rank": 1,
+      "winner": "evo-G10-06",
+      "winner_net_worth": 356716,
+      "cash": 343851,
+      "inventory_value": 2106,
+      "refund_value": 10759,
+      "paid_auction": 200,
+      "stores": [
+        "Aloe Water Market",
+        "Creosote Dry Goods"
+      ],
+      "dnq": false
+    },
+    {
+      "bot": "evo-mutant-B",
+      "net_worth": 295712,
+      "rank": 1,
+      "winner": "evo-mutant-B",
+      "winner_net_worth": 295712,
+      "cash": 294570,
+      "inventory_value": 18,
+      "refund_value": 1124,
+      "paid_auction": 20604,
+      "stores": [
+        "Aloe Water Market",
+        "Gazelle Trading Post"
+      ],
+      "dnq": false
+    }
+  ]
+}

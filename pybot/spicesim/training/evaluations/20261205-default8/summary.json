@@ -1,0 +1,1838 @@
+{
+  "manifest": {
+    "started_at": "2026-12-05T13:01:47.279426+00:00",
+    "mode": "fixed_model_evaluation",
+    "engine": "offline simulator; no live Spring Boot matches",
+    "map_spec": "default",
+    "map_source": "game-server/src/main/resources/config",
+    "coverage": {
+      "tribes": 8,
+      "outposts": 24,
+      "by_tribes": {
+        "1": 19,
+        "2": 5
+      },
+      "monopoly_tribes": 0,
+      "max_per_tribe": 4,
+      "population": 2680,
+      "supply_per_tick": 5027,
+      "supply_vs_demand": 2.5,
+      "supplier_prices": [
+        18,
+        19,
+        22,
+        23,
+        23,
+        24,
+        24
+      ]
+    },
+    "players": 8,
+    "auction_strategy": "SEQUENTIAL",
+    "ticks": [
+      50,
+      500
+    ],
+    "weak_counts": [
+      0,
+      1,
+      2
+    ],
+    "seeds_per_condition": 60,
+    "seed_base": 20261208,
+    "workers": 8,
+    "total_matches": 360,
+    "model_source": "spicesim/training/sessions/20261205T105651Z",
+    "finalists": [
+      "G10-C10-spice",
+      "G09-C09-spice",
+      "G10-C09-spice",
+      "G09-C07-spice"
+    ],
+    "controls": [
+      "spice-sniper2",
+      "evo-G10-06"
+    ],
+    "extra_opponents": [
+      "spice-shade2",
+      "evo-mutant-B"
+    ],
+    "weak_pairs": [
+      [
+        "idle",
+        "allin"
+      ],
+      [
+        "idle",
+        "random"
+      ],
+      [
+        "allin",
+        "random"
+      ],
+      [
+        "random",
+        "random"
+      ]
+    ],
+    "source_sha256": {
+      "playbot/bot.py": "8f4f11891ec75e7e689894b04c5910e35e001ea5a6a0b55d34543b28af9f4e19",
+      "playbot/bot_evo.py": "30120b9c27cf4f9359669311cde4ff52f81e0c184656fa80db8354749545d7e4",
+      "playbot/bot_v1.py": "fe1dfe90778e81b73363f3f6ee573f8223099421ec36a647259343c4f3777980",
+      "playbot/bot_v2.py": "2f1f517c50f461142e199945dc629994d300b9768011b915f1d62c45c408c937",
+      "playbot/bot_v3.py": "5e41cd2085ee64ce58e3ec3ca34cd50565a95241ff04e567be5543ae55aceaa4",
+      "playbot/bot_v4.py": "e5b4ffcea9f45cd81425c2c64ede9499f44d15fe4a361d6abae4bc4008341aab",
+      "playbot/strategy_common.py": "98e7c1043465dcf15150da0b29afc495062f71aaada40511d6fb49cfe774b277",
+      "pybot/spicebot/__init__.py": "fbbe84fe189bdef72a18f96a697e893a33b29cd362fee937d5b2918929c1dbb5",
+      "pybot/spicebot/__main__.py": "fa40d8d68916f331098881e19c6b90959747f67583056d4c5e0b5ea41e12ddb5",
+      "pybot/spicebot/api.py": "665412a5877d1b4de8978d6ccc8f55e3eb7d2967d4ae07f65af0d62b60812000",
+      "pybot/spicebot/auction.py": "27b78d5cfd43435819c4144bee590fef1370e299172010cc283c3e4ac49d969e",
+      "pybot/spicebot/bot.py": "5c9bc2ec3a4dedb86dacf40a3aa16b20d1619842cceba8f164ddcbf1be093332",
+      "pybot/spicebot/config.py": "d1338c8e6d602ad9f4fb3b2420fda026e25fb267b37006f6b410c9a6e716098b",
+      "pybot/spicebot/model.py": "c7fd8e26e983f4b42eefbe4261b45a1bb8eccf487bd04c2f2cdb297eca762bca",
+      "pybot/spicebot/sse.py": "5a7e4830988d4c03bb0f63cdcf1d00499fa4c8947743afe85d077b778782a13c",
+      "pybot/spicebot/trader.py": "623bad64d96f648b34ea438db712e6f20ae9f637a68138df583d8e12e15f35cb",
+      "pybot/spicebot/world.py": "10ce21ad30b2e43cc7ea9e192dd106ec95bada61bbc82f523cd711af16a8e9d7",
+      "pybot/spicesim/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "pybot/spicesim/distributed.py": "0b5d98159ebe23d5739cf7a928346d9c85ad88e0285c81a83450d20c0e6f7196",
+      "pybot/spicesim/engine.py": "9eaf1cf014ef86d3485604a2f5887627d7f01982ab64728e18d69a8c32743957",
+      "pybot/spicesim/evolve.py": "94b70d751bb5db15093d25d630432d3e8d4a9e3a49af15281965e384118797be",
+      "pybot/spicesim/improve.py": "b41cdfec4a7fac87aeb456348ad2f078a80bebee3ac168b431c280ff5a7eb266",
+      "pybot/spicesim/maps.py": "84fb87dac9b2524e99fd33d3485a986e245276ca5e083ecc11242ada93312568",
+      "pybot/spicesim/match.py": "243f81eef04ec58b63ccea83d360dd7dc57925b9b1f3e4c88546a05d1e0edcbe",
+      "pybot/spicesim/runtime.py": "a7e15f3f45ab76b2138ba59535ee18846d0eae4b89421b98be31fd6a67d6d4ac",
+      "pybot/spicesim/tournament.py": "7de2a7fa55961c76d427ae46260639931b6b08370474bc20a8a290bd720ea376",
+      "pybot/spicesim/train.py": "85b9d16699a142b3d20d279cf638ce921b092e971f45c8f06d13c94742d47fcc",
+      "pybot/spicesim/validate.py": "88a741e9d6eceb46ebff941e7344614e515398b833e65c2210937f947c47def8",
+      "pybot/spicesim/verify_live.py": "e5935a3df099d3b739ebbd8eb2934e46cd4ad0986f41e45acb9fd6289c9f2e71",
+      "pybot/spicesim/worker.py": "0a0353b7615e9784a190b16490f0ab9ecdf63c8fff229e928c11859fc1e4adbc"
+    },
+    "runner": "runner.py",
+    "ci95_method": "paired percentile bootstrap; unadjusted; seeds on one fixed map"
+  },
+  "groups": [
+    {
+      "ticks": 50,
+      "weak_bots": 0,
+      "games": 60,
+      "table": [
+        {
+          "name": "G09-C07-spice",
+          "games": 60,
+          "net_worth": 219658.2,
+          "median": 215136.5,
+          "worst_score": 100000,
+          "score_se": 7653.491638040726,
+          "avg_rank": 3.716666666666667,
+          "wins": 19,
+          "dnq": 1,
+          "paid": 57515.9,
+          "stores": 1.4
+        },
+        {
+          "name": "spice-shade2",
+          "games": 60,
+          "net_worth": 219480.13333333333,
+          "median": 215248.0,
+          "worst_score": 139775,
+          "score_se": 5960.8894487347825,
+          "avg_rank": 3.4,
+          "wins": 11,
+          "dnq": 0,
+          "paid": 53248.816666666666,
+          "stores": 1.6666666666666667
+        },
+        {
+          "name": "evo-G10-06",
+          "games": 60,
+          "net_worth": 218029.96666666667,
+          "median": 212958.0,
+          "worst_score": 170032,
+          "score_se": 4017.1203608059227,
+          "avg_rank": 3.5166666666666666,
+          "wins": 6,
+          "dnq": 0,
+          "paid": 2749.983333333333,
+          "stores": 2
+        },
+        {
+          "name": "evo-mutant-B",
+          "games": 60,
+          "net_worth": 200289.58333333334,
+          "median": 193416.5,
+          "worst_score": 143483,
+          "score_se": 4231.251846007937,
+          "avg_rank": 4.55,
+          "wins": 5,
+          "dnq": 0,
+          "paid": 3965.0333333333333,
+          "stores": 2
+        },
+        {
+          "name": "spice-sniper2",
+          "games": 60,
+          "net_worth": 198937.35,
+          "median": 190014.5,
+          "worst_score": 113305,
+          "score_se": 5769.34520096724,
+          "avg_rank": 4.5,
+          "wins": 11,
+          "dnq": 0,
+          "paid": 42985.76666666667,
+          "stores": 1.3333333333333333
+        },
+        {
+          "name": "G10-C09-spice",
+          "games": 60,
+          "net_worth": 196946.76666666666,
+          "median": 197898.5,
+          "worst_score": 114671,
+          "score_se": 4864.221389977602,
+          "avg_rank": 4.55,
+          "wins": 6,
+          "dnq": 0,
+          "paid": 16511.333333333332,
+          "stores": 1.4333333333333333
+        },
+        {
+          "name": "G09-C09-spice",
+          "games": 60,
+          "net_worth": 178593.21666666667,
+          "median": 184696.5,
+          "worst_score": 112430,
+          "score_se": 4681.374235381124,
+          "avg_rank": 5.483333333333333,
+          "wins": 1,
+          "dnq": 0,
+          "paid": 49271.333333333336,
+          "stores": 1.4
+        },
+        {
+          "name": "G10-C10-spice",
+          "games": 60,
+          "net_worth": 165302.98333333334,
+          "median": 158612.0,
+          "worst_score": 87343,
+          "score_se": 5329.695281486374,
+          "avg_rank": 6.283333333333333,
+          "wins": 1,
+          "dnq": 1,
+          "paid": 47959.21666666667,
+          "stores": 1.4
+        }
+      ],
+      "weak_schedules": {
+        "none": 60
+      },
+      "comparisons": [
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -33634.36666666667,
+          "improvement_pct": -16.907014528275695,
+          "ci95": [
+            -48944.11666666667,
+            -18923.333333333332
+          ],
+          "ahead": 13,
+          "behind": 47,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": -52726.98333333333,
+          "improvement_pct": -24.183365314156354,
+          "ci95": [
+            -66148.51666666666,
+            -39742.11666666667
+          ],
+          "ahead": 8,
+          "behind": 52,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G09-C09-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -20344.133333333335,
+          "improvement_pct": -10.226402097611803,
+          "ci95": [
+            -35598.25,
+            -5727.4
+          ],
+          "ahead": 23,
+          "behind": 37,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G09-C09-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": -39436.75,
+          "improvement_pct": -18.087765917192726,
+          "ci95": [
+            -53430.683333333334,
+            -26025.466666666667
+          ],
+          "ahead": 16,
+          "behind": 44,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G10-C09-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -1990.5833333333333,
+          "improvement_pct": -1.0006081479085416,
+          "ci95": [
+            -16036.55,
+            12027.3
+          ],
+          "ahead": 28,
+          "behind": 32,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C09-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": -21083.2,
+          "improvement_pct": -9.669863423972759,
+          "ci95": [
+            -33950.63333333333,
+            -9020.4
+          ],
+          "ahead": 22,
+          "behind": 38,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G09-C07-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": 20720.85,
+          "improvement_pct": 10.415766571737281,
+          "ci95": [
+            -171.26666666666668,
+            41926.26666666667
+          ],
+          "ahead": 37,
+          "behind": 23,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G09-C07-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 1628.2333333333333,
+          "improvement_pct": 0.7467933689237519,
+          "ci95": [
+            -15777.666666666666,
+            18404.4
+          ],
+          "ahead": 31,
+          "behind": 29,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G09-C09-spice",
+          "games": 60,
+          "mean_difference": -13290.233333333334,
+          "improvement_pct": -7.4416226894769135,
+          "ci95": [
+            -27474.45,
+            1055.9333333333334
+          ],
+          "ahead": 26,
+          "behind": 34,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G10-C09-spice",
+          "games": 60,
+          "mean_difference": -31643.783333333333,
+          "improvement_pct": -16.06717585107177,
+          "ci95": [
+            -45534.21666666667,
+            -17448.016666666666
+          ],
+          "ahead": 17,
+          "behind": 43,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G09-C07-spice",
+          "games": 60,
+          "mean_difference": -54355.21666666667,
+          "improvement_pct": -24.745361960840373,
+          "ci95": [
+            -75085.9,
+            -33462.583333333336
+          ],
+          "ahead": 14,
+          "behind": 46,
+          "ties": 0,
+          "evidence": "negative"
+        }
+      ]
+    },
+    {
+      "ticks": 50,
+      "weak_bots": 1,
+      "games": 60,
+      "table": [
+        {
+          "name": "G09-C07-spice",
+          "games": 60,
+          "net_worth": 235043.35,
+          "median": 239214.0,
+          "worst_score": 100000,
+          "score_se": 7013.223804668179,
+          "avg_rank": 3.05,
+          "wins": 20,
+          "dnq": 1,
+          "paid": 57422.98333333333,
+          "stores": 1.5666666666666667
+        },
+        {
+          "name": "spice-shade2",
+          "games": 30,
+          "net_worth": 230058.3,
+          "median": 231563.0,
+          "worst_score": 146687,
+          "score_se": 7282.392572002599,
+          "avg_rank": 3.066666666666667,
+          "wins": 8,
+          "dnq": 0,
+          "paid": 54530.36666666667,
+          "stores": 1.7
+        },
+        {
+          "name": "spice-sniper2",
+          "games": 60,
+          "net_worth": 225764.1,
+          "median": 221392.0,
+          "worst_score": 112351,
+          "score_se": 7306.624688824063,
+          "avg_rank": 3.7,
+          "wins": 13,
+          "dnq": 0,
+          "paid": 45458.8,
+          "stores": 1.5166666666666666
+        },
+        {
+          "name": "evo-G10-06",
+          "games": 60,
+          "net_worth": 224672.66666666666,
+          "median": 220559.0,
+          "worst_score": 164363,
+          "score_se": 4397.84323493013,
+          "avg_rank": 3.4833333333333334,
+          "wins": 11,
+          "dnq": 0,
+          "paid": 4383.45,
+          "stores": 2
+        },
+        {
+          "name": "evo-mutant-B",
+          "games": 30,
+          "net_worth": 205820.7,
+          "median": 212121.5,
+          "worst_score": 137663,
+          "score_se": 5943.915673499932,
+          "avg_rank": 4.533333333333333,
+          "wins": 0,
+          "dnq": 0,
+          "paid": 4425.5,
+          "stores": 2
+        },
+        {
+          "name": "G09-C09-spice",
+          "games": 60,
+          "net_worth": 203754.38333333333,
+          "median": 208767.5,
+          "worst_score": 124489,
+          "score_se": 5586.056684154114,
+          "avg_rank": 4.316666666666666,
+          "wins": 3,
+          "dnq": 0,
+          "paid": 52302.416666666664,
+          "stores": 1.5333333333333334
+        },
+        {
+          "name": "G10-C09-spice",
+          "games": 60,
+          "net_worth": 202510.11666666667,
+          "median": 204519.5,
+          "worst_score": 134744,
+          "score_se": 4963.625727847889,
+          "avg_rank": 4.583333333333333,
+          "wins": 3,
+          "dnq": 0,
+          "paid": 16357.35,
+          "stores": 1.4666666666666666
+        },
+        {
+          "name": "G10-C10-spice",
+          "games": 60,
+          "net_worth": 187790.16666666666,
+          "median": 188869.0,
+          "worst_score": 117884,
+          "score_se": 5408.684044142317,
+          "avg_rank": 5.066666666666666,
+          "wins": 2,
+          "dnq": 0,
+          "paid": 50169.9,
+          "stores": 1.55
+        },
+        {
+          "name": "weak-1",
+          "games": 60,
+          "net_worth": 33336.6,
+          "median": 7.5,
+          "worst_score": 0,
+          "score_se": 6136.86344623539,
+          "avg_rank": 8,
+          "wins": 0,
+          "dnq": 20,
+          "paid": 62057,
+          "stores": 1
+        }
+      ],
+      "weak_schedules": {
+        "idle": 20,
+        "allin": 20,
+        "random": 20
+      },
+      "comparisons": [
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -37973.933333333334,
+          "improvement_pct": -16.82018236439422,
+          "ci95": [
+            -56004.28333333333,
+            -21008.216666666667
+          ],
+          "ahead": 17,
+          "behind": 43,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": -36882.5,
+          "improvement_pct": -16.416104614416827,
+          "ci95": [
+            -51122.166666666664,
+            -22438.133333333335
+          ],
+          "ahead": 16,
+          "behind": 44,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G09-C09-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -22009.716666666667,
+          "improvement_pct": -9.748988730567289,
+          "ci95": [
+            -42430.71666666667,
+            -2272.05
+          ],
+          "ahead": 25,
+          "behind": 35,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G09-C09-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": -20918.283333333333,
+          "improvement_pct": -9.310559955372112,
+          "ci95": [
+            -36995.2,
+            -5437.666666666667
+          ],
+          "ahead": 22,
+          "behind": 38,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G10-C09-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -23253.983333333334,
+          "improvement_pct": -10.300124480966343,
+          "ci95": [
+            -40984.683333333334,
+            -6663.866666666667
+          ],
+          "ahead": 24,
+          "behind": 36,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G10-C09-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": -22162.55,
+          "improvement_pct": -9.864373058286278,
+          "ci95": [
+            -35412.166666666664,
+            -9447.533333333333
+          ],
+          "ahead": 20,
+          "behind": 40,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G09-C07-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": 9279.25,
+          "improvement_pct": 4.110153031416421,
+          "ci95": [
+            -11603.466666666667,
+            30386.983333333334
+          ],
+          "ahead": 34,
+          "behind": 26,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G09-C07-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 10370.683333333332,
+          "improvement_pct": 4.615907883765716,
+          "ci95": [
+            -6953.733333333334,
+            26990.616666666665
+          ],
+          "ahead": 36,
+          "behind": 24,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G09-C09-spice",
+          "games": 60,
+          "mean_difference": -15964.216666666667,
+          "improvement_pct": -7.835029806720723,
+          "ci95": [
+            -31138.1,
+            -362.06666666666666
+          ],
+          "ahead": 23,
+          "behind": 37,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G10-C09-spice",
+          "games": 60,
+          "mean_difference": -14719.95,
+          "improvement_pct": -7.2687479728379,
+          "ci95": [
+            -30993.916666666668,
+            943.9
+          ],
+          "ahead": 24,
+          "behind": 36,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G09-C07-spice",
+          "games": 60,
+          "mean_difference": -47253.183333333334,
+          "improvement_pct": -20.10402903691312,
+          "ci95": [
+            -67270.98333333334,
+            -26877.666666666668
+          ],
+          "ahead": 17,
+          "behind": 43,
+          "ties": 0,
+          "evidence": "negative"
+        }
+      ]
+    },
+    {
+      "ticks": 50,
+      "weak_bots": 2,
+      "games": 60,
+      "table": [
+        {
+          "name": "spice-sniper2",
+          "games": 60,
+          "net_worth": 252878.51666666666,
+          "median": 254324.5,
+          "worst_score": 122851,
+          "score_se": 5980.845772176395,
+          "avg_rank": 2.65,
+          "wins": 19,
+          "dnq": 0,
+          "paid": 42876.1,
+          "stores": 1.6
+        },
+        {
+          "name": "G09-C07-spice",
+          "games": 60,
+          "net_worth": 249763.8,
+          "median": 252293.0,
+          "worst_score": 140806,
+          "score_se": 7222.210478160233,
+          "avg_rank": 2.8833333333333333,
+          "wins": 19,
+          "dnq": 0,
+          "paid": 59749.53333333333,
+          "stores": 1.7
+        },
+        {
+          "name": "evo-G10-06",
+          "games": 60,
+          "net_worth": 232285.28333333333,
+          "median": 224393.0,
+          "worst_score": 179329,
+          "score_se": 4153.137118481708,
+          "avg_rank": 3.45,
+          "wins": 6,
+          "dnq": 0,
+          "paid": 3542.233333333333,
+          "stores": 2
+        },
+        {
+          "name": "G09-C09-spice",
+          "games": 60,
+          "net_worth": 230670.3,
+          "median": 223212.0,
+          "worst_score": 132429,
+          "score_se": 6738.114084937893,
+          "avg_rank": 3.533333333333333,
+          "wins": 10,
+          "dnq": 0,
+          "paid": 50414.166666666664,
+          "stores": 1.6666666666666667
+        },
+        {
+          "name": "G10-C09-spice",
+          "games": 60,
+          "net_worth": 212262.2,
+          "median": 219527.0,
+          "worst_score": 142702,
+          "score_se": 5115.683308722427,
+          "avg_rank": 4.216666666666667,
+          "wins": 3,
+          "dnq": 0,
+          "paid": 16278.1,
+          "stores": 1.55
+        },
+        {
+          "name": "G10-C10-spice",
+          "games": 60,
+          "net_worth": 205128.63333333333,
+          "median": 207956.0,
+          "worst_score": 90096,
+          "score_se": 5648.992903392606,
+          "avg_rank": 4.283333333333333,
+          "wins": 3,
+          "dnq": 0,
+          "paid": 51409.26666666667,
+          "stores": 1.6333333333333333
+        },
+        {
+          "name": "weak-1",
+          "games": 60,
+          "net_worth": 50001.4,
+          "median": 50008.0,
+          "worst_score": 0,
+          "score_se": 6509.263302896932,
+          "avg_rank": 7.35,
+          "wins": 0,
+          "dnq": 30,
+          "paid": 48591.75,
+          "stores": 0.65
+        },
+        {
+          "name": "weak-2",
+          "games": 60,
+          "net_worth": 5.85,
+          "median": 1.5,
+          "worst_score": 0,
+          "score_se": 0.9480354352241681,
+          "avg_rank": 7.633333333333334,
+          "wins": 0,
+          "dnq": 0,
+          "paid": 91763.1,
+          "stores": 1.6333333333333333
+        }
+      ],
+      "weak_schedules": {
+        "idle,allin": 15,
+        "idle,random": 15,
+        "allin,random": 15,
+        "random,random": 15
+      },
+      "comparisons": [
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -47749.88333333333,
+          "improvement_pct": -18.882538525910103,
+          "ci95": [
+            -62355.38333333333,
+            -32816.583333333336
+          ],
+          "ahead": 12,
+          "behind": 48,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": -27156.65,
+          "improvement_pct": -11.691076425633796,
+          "ci95": [
+            -40323.13333333333,
+            -13225.166666666666
+          ],
+          "ahead": 21,
+          "behind": 39,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G09-C09-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -22208.216666666667,
+          "improvement_pct": -8.78216819657344,
+          "ci95": [
+            -40406.48333333333,
+            -3656.85
+          ],
+          "ahead": 24,
+          "behind": 36,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G09-C09-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": -1614.9833333333333,
+          "improvement_pct": -0.695258567464132,
+          "ci95": [
+            -16903.666666666668,
+            14124
+          ],
+          "ahead": 29,
+          "behind": 31,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C09-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -40616.316666666666,
+          "improvement_pct": -16.061592420761194,
+          "ci95": [
+            -55917.55,
+            -25464.4
+          ],
+          "ahead": 13,
+          "behind": 47,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G10-C09-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": -20023.083333333332,
+          "improvement_pct": -8.620039567724085,
+          "ci95": [
+            -32987.53333333333,
+            -7716.216666666666
+          ],
+          "ahead": 21,
+          "behind": 39,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G09-C07-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -3114.7166666666667,
+          "improvement_pct": -1.2317047362201785,
+          "ci95": [
+            -21820.633333333335,
+            16963.633333333335
+          ],
+          "ahead": 28,
+          "behind": 32,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G09-C07-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 17478.516666666666,
+          "improvement_pct": 7.524590630903077,
+          "ci95": [
+            -2.25,
+            34295.816666666666
+          ],
+          "ahead": 38,
+          "behind": 22,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G09-C09-spice",
+          "games": 60,
+          "mean_difference": -25541.666666666668,
+          "improvement_pct": -11.07280246597272,
+          "ci95": [
+            -43741.433333333334,
+            -8293.533333333333
+          ],
+          "ahead": 26,
+          "behind": 34,
+          "ties": 0,
+          "evidence": "negative"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G10-C09-spice",
+          "games": 60,
+          "mean_difference": -7133.566666666667,
+          "improvement_pct": -3.3607334073926802,
+          "ci95": [
+            -22112.7,
+            8038.283333333334
+          ],
+          "ahead": 28,
+          "behind": 32,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G09-C07-spice",
+          "games": 60,
+          "mean_difference": -44635.166666666664,
+          "improvement_pct": -17.87095114130497,
+          "ci95": [
+            -65521.933333333334,
+            -24241.416666666668
+          ],
+          "ahead": 17,
+          "behind": 43,
+          "ties": 0,
+          "evidence": "negative"
+        }
+      ]
+    },
+    {
+      "ticks": 500,
+      "weak_bots": 0,
+      "games": 60,
+      "table": [
+        {
+          "name": "G10-C09-spice",
+          "games": 60,
+          "net_worth": 2140040.466666667,
+          "median": 2068089.5,
+          "worst_score": 828506,
+          "score_se": 95750.43917915084,
+          "avg_rank": 3.533333333333333,
+          "wins": 17,
+          "dnq": 0,
+          "paid": 68699.33333333333,
+          "stores": 1.7166666666666666
+        },
+        {
+          "name": "G09-C09-spice",
+          "games": 60,
+          "net_worth": 2035868.7833333334,
+          "median": 2113041.5,
+          "worst_score": 712451,
+          "score_se": 90775.08599233531,
+          "avg_rank": 3.783333333333333,
+          "wins": 12,
+          "dnq": 0,
+          "paid": 72344.86666666667,
+          "stores": 1.5666666666666667
+        },
+        {
+          "name": "G10-C10-spice",
+          "games": 60,
+          "net_worth": 1949436.1833333333,
+          "median": 1850022.5,
+          "worst_score": 100000,
+          "score_se": 102573.58987985628,
+          "avg_rank": 4.183333333333334,
+          "wins": 12,
+          "dnq": 1,
+          "paid": 64801.9,
+          "stores": 1.5833333333333333
+        },
+        {
+          "name": "spice-sniper2",
+          "games": 60,
+          "net_worth": 1859131.5,
+          "median": 1841997.0,
+          "worst_score": 772326,
+          "score_se": 83922.05614157161,
+          "avg_rank": 4.65,
+          "wins": 5,
+          "dnq": 0,
+          "paid": 72226.23333333334,
+          "stores": 1.2
+        },
+        {
+          "name": "evo-G10-06",
+          "games": 60,
+          "net_worth": 1850585.25,
+          "median": 1775515.0,
+          "worst_score": 1345354,
+          "score_se": 51544.785369703764,
+          "avg_rank": 4.616666666666666,
+          "wins": 1,
+          "dnq": 0,
+          "paid": 6761.2,
+          "stores": 2
+        },
+        {
+          "name": "G09-C07-spice",
+          "games": 60,
+          "net_worth": 1738763.8666666667,
+          "median": 1731800.5,
+          "worst_score": 100000,
+          "score_se": 98627.4845781989,
+          "avg_rank": 4.983333333333333,
+          "wins": 7,
+          "dnq": 1,
+          "paid": 72299.78333333334,
+          "stores": 1.3833333333333333
+        },
+        {
+          "name": "evo-mutant-B",
+          "games": 60,
+          "net_worth": 1715452.55,
+          "median": 1599591.5,
+          "worst_score": 1060553,
+          "score_se": 49339.301122070676,
+          "avg_rank": 5.183333333333334,
+          "wins": 1,
+          "dnq": 0,
+          "paid": 1474.4333333333334,
+          "stores": 2
+        },
+        {
+          "name": "spice-shade2",
+          "games": 60,
+          "net_worth": 1698320.6333333333,
+          "median": 1719574.0,
+          "worst_score": 772325,
+          "score_se": 70645.0017474456,
+          "avg_rank": 5.066666666666666,
+          "wins": 5,
+          "dnq": 0,
+          "paid": 65837.68333333333,
+          "stores": 1.3666666666666667
+        }
+      ],
+      "weak_schedules": {
+        "none": 60
+      },
+      "comparisons": [
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": 90304.68333333333,
+          "improvement_pct": 4.857358574868606,
+          "ci95": [
+            -183062.08333333334,
+            365404.7
+          ],
+          "ahead": 35,
+          "behind": 25,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 98850.93333333333,
+          "improvement_pct": 5.341603870091007,
+          "ci95": [
+            -128267.58333333333,
+            324014.5833333333
+          ],
+          "ahead": 34,
+          "behind": 26,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G09-C09-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": 176737.28333333333,
+          "improvement_pct": 9.506443376024414,
+          "ci95": [
+            -92867.5,
+            444265.26666666666
+          ],
+          "ahead": 36,
+          "behind": 24,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G09-C09-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 185283.53333333333,
+          "improvement_pct": 10.012158766170502,
+          "ci95": [
+            -69784.58333333333,
+            417523.18333333335
+          ],
+          "ahead": 39,
+          "behind": 21,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C09-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": 280908.9666666667,
+          "improvement_pct": 15.109687865902261,
+          "ci95": [
+            38405.36666666667,
+            524263.76666666666
+          ],
+          "ahead": 37,
+          "behind": 23,
+          "ties": 0,
+          "evidence": "positive"
+        },
+        {
+          "candidate": "G10-C09-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 289455.2166666667,
+          "improvement_pct": 15.641279787930152,
+          "ci95": [
+            67727.93333333333,
+            490271.75
+          ],
+          "ahead": 41,
+          "behind": 19,
+          "ties": 0,
+          "evidence": "positive"
+        },
+        {
+          "candidate": "G09-C07-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -120367.63333333333,
+          "improvement_pct": -6.474401263887645,
+          "ci95": [
+            -410291.9,
+            166500.2
+          ],
+          "ahead": 29,
+          "behind": 31,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G09-C07-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": -111821.38333333333,
+          "improvement_pct": -6.042487549997134,
+          "ci95": [
+            -357114.65,
+            127742.15
+          ],
+          "ahead": 27,
+          "behind": 33,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G09-C09-spice",
+          "games": 60,
+          "mean_difference": -86432.6,
+          "improvement_pct": -4.245489724464642,
+          "ci95": [
+            -363009.3333333333,
+            201488.81666666668
+          ],
+          "ahead": 28,
+          "behind": 32,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G10-C09-spice",
+          "games": 60,
+          "mean_difference": -190604.28333333333,
+          "improvement_pct": -8.906573791579703,
+          "ci95": [
+            -500846.1666666667,
+            113288.85
+          ],
+          "ahead": 25,
+          "behind": 35,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G09-C07-spice",
+          "games": 60,
+          "mean_difference": 210672.31666666668,
+          "improvement_pct": 12.116212023116192,
+          "ci95": [
+            -94690.88333333333,
+            510968.6
+          ],
+          "ahead": 37,
+          "behind": 23,
+          "ties": 0,
+          "evidence": "inconclusive"
+        }
+      ]
+    },
+    {
+      "ticks": 500,
+      "weak_bots": 1,
+      "games": 60,
+      "table": [
+        {
+          "name": "G10-C10-spice",
+          "games": 60,
+          "net_worth": 2239834.533333333,
+          "median": 2201387.0,
+          "worst_score": 615324,
+          "score_se": 100607.19950130397,
+          "avg_rank": 3.6666666666666665,
+          "wins": 12,
+          "dnq": 0,
+          "paid": 70363.3,
+          "stores": 1.6166666666666667
+        },
+        {
+          "name": "G09-C09-spice",
+          "games": 60,
+          "net_worth": 2231482.816666667,
+          "median": 2177617.0,
+          "worst_score": 395092,
+          "score_se": 91688.80502654485,
+          "avg_rank": 3.716666666666667,
+          "wins": 11,
+          "dnq": 0,
+          "paid": 61636.2,
+          "stores": 1.65
+        },
+        {
+          "name": "spice-sniper2",
+          "games": 60,
+          "net_worth": 2211265.0166666666,
+          "median": 2209257.5,
+          "worst_score": 1158135,
+          "score_se": 88957.35871569045,
+          "avg_rank": 3.533333333333333,
+          "wins": 11,
+          "dnq": 0,
+          "paid": 67689.13333333333,
+          "stores": 1.4
+        },
+        {
+          "name": "G10-C09-spice",
+          "games": 60,
+          "net_worth": 2195490.1666666665,
+          "median": 2178439.5,
+          "worst_score": 823610,
+          "score_se": 88155.58737442268,
+          "avg_rank": 3.85,
+          "wins": 10,
+          "dnq": 0,
+          "paid": 62997.583333333336,
+          "stores": 1.6833333333333333
+        },
+        {
+          "name": "G09-C07-spice",
+          "games": 60,
+          "net_worth": 2192058.466666667,
+          "median": 2164365.0,
+          "worst_score": 100000,
+          "score_se": 101283.47592881229,
+          "avg_rank": 3.683333333333333,
+          "wins": 11,
+          "dnq": 1,
+          "paid": 70784.48333333334,
+          "stores": 1.5833333333333333
+        },
+        {
+          "name": "evo-G10-06",
+          "games": 60,
+          "net_worth": 1925561.8833333333,
+          "median": 1812552.0,
+          "worst_score": 978152,
+          "score_se": 62717.90946238315,
+          "avg_rank": 4.633333333333334,
+          "wins": 2,
+          "dnq": 0,
+          "paid": 11888.45,
+          "stores": 1.9666666666666666
+        },
+        {
+          "name": "evo-mutant-B",
+          "games": 30,
+          "net_worth": 1804413.9333333333,
+          "median": 1761539.0,
+          "worst_score": 1285503,
+          "score_se": 72759.35632355633,
+          "avg_rank": 4.833333333333333,
+          "wins": 1,
+          "dnq": 0,
+          "paid": 12118.033333333333,
+          "stores": 1.9666666666666666
+        },
+        {
+          "name": "spice-shade2",
+          "games": 30,
+          "net_worth": 1798168.1,
+          "median": 1701699.0,
+          "worst_score": 873526,
+          "score_se": 129230.26265350061,
+          "avg_rank": 5,
+          "wins": 2,
+          "dnq": 0,
+          "paid": 72390.9,
+          "stores": 1.3
+        },
+        {
+          "name": "weak-1",
+          "games": 60,
+          "net_worth": 33336.73333333333,
+          "median": 10.0,
+          "worst_score": 0,
+          "score_se": 6136.851163943871,
+          "avg_rank": 8,
+          "wins": 0,
+          "dnq": 20,
+          "paid": 63907.566666666666,
+          "stores": 1
+        }
+      ],
+      "weak_schedules": {
+        "idle": 20,
+        "allin": 20,
+        "random": 20
+      },
+      "comparisons": [
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": 28569.516666666666,
+          "improvement_pct": 1.2919987632117154,
+          "ci95": [
+            -268777.0833333333,
+            331820.73333333334
+          ],
+          "ahead": 28,
+          "behind": 32,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 314272.65,
+          "improvement_pct": 16.321088027353543,
+          "ci95": [
+            107234.56666666667,
+            517979.93333333335
+          ],
+          "ahead": 40,
+          "behind": 20,
+          "ties": 0,
+          "evidence": "positive"
+        },
+        {
+          "candidate": "G09-C09-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": 20217.8,
+          "improvement_pct": 0.9143092233456926,
+          "ci95": [
+            -252111.88333333333,
+            292779.7833333333
+          ],
+          "ahead": 28,
+          "behind": 32,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G09-C09-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 305920.93333333335,
+          "improvement_pct": 15.887359216093056,
+          "ci95": [
+            64134.88333333333,
+            529222.3666666667
+          ],
+          "ahead": 40,
+          "behind": 20,
+          "ties": 0,
+          "evidence": "positive"
+        },
+        {
+          "candidate": "G10-C09-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -15774.85,
+          "improvement_pct": -0.7133857715426406,
+          "ci95": [
+            -276406.11666666664,
+            240170.26666666666
+          ],
+          "ahead": 27,
+          "behind": 33,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C09-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 269928.2833333333,
+          "improvement_pct": 14.018156760875502,
+          "ci95": [
+            27705.333333333332,
+            492677.3
+          ],
+          "ahead": 36,
+          "behind": 24,
+          "ties": 0,
+          "evidence": "positive"
+        },
+        {
+          "candidate": "G09-C07-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": -19206.55,
+          "improvement_pct": -0.8685774819045698,
+          "ci95": [
+            -288741.93333333335,
+            253998.46666666667
+          ],
+          "ahead": 30,
+          "behind": 30,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G09-C07-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 266496.5833333333,
+          "improvement_pct": 13.839938650634382,
+          "ci95": [
+            16563.866666666665,
+            523035.9666666667
+          ],
+          "ahead": 38,
+          "behind": 22,
+          "ties": 0,
+          "evidence": "positive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G09-C09-spice",
+          "games": 60,
+          "mean_difference": 8351.716666666667,
+          "improvement_pct": 0.37426757689052037,
+          "ci95": [
+            -293852.25,
+            316476.2166666667
+          ],
+          "ahead": 30,
+          "behind": 30,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G10-C09-spice",
+          "games": 60,
+          "mean_difference": 44344.36666666667,
+          "improvement_pct": 2.019793453868806,
+          "ci95": [
+            -234620.51666666666,
+            342658.25
+          ],
+          "ahead": 32,
+          "behind": 28,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G09-C07-spice",
+          "games": 60,
+          "mean_difference": 47776.066666666666,
+          "improvement_pct": 2.1795069517154304,
+          "ci95": [
+            -240300.65,
+            332013.4666666667
+          ],
+          "ahead": 32,
+          "behind": 28,
+          "ties": 0,
+          "evidence": "inconclusive"
+        }
+      ]
+    },
+    {
+      "ticks": 500,
+      "weak_bots": 2,
+      "games": 60,
+      "table": [
+        {
+          "name": "G09-C09-spice",
+          "games": 60,
+          "net_worth": 2665010.933333333,
+          "median": 2734684.0,
+          "worst_score": 884252,
+          "score_se": 115939.90456854204,
+          "avg_rank": 2.966666666666667,
+          "wins": 16,
+          "dnq": 0,
+          "paid": 63659.13333333333,
+          "stores": 1.7333333333333334
+        },
+        {
+          "name": "G10-C10-spice",
+          "games": 60,
+          "net_worth": 2464405.966666667,
+          "median": 2342398.5,
+          "worst_score": 760876,
+          "score_se": 104446.28579096099,
+          "avg_rank": 3.3,
+          "wins": 11,
+          "dnq": 0,
+          "paid": 69694.85,
+          "stores": 1.65
+        },
+        {
+          "name": "G10-C09-spice",
+          "games": 60,
+          "net_worth": 2435458.0166666666,
+          "median": 2215102.0,
+          "worst_score": 845004,
+          "score_se": 111527.20556757758,
+          "avg_rank": 3.466666666666667,
+          "wins": 10,
+          "dnq": 0,
+          "paid": 65364.333333333336,
+          "stores": 1.6666666666666667
+        },
+        {
+          "name": "G09-C07-spice",
+          "games": 60,
+          "net_worth": 2435145.5,
+          "median": 2223066.5,
+          "worst_score": 1038459,
+          "score_se": 118163.53809132327,
+          "avg_rank": 3.5166666666666666,
+          "wins": 12,
+          "dnq": 0,
+          "paid": 69020.7,
+          "stores": 1.6166666666666667
+        },
+        {
+          "name": "spice-sniper2",
+          "games": 60,
+          "net_worth": 2417032.816666667,
+          "median": 2260145.5,
+          "worst_score": 1033462,
+          "score_se": 98910.60423287925,
+          "avg_rank": 3.4166666666666665,
+          "wins": 11,
+          "dnq": 0,
+          "paid": 64141.666666666664,
+          "stores": 1.4666666666666666
+        },
+        {
+          "name": "evo-G10-06",
+          "games": 60,
+          "net_worth": 1997338.55,
+          "median": 2001974.5,
+          "worst_score": 708691,
+          "score_se": 76486.70470132356,
+          "avg_rank": 4.333333333333333,
+          "wins": 0,
+          "dnq": 0,
+          "paid": 32981.98333333333,
+          "stores": 1.85
+        },
+        {
+          "name": "weak-1",
+          "games": 60,
+          "net_worth": 50001.71666666667,
+          "median": 50011.5,
+          "worst_score": 0,
+          "score_se": 6509.222085100425,
+          "avg_rank": 7.333333333333333,
+          "wins": 0,
+          "dnq": 30,
+          "paid": 49053.78333333333,
+          "stores": 0.65
+        },
+        {
+          "name": "weak-2",
+          "games": 60,
+          "net_worth": 4.766666666666667,
+          "median": 1.0,
+          "worst_score": 0,
+          "score_se": 0.8367838169496654,
+          "avg_rank": 7.666666666666667,
+          "wins": 0,
+          "dnq": 0,
+          "paid": 93139.4,
+          "stores": 1.6333333333333333
+        }
+      ],
+      "weak_schedules": {
+        "idle,allin": 15,
+        "idle,random": 15,
+        "allin,random": 15,
+        "random,random": 15
+      },
+      "comparisons": [
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": 47373.15,
+          "improvement_pct": 1.9599713199315338,
+          "ci95": [
+            -261814.11666666667,
+            357227.5
+          ],
+          "ahead": 32,
+          "behind": 28,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 467067.4166666667,
+          "improvement_pct": 23.384489157667673,
+          "ci95": [
+            214103.98333333334,
+            715062.75
+          ],
+          "ahead": 40,
+          "behind": 20,
+          "ties": 0,
+          "evidence": "positive"
+        },
+        {
+          "candidate": "G09-C09-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": 247978.11666666667,
+          "improvement_pct": 10.259609011376751,
+          "ci95": [
+            -55559.833333333336,
+            557178.6666666666
+          ],
+          "ahead": 35,
+          "behind": 25,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G09-C09-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 667672.3833333333,
+          "improvement_pct": 33.4281027787369,
+          "ci95": [
+            388364.2166666667,
+            947911.8333333334
+          ],
+          "ahead": 44,
+          "behind": 16,
+          "ties": 0,
+          "evidence": "positive"
+        },
+        {
+          "candidate": "G10-C09-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": 18425.2,
+          "improvement_pct": 0.7623065716339845,
+          "ci95": [
+            -284515.73333333334,
+            339990.7
+          ],
+          "ahead": 29,
+          "behind": 31,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C09-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 438119.4666666667,
+          "improvement_pct": 21.93516300312066,
+          "ci95": [
+            164986.65,
+            707551.1333333333
+          ],
+          "ahead": 37,
+          "behind": 23,
+          "ties": 0,
+          "evidence": "positive"
+        },
+        {
+          "candidate": "G09-C07-spice",
+          "baseline": "spice-sniper2",
+          "games": 60,
+          "mean_difference": 18112.683333333334,
+          "improvement_pct": 0.7493768064892292,
+          "ci95": [
+            -315377.2166666667,
+            373227.38333333336
+          ],
+          "ahead": 28,
+          "behind": 32,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G09-C07-spice",
+          "baseline": "evo-G10-06",
+          "games": 60,
+          "mean_difference": 437806.95,
+          "improvement_pct": 21.919516348392715,
+          "ci95": [
+            135564.35,
+            740335.6666666666
+          ],
+          "ahead": 40,
+          "behind": 20,
+          "ties": 0,
+          "evidence": "positive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G09-C09-spice",
+          "games": 60,
+          "mean_difference": -200604.96666666667,
+          "improvement_pct": -7.527359987816436,
+          "ci95": [
+            -521965.18333333335,
+            125461.75
+          ],
+          "ahead": 26,
+          "behind": 34,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G10-C09-spice",
+          "games": 60,
+          "mean_difference": 28947.95,
+          "improvement_pct": 1.1886039423344334,
+          "ci95": [
+            -292378.0833333333,
+            363070.36666666664
+          ],
+          "ahead": 30,
+          "behind": 30,
+          "ties": 0,
+          "evidence": "inconclusive"
+        },
+        {
+          "candidate": "G10-C10-spice",
+          "baseline": "G09-C07-spice",
+          "games": 60,
+          "mean_difference": 29260.466666666667,
+          "improvement_pct": 1.2015900761029132,
+          "ci95": [
+            -295942.65,
+            357580.35
+          ],
+          "ahead": 34,
+          "behind": 26,
+          "ties": 0,
+          "evidence": "inconclusive"
+        }
+      ]
+    }
+  ],
+  "elapsed_s": 170.81499539299693
+}

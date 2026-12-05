@@ -76,7 +76,8 @@ def initial_population(roster: list[dict], weak_bots: int) -> list[Member]:
 
     defaults = Settings(server="sim://", api_key="training")
     by_name = {row["name"]: row for row in roster}
-    names = list(SEED_NAMES) + [row["name"] for row in roster if row["name"] not in SEED_NAMES]
+    priority = list(CONTROL_NAMES) + [row["name"] for row in roster if row.get("training_seed")]
+    names = list(dict.fromkeys(priority + list(SEED_NAMES) + list(by_name)))
     strategic = []
     for name in names:
         if name not in by_name:
@@ -215,6 +216,8 @@ def run_training(args) -> Path:
                 "iterations": args.iterations, "games_per_iteration": args.games, "teams": 20,
                 "outposts": 40, "weak_bots": args.weak_bots, "tick_list": ticks, "seed": args.seed,
                 "auction_strategy": "SEQUENTIAL",
+                "seed_models": [row["name"] for row in roster if row.get("training_seed")
+                                and any(member.name == row["name"] for member in population)],
                 "workers": args.workers, "selection": "mean final net worth; DNQ reported separately",
                 "controls": list(CONTROL_NAMES), "source_roster": roster,
                 "source_sha256": source_manifest(), "source_line_endings": "LF",
@@ -228,6 +231,7 @@ def run_training(args) -> Path:
     print(f"Training directory: {directory}", flush=True)
     print(f"{args.iterations} iterations x {args.games} maps; 20 bots, 40 outposts, "
           f"{args.weak_bots} weak; ticks {ticks}; auctions SEQUENTIAL", flush=True)
+    print(f"Starting models: {', '.join(member.name for member in population)}", flush=True)
     seen, rounds = set(), []
     t0 = time.perf_counter()
     stack = ExitStack()

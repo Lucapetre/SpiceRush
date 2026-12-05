@@ -41,6 +41,7 @@ class Settings:
     shade_bids: bool = False           # pay at most the extra profit over a cheaper later store
     shade_factor: float = 0.8          # share of that alternative's surplus subtracted from the cap
     min_budget_frac: float = 0.0       # share of cash we may bid even when the stock reserve says no
+    first_store_fallback: bool = False  # take an uncontested cheap outpost when qualification is at risk
 
     # --- trading strategy ---
     safety_stock: float = 0.12         # stock buffer as a share of forecast sales
@@ -60,10 +61,12 @@ GAME_FIELDS = ("playing_ticks", "demand_per_customer", "elasticity_k", "fulfillm
                "max_rating", "cancel_penalty_percent", "max_contract_fraction", "expected_teams")
 AUCTION_FIELDS = ("base_aggression", "first_store_aggression", "second_store_aggression", "value_haircut",
                   "bid_safety_ms", "snipe_window_s", "shade_bids", "shade_factor",
-                  "min_budget_frac")
+                  "min_budget_frac", "first_store_fallback")
 TRADING_FIELDS = ("safety_stock", "preferred_duration", "cancel_trick", "rating_discount", "explore",
                   "queue_patience", "premium_step")
 HELP = {
+    "first_store_fallback": "when still unqualified, allow a minimum-price bid on an uncontested "
+                            "profitable outpost under qualification pressure",
     "playing_ticks": "PLAYING length; inferred from the contract cap when omitted",
     "expected_teams": "number of competing teams if the roster is not visible",
     "min_budget_frac": "with a store already won, bid up to this share of cash on a further store even "
