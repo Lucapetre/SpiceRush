@@ -14,7 +14,9 @@ Guidance for anyone (people or coding agents) changing the bots, the simulators 
 - **A DNQ (no outpost) ranks below every qualified team** in the standings over the rounds
   (`GameService.java`, worst classification first). Avoiding DNQ matters more than a
   higher mean score.
-- Training runs 20 teams on maps with 40 outposts, 2 outposts per team and 100,000 starting cash.
+- Training runs 20 teams on maps with 40 outposts and 2 outposts per team. Starting cash defaults
+  to 100,000; user-requested robustness sweeps can set `--starting-cash` to one amount or a
+  comma-separated list. Every team in a match gets the same cash, and paired games share it.
 
 Training sessions created before 2026-12-05 contain about 25% `ZONE_PARALLEL` games. For those
 reports, use only the `groups.auction_strategy.SEQUENTIAL` statistics.

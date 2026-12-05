@@ -1,0 +1,669 @@
+[
+  {
+    "name": "spice-sniper2",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.35,
+      "first_store_aggression": 0.8,
+      "second_store_aggression": 0.3,
+      "value_haircut": 0.8,
+      "snipe_window_s": 1.2,
+      "safety_stock": 0.12,
+      "preferred_duration": 12,
+      "rating_discount": 0.97,
+      "premium_step": 1,
+      "shade_factor": 0.8,
+      "min_budget_frac": 0.1,
+      "queue_patience": false,
+      "shade_bids": true
+    },
+    "parents": [],
+    "changes": {},
+    "fingerprint": "71c5fbc868d082db39211a7dde9899ef09fa53ddebf66c7ca64484e449dd7e12",
+    "spec": "spice:base_aggression=0.35,first_store_aggression=0.8,min_budget_frac=0.1,preferred_duration=12,premium_step=1,queue_patience=false,rating_discount=0.97,safety_stock=0.12,second_store_aggression=0.3,shade_bids=true,shade_factor=0.8,snipe_window_s=1.2,value_haircut=0.8"
+  },
+  {
+    "name": "evo-G10-06",
+    "kind": "evo",
+    "params": {
+      "family": "evo",
+      "bid_fraction": 0.5,
+      "reserve_mult": 0.85,
+      "snipe_window_ms": 1500,
+      "jump_bid_ratio": 0.01,
+      "open_jump_ratio": 0.0,
+      "selective_floor_quantile": 0.25,
+      "monopoly_bid_bonus": 1.1,
+      "rating_weight": 0.05,
+      "monopoly_zero_rating": true,
+      "smart_rival_prior": true,
+      "proactive_markup": false,
+      "markup_aggression": 0.45,
+      "shelf_buffer_ticks": 0.75,
+      "actual_price_target": true,
+      "fast_start_supply": true,
+      "max_markup_cap": 3,
+      "endgame_precision": false,
+      "margin_threshold": 0.98,
+      "capital_synergy": true,
+      "split_orders": true,
+      "contract_ticks": 10,
+      "rating_horizon_ticks": 0,
+      "buffer_stock_only": true
+    },
+    "parents": [],
+    "changes": {},
+    "fingerprint": "4526b628919c88d1a9060f530815781a927bc42d4d8aadf3f9d45664f22a6343",
+    "spec": "evo:/home/luca/Desktop/hackathon/SpiceRush/pybot/spicesim/training/sessions/20261205T162754Z/iteration-19/models/02-evo-G10-06.json"
+  },
+  {
+    "name": "seed-latest-G10-C15-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.762,
+      "first_store_aggression": 0.919,
+      "second_store_aggression": 0.15,
+      "value_haircut": 0.4,
+      "snipe_window_s": 2.797,
+      "safety_stock": 0.12,
+      "preferred_duration": 50,
+      "rating_discount": 0.97,
+      "premium_step": 3,
+      "shade_factor": 1.061,
+      "min_budget_frac": 0.168,
+      "queue_patience": true,
+      "shade_bids": true,
+      "first_store_fallback": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [],
+    "changes": {},
+    "fingerprint": "5fa2c2eea7c539350f89288c6752a04a6983136ccf09e88f69262baa99867800",
+    "spec": "spice:base_aggression=0.762,first_store_aggression=0.919,first_store_fallback=true,min_budget_frac=0.168,preferred_duration=50,premium_step=3,queue_patience=true,rating_discount=0.97,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.15,shade_bids=true,shade_factor=1.061,skip_ratio=0.0,snipe_window_s=2.797,value_haircut=0.4"
+  },
+  {
+    "name": "seed-latest-base-G10-C15-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.762,
+      "first_store_aggression": 0.919,
+      "second_store_aggression": 0.15,
+      "value_haircut": 0.4,
+      "snipe_window_s": 2.797,
+      "safety_stock": 0.12,
+      "preferred_duration": 50,
+      "rating_discount": 0.97,
+      "premium_step": 3,
+      "shade_factor": 1.061,
+      "min_budget_frac": 0.168,
+      "queue_patience": true,
+      "shade_bids": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [],
+    "changes": {},
+    "fingerprint": "ec2675b714214a354fec765717c70a47f097128313b14336db521683c6992d5c",
+    "spec": "spice:base_aggression=0.762,first_store_aggression=0.919,min_budget_frac=0.168,preferred_duration=50,premium_step=3,queue_patience=true,rating_discount=0.97,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.15,shade_bids=true,shade_factor=1.061,skip_ratio=0.0,snipe_window_s=2.797,value_haircut=0.4"
+  },
+  {
+    "name": "G18-C10-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.762,
+      "first_store_aggression": 0.919,
+      "second_store_aggression": 0.15,
+      "value_haircut": 0.4,
+      "snipe_window_s": 3.0,
+      "safety_stock": 0.144,
+      "preferred_duration": 50,
+      "rating_discount": 0.978,
+      "premium_step": 3,
+      "shade_factor": 1.061,
+      "min_budget_frac": 0.168,
+      "queue_patience": true,
+      "shade_bids": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [
+      "G16-C07-spice",
+      "seed-latest-G10-C15-spice"
+    ],
+    "changes": {
+      "base_aggression": {
+        "before": 0.2,
+        "after": 0.762
+      },
+      "first_store_aggression": {
+        "before": 0.849,
+        "after": 0.919
+      },
+      "safety_stock": {
+        "before": 0.12,
+        "after": 0.144
+      },
+      "preferred_duration": {
+        "before": 20,
+        "after": 50
+      },
+      "premium_step": {
+        "before": 5,
+        "after": 3
+      },
+      "shade_factor": {
+        "before": 0.352,
+        "after": 1.061
+      },
+      "min_budget_frac": {
+        "before": 0.186,
+        "after": 0.168
+      }
+    },
+    "fingerprint": "27c4d1ca77a8c60c07a1502bfcf848661a62ce404f8dda07d484e454adf9be25",
+    "spec": "spice:base_aggression=0.762,first_store_aggression=0.919,min_budget_frac=0.168,preferred_duration=50,premium_step=3,queue_patience=true,rating_discount=0.978,reserve_scale=0.3,safety_stock=0.144,second_store_aggression=0.15,shade_bids=true,shade_factor=1.061,skip_ratio=0.0,snipe_window_s=3.0,value_haircut=0.4"
+  },
+  {
+    "name": "G18-C14-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.2,
+      "first_store_aggression": 0.849,
+      "second_store_aggression": 0.15,
+      "value_haircut": 0.4,
+      "snipe_window_s": 3.0,
+      "safety_stock": 0.12,
+      "preferred_duration": 20,
+      "rating_discount": 0.978,
+      "premium_step": 5,
+      "shade_factor": 0.594,
+      "min_budget_frac": 0.3,
+      "queue_patience": true,
+      "shade_bids": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [
+      "G16-C07-spice"
+    ],
+    "changes": {
+      "shade_factor": {
+        "before": 0.352,
+        "after": 0.594
+      },
+      "min_budget_frac": {
+        "before": 0.186,
+        "after": 0.3
+      }
+    },
+    "fingerprint": "4ff2eb08a1dc71ada2b7ec721919a260e7f23f6bbd1a9922a0e3561375f4358d",
+    "spec": "spice:base_aggression=0.2,first_store_aggression=0.849,min_budget_frac=0.3,preferred_duration=20,premium_step=5,queue_patience=true,rating_discount=0.978,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.15,shade_bids=true,shade_factor=0.594,skip_ratio=0.0,snipe_window_s=3.0,value_haircut=0.4"
+  },
+  {
+    "name": "G18-C08-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.793,
+      "first_store_aggression": 0.919,
+      "second_store_aggression": 0.217,
+      "value_haircut": 0.4,
+      "snipe_window_s": 3.0,
+      "safety_stock": 0.248,
+      "preferred_duration": 20,
+      "rating_discount": 0.97,
+      "premium_step": 3,
+      "shade_factor": 1.2,
+      "min_budget_frac": 0.168,
+      "queue_patience": true,
+      "shade_bids": true,
+      "first_store_fallback": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [
+      "G17-C08-spice"
+    ],
+    "changes": {
+      "snipe_window_s": {
+        "before": 2.797,
+        "after": 3.0
+      },
+      "preferred_duration": {
+        "before": 50,
+        "after": 20
+      },
+      "shade_factor": {
+        "before": 1.061,
+        "after": 1.2
+      }
+    },
+    "fingerprint": "75a8940487677cc52851fc85f8ed4d287b290699de40593e344797952b12d833",
+    "spec": "spice:base_aggression=0.793,first_store_aggression=0.919,first_store_fallback=true,min_budget_frac=0.168,preferred_duration=20,premium_step=3,queue_patience=true,rating_discount=0.97,reserve_scale=0.3,safety_stock=0.248,second_store_aggression=0.217,shade_bids=true,shade_factor=1.2,skip_ratio=0.0,snipe_window_s=3.0,value_haircut=0.4"
+  },
+  {
+    "name": "G18-C15-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.2,
+      "first_store_aggression": 0.849,
+      "second_store_aggression": 0.228,
+      "value_haircut": 0.4,
+      "snipe_window_s": 2.453,
+      "safety_stock": 0.12,
+      "preferred_duration": 12,
+      "rating_discount": 0.978,
+      "premium_step": 5,
+      "shade_factor": 0.352,
+      "min_budget_frac": 0.186,
+      "queue_patience": true,
+      "shade_bids": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [
+      "G16-C07-spice",
+      "G17-C14-spice"
+    ],
+    "changes": {
+      "second_store_aggression": {
+        "before": 0.15,
+        "after": 0.228
+      },
+      "snipe_window_s": {
+        "before": 3.0,
+        "after": 2.453
+      },
+      "preferred_duration": {
+        "before": 20,
+        "after": 12
+      }
+    },
+    "fingerprint": "34a0457c230b9b9d9ca71d86c441ba7e71b350d942d3d4a7dd2fb4ad05b0dfcb",
+    "spec": "spice:base_aggression=0.2,first_store_aggression=0.849,min_budget_frac=0.186,preferred_duration=12,premium_step=5,queue_patience=true,rating_discount=0.978,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.228,shade_bids=true,shade_factor=0.352,skip_ratio=0.0,snipe_window_s=2.453,value_haircut=0.4"
+  },
+  {
+    "name": "G19-C09-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.762,
+      "first_store_aggression": 0.919,
+      "second_store_aggression": 0.15,
+      "value_haircut": 0.4,
+      "snipe_window_s": 2.797,
+      "safety_stock": 0.12,
+      "preferred_duration": 50,
+      "rating_discount": 0.97,
+      "premium_step": 1,
+      "shade_factor": 1.061,
+      "min_budget_frac": 0.168,
+      "queue_patience": true,
+      "shade_bids": true,
+      "first_store_fallback": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [
+      "seed-latest-G10-C15-spice",
+      "G18-C16-spice"
+    ],
+    "changes": {
+      "premium_step": {
+        "before": 3,
+        "after": 1
+      }
+    },
+    "fingerprint": "e19a45a82ab03112d3b7973d82ad6de21ce7dc9c0230eb3ba44932f78ccd083a",
+    "spec": "spice:base_aggression=0.762,first_store_aggression=0.919,first_store_fallback=true,min_budget_frac=0.168,preferred_duration=50,premium_step=1,queue_patience=true,rating_discount=0.97,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.15,shade_bids=true,shade_factor=1.061,skip_ratio=0.0,snipe_window_s=2.797,value_haircut=0.4"
+  },
+  {
+    "name": "G19-C10-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.762,
+      "first_store_aggression": 0.919,
+      "second_store_aggression": 0.222,
+      "value_haircut": 0.4,
+      "snipe_window_s": 2.797,
+      "safety_stock": 0.248,
+      "preferred_duration": 20,
+      "rating_discount": 0.97,
+      "premium_step": 3,
+      "shade_factor": 1.2,
+      "min_budget_frac": 0.3,
+      "queue_patience": true,
+      "shade_bids": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [
+      "G18-C11-spice",
+      "G18-C08-spice"
+    ],
+    "changes": {
+      "second_store_aggression": {
+        "before": 0.672,
+        "after": 0.222
+      },
+      "safety_stock": {
+        "before": 0.125,
+        "after": 0.248
+      },
+      "preferred_duration": {
+        "before": 8,
+        "after": 20
+      },
+      "shade_factor": {
+        "before": 1.061,
+        "after": 1.2
+      }
+    },
+    "fingerprint": "4ea9a16601115f1475576be10dcecece9397fb5e9409433c0be24ed3e21c252b",
+    "spec": "spice:base_aggression=0.762,first_store_aggression=0.919,min_budget_frac=0.3,preferred_duration=20,premium_step=3,queue_patience=true,rating_discount=0.97,reserve_scale=0.3,safety_stock=0.248,second_store_aggression=0.222,shade_bids=true,shade_factor=1.2,skip_ratio=0.0,snipe_window_s=2.797,value_haircut=0.4"
+  },
+  {
+    "name": "G19-C11-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.2,
+      "first_store_aggression": 0.849,
+      "second_store_aggression": 0.672,
+      "value_haircut": 0.546,
+      "snipe_window_s": 2.797,
+      "safety_stock": 0.12,
+      "preferred_duration": 12,
+      "rating_discount": 0.978,
+      "premium_step": 5,
+      "shade_factor": 1.061,
+      "min_budget_frac": 0.055,
+      "queue_patience": true,
+      "shade_bids": false,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [
+      "G18-C11-spice",
+      "G18-C15-spice"
+    ],
+    "changes": {
+      "base_aggression": {
+        "before": 0.762,
+        "after": 0.2
+      },
+      "first_store_aggression": {
+        "before": 0.919,
+        "after": 0.849
+      },
+      "value_haircut": {
+        "before": 0.4,
+        "after": 0.546
+      },
+      "safety_stock": {
+        "before": 0.125,
+        "after": 0.12
+      },
+      "preferred_duration": {
+        "before": 8,
+        "after": 12
+      },
+      "rating_discount": {
+        "before": 0.97,
+        "after": 0.978
+      },
+      "premium_step": {
+        "before": 3,
+        "after": 5
+      },
+      "min_budget_frac": {
+        "before": 0.3,
+        "after": 0.055
+      },
+      "shade_bids": {
+        "before": true,
+        "after": false
+      }
+    },
+    "fingerprint": "fc76aa97d8002165a3cfb650e4d7afc4614b2282064cb0f2d0473004a34998bb",
+    "spec": "spice:base_aggression=0.2,first_store_aggression=0.849,min_budget_frac=0.055,preferred_duration=12,premium_step=5,queue_patience=true,rating_discount=0.978,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.672,shade_bids=false,shade_factor=1.061,skip_ratio=0.0,snipe_window_s=2.797,value_haircut=0.546"
+  },
+  {
+    "name": "G19-C12-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.2,
+      "first_store_aggression": 0.849,
+      "second_store_aggression": 0.15,
+      "value_haircut": 0.4,
+      "snipe_window_s": 2.453,
+      "safety_stock": 0.12,
+      "preferred_duration": 50,
+      "rating_discount": 0.978,
+      "premium_step": 5,
+      "shade_factor": 0.352,
+      "min_budget_frac": 0.3,
+      "queue_patience": true,
+      "shade_bids": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [
+      "G18-C15-spice",
+      "G18-C14-spice"
+    ],
+    "changes": {
+      "second_store_aggression": {
+        "before": 0.228,
+        "after": 0.15
+      },
+      "preferred_duration": {
+        "before": 12,
+        "after": 50
+      },
+      "min_budget_frac": {
+        "before": 0.186,
+        "after": 0.3
+      }
+    },
+    "fingerprint": "72b0ad21b2ba6f2a3cb595d0930c6e9bb1a176521ea0ff48b9f870a84477a91f",
+    "spec": "spice:base_aggression=0.2,first_store_aggression=0.849,min_budget_frac=0.3,preferred_duration=50,premium_step=5,queue_patience=true,rating_discount=0.978,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.15,shade_bids=true,shade_factor=0.352,skip_ratio=0.0,snipe_window_s=2.453,value_haircut=0.4"
+  },
+  {
+    "name": "G19-C13-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.762,
+      "first_store_aggression": 0.919,
+      "second_store_aggression": 0.672,
+      "value_haircut": 0.4,
+      "snipe_window_s": 2.797,
+      "safety_stock": 0.12,
+      "preferred_duration": 50,
+      "rating_discount": 0.97,
+      "premium_step": 3,
+      "shade_factor": 1.061,
+      "min_budget_frac": 0.3,
+      "queue_patience": true,
+      "shade_bids": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [
+      "G18-C11-spice",
+      "seed-latest-base-G10-C15-spice"
+    ],
+    "changes": {
+      "safety_stock": {
+        "before": 0.125,
+        "after": 0.12
+      },
+      "preferred_duration": {
+        "before": 8,
+        "after": 50
+      }
+    },
+    "fingerprint": "3ea6dcafd7926af553c636d0216040e37eff1fab7c9e4b8f21bb71b2afee3f76",
+    "spec": "spice:base_aggression=0.762,first_store_aggression=0.919,min_budget_frac=0.3,preferred_duration=50,premium_step=3,queue_patience=true,rating_discount=0.97,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.672,shade_bids=true,shade_factor=1.061,skip_ratio=0.0,snipe_window_s=2.797,value_haircut=0.4"
+  },
+  {
+    "name": "G19-C14-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.793,
+      "first_store_aggression": 0.919,
+      "second_store_aggression": 0.217,
+      "value_haircut": 0.4,
+      "snipe_window_s": 3.0,
+      "safety_stock": 0.248,
+      "preferred_duration": 20,
+      "rating_discount": 0.978,
+      "premium_step": 1,
+      "shade_factor": 0.352,
+      "min_budget_frac": 0.168,
+      "queue_patience": true,
+      "shade_bids": true,
+      "first_store_fallback": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [
+      "G18-C08-spice",
+      "G16-C07-spice"
+    ],
+    "changes": {
+      "rating_discount": {
+        "before": 0.97,
+        "after": 0.978
+      },
+      "premium_step": {
+        "before": 3,
+        "after": 1
+      },
+      "shade_factor": {
+        "before": 1.2,
+        "after": 0.352
+      }
+    },
+    "fingerprint": "cbcc185e2b05de15867219d858ebb4ae18cdb41a1548a31404d18e5d4b189c44",
+    "spec": "spice:base_aggression=0.793,first_store_aggression=0.919,first_store_fallback=true,min_budget_frac=0.168,preferred_duration=20,premium_step=1,queue_patience=true,rating_discount=0.978,reserve_scale=0.3,safety_stock=0.248,second_store_aggression=0.217,shade_bids=true,shade_factor=0.352,skip_ratio=0.0,snipe_window_s=3.0,value_haircut=0.4"
+  },
+  {
+    "name": "G19-C15-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.2,
+      "first_store_aggression": 0.849,
+      "second_store_aggression": 0.327,
+      "value_haircut": 0.4,
+      "snipe_window_s": 3.0,
+      "safety_stock": 0.0,
+      "preferred_duration": 20,
+      "rating_discount": 0.978,
+      "premium_step": 5,
+      "shade_factor": 0.594,
+      "min_budget_frac": 0.3,
+      "queue_patience": false,
+      "shade_bids": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [
+      "G18-C14-spice"
+    ],
+    "changes": {
+      "second_store_aggression": {
+        "before": 0.15,
+        "after": 0.327
+      },
+      "safety_stock": {
+        "before": 0.12,
+        "after": 0.0
+      },
+      "queue_patience": {
+        "before": true,
+        "after": false
+      }
+    },
+    "fingerprint": "7cfc8f8c75e6d6d080311bfbd96360ac418df5bca800ede489d7d22da79fcdfe",
+    "spec": "spice:base_aggression=0.2,first_store_aggression=0.849,min_budget_frac=0.3,preferred_duration=20,premium_step=5,queue_patience=false,rating_discount=0.978,reserve_scale=0.3,safety_stock=0.0,second_store_aggression=0.327,shade_bids=true,shade_factor=0.594,skip_ratio=0.0,snipe_window_s=3.0,value_haircut=0.4"
+  },
+  {
+    "name": "G19-C16-spice",
+    "kind": "spice",
+    "params": {
+      "base_aggression": 0.2,
+      "first_store_aggression": 0.741,
+      "second_store_aggression": 0.15,
+      "value_haircut": 0.4,
+      "snipe_window_s": 3.0,
+      "safety_stock": 0.12,
+      "preferred_duration": 20,
+      "rating_discount": 0.964,
+      "premium_step": 5,
+      "shade_factor": 0.594,
+      "min_budget_frac": 0.3,
+      "queue_patience": true,
+      "shade_bids": true,
+      "reserve_scale": 0.3,
+      "skip_ratio": 0.0
+    },
+    "parents": [
+      "G18-C14-spice"
+    ],
+    "changes": {
+      "first_store_aggression": {
+        "before": 0.849,
+        "after": 0.741
+      },
+      "rating_discount": {
+        "before": 0.978,
+        "after": 0.964
+      }
+    },
+    "fingerprint": "21c843148e33ad7123b7d5fa3c1f00bc0295180e592ba7c0babb65bfe4c18514",
+    "spec": "spice:base_aggression=0.2,first_store_aggression=0.741,min_budget_frac=0.3,preferred_duration=20,premium_step=5,queue_patience=true,rating_discount=0.964,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.15,shade_bids=true,shade_factor=0.594,skip_ratio=0.0,snipe_window_s=3.0,value_haircut=0.4"
+  },
+  {
+    "name": "weak-1-idle",
+    "kind": "weak",
+    "params": {
+      "mode": "idle"
+    },
+    "parents": [],
+    "changes": {},
+    "fingerprint": "8490abe33f2ac4f8918f66408025eb688464ca44ed166ab88298b6ba1f315d5d",
+    "spec": "weak:idle"
+  },
+  {
+    "name": "weak-2-allin",
+    "kind": "weak",
+    "params": {
+      "mode": "allin"
+    },
+    "parents": [],
+    "changes": {},
+    "fingerprint": "2e06e606fab3fea4ad42cc0fa2513f910e5698b78a3729619bd3473cc9d6bdd9",
+    "spec": "weak:allin"
+  },
+  {
+    "name": "weak-3-random",
+    "kind": "weak",
+    "params": {
+      "mode": "random"
+    },
+    "parents": [],
+    "changes": {},
+    "fingerprint": "1fab0216fc1e46ac37ce5d083fd7b23c79f4b8829a28837213e66c1cb5f9bdfe",
+    "spec": "weak:random"
+  },
+  {
+    "name": "weak-4-random",
+    "kind": "weak",
+    "params": {
+      "mode": "random"
+    },
+    "parents": [],
+    "changes": {},
+    "fingerprint": "1fab0216fc1e46ac37ce5d083fd7b23c79f4b8829a28837213e66c1cb5f9bdfe",
+    "spec": "weak:random"
+  }
+]

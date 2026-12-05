@@ -1,0 +1,53 @@
+{
+  "name": "G19-C15-spice",
+  "kind": "spice",
+  "params": {
+    "base_aggression": 0.2,
+    "first_store_aggression": 0.849,
+    "second_store_aggression": 0.327,
+    "value_haircut": 0.4,
+    "snipe_window_s": 3.0,
+    "safety_stock": 0.0,
+    "preferred_duration": 20,
+    "rating_discount": 0.978,
+    "premium_step": 5,
+    "shade_factor": 0.594,
+    "min_budget_frac": 0.3,
+    "queue_patience": false,
+    "shade_bids": true,
+    "reserve_scale": 0.3,
+    "skip_ratio": 0.0
+  },
+  "parents": [
+    "G18-C14-spice"
+  ],
+  "changes": {
+    "second_store_aggression": {
+      "before": 0.15,
+      "after": 0.327
+    },
+    "safety_stock": {
+      "before": 0.12,
+      "after": 0.0
+    },
+    "queue_patience": {
+      "before": true,
+      "after": false
+    }
+  },
+  "metrics": {
+    "name": "G19-C15-spice",
+    "kind": "spice",
+    "fingerprint": "7cfc8f8c75e6d6d080311bfbd96360ac418df5bca800ede489d7d22da79fcdfe",
+    "games": 100,
+    "net_worth": 3366098.26,
+    "fitness": 3366098.26,
+    "score_se": 117013.56299645256,
+    "worst_score": 683085,
+    "avg_rank": 4.87,
+    "dnq": 0,
+    "wins": 12,
+    "paid": 67168.63
+  },
+  "iteration": 20
+}
