@@ -1,4 +1,4 @@
-"""Evolve a 20-bot league on 10-100 fresh, 40-outpost maps per generation.
+"""Evolve a 20-bot league on 10-400 fresh, 40-outpost maps per generation.
 
     python -m spicesim.evolve --iterations 3 --games 16 --tick-list 500 --workers 8
 
@@ -350,8 +350,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--worker-timeout", type=float, default=0, help="fail after this many seconds without worker contact; 0 waits indefinitely")
     parser.add_argument("--assist-after", type=float, default=30, help="idle workers help matches older than this many seconds; -1 disables assistance")
     args = parser.parse_args(argv)
-    if args.iterations < 1 or not 10 <= args.games <= 100 or not 0 <= args.weak_bots <= 5 or args.workers < 0:
-        parser.error("require iterations >= 1, 10-100 games, 0-5 weak bots and workers >= 0")
+    if args.iterations < 1 or not 10 <= args.games <= 400 or not 0 <= args.weak_bots <= 5 or args.workers < 0:
+        parser.error("require iterations >= 1, 10-400 games, 0-5 weak bots and workers >= 0")
     if args.workers == 0 and not args.listen:
         parser.error("--workers 0 requires --listen and remote workers")
     if (not math.isfinite(args.lease_seconds) or args.lease_seconds <= 0 or args.max_attempts < 1

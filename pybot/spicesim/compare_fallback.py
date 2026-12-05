@@ -160,7 +160,7 @@ def run_comparison(args) -> Path:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--session', type=Path, default=TRAINING / 'sessions/20261205T105651Z')
-    parser.add_argument('--games', type=int, default=20, help='fresh maps; five full matches per map')
+    parser.add_argument('--games', type=int, default=20, help='1-400 fresh maps; five full matches per map')
     parser.add_argument('--workers', type=int, default=min(8, mp.cpu_count()))
     parser.add_argument('--seed', type=int, default=20261212)
     parser.add_argument('--out', type=Path)
@@ -171,8 +171,8 @@ def main(argv=None):
     parser.add_argument('--worker-timeout', type=float, default=0)
     parser.add_argument('--assist-after', type=float, default=30)
     args = parser.parse_args(argv)
-    if not 1 <= args.games <= 100 or args.workers < 0 or (not args.listen and args.workers == 0):
-        parser.error('require 1-100 maps and positive workers, or --listen for remote-only execution')
+    if not 1 <= args.games <= 400 or args.workers < 0 or (not args.listen and args.workers == 0):
+        parser.error('require 1-400 maps and positive workers, or --listen for remote-only execution')
     if (not math.isfinite(args.lease_seconds) or args.lease_seconds <= 0 or args.max_attempts < 1
             or not math.isfinite(args.worker_timeout) or args.worker_timeout < 0
             or not math.isfinite(args.assist_after) or (args.assist_after < 0 and args.assist_after != -1)):

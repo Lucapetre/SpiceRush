@@ -185,7 +185,7 @@ Toate echipele pornesc cu 100.000.
 
 ## Antrenare evolutivă cu 20 de boți
 
-Simulatorul rulează întreaga populație pe 10–100 de hărți noi pe iterație,
+Simulatorul rulează întreaga populație pe 10–400 de hărți noi pe iterație,
 fiecare cu exact 40 de outposturi și licitații exclusiv **secvențiale**.
 Implicit sunt 16 strategii competitive și
 4 adversari intenționat slabi: unul nu licitează, unul cheltuie tot bugetul
@@ -280,7 +280,7 @@ actualizează codul pe toate PC-urile, apoi pornește din nou aceleași comenzi.
 
 `--workers` este numărul de meciuri simultane pe PC-ul respectiv. Pe
 coordonator, `--workers 0` rezervă tot calculul pentru PC-urile suplimentare.
-`--games` admite 10–100 de meciuri pe iterație; valoarea implicită rămâne 16.
+`--games` admite 10–400 de meciuri pe iterație; valoarea implicită rămâne 16.
 Toate PC-urile folosesc aceeași coadă: un proces liber preia imediat
 următorul meci disponibil, indiferent câte meciuri au terminat celelalte PC-uri.
 Tokenul trebuie să coincidă; poate fi transmis și prin variabila de mediu
@@ -413,7 +413,8 @@ secvențiale**. Include finaliștii, controalele și un câmp mixt, inclusiv
 setările recomandate de coleg. Fiecare hartă rulează o dată ca bază, apoi
 de patru ori cu fallback-ul activat pentru câte un finalist. **Se schimbă
 doar flagul botului testat; numele, locurile, adversarii, harta și seed-ul
-rămân identice.** `--games 20` înseamnă 20 de hărți și 100 de meciuri.
+rămân identice.** `--games` admite 1–400 de hărți: `--games 20` înseamnă
+100 de meciuri, iar `--games 400` înseamnă **400 de runde × 5 = 2.000 de meciuri**.
 
 Pe coordonator:
 

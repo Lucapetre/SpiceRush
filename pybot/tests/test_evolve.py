@@ -50,22 +50,22 @@ class EvolutionLeagueTests(unittest.TestCase):
     def population(self):
         return initial_population(json.loads((TRAINING / "roster.json").read_text()), 4)
 
-    def test_cli_accepts_fifty_and_one_hundred_games_but_rejects_out_of_range(self):
+    def test_cli_accepts_up_to_four_hundred_games_but_rejects_out_of_range(self):
         with patch("spicesim.evolve.run_training") as training:
-            for count in (50, 100):
+            for count in (50, 100, 400):
                 self.assertEqual(main(["--games", str(count)]), 0)
                 self.assertEqual(training.call_args.args[0].games, count)
             training.reset_mock()
-            for count in (9, 101):
+            for count in (9, 401):
                 with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error:
                     main(["--games", str(count)])
                 self.assertEqual(error.exception.code, 2)
             training.assert_not_called()
 
-    def test_one_hundred_games_have_distinct_maps(self):
-        scenarios = make_scenarios(100, 19, [500], set())
-        self.assertEqual(len(scenarios), 100)
-        self.assertEqual(len({game["map_spec"] for game in scenarios}), 100)
+    def test_four_hundred_games_have_distinct_maps(self):
+        scenarios = make_scenarios(400, 19, [500], set())
+        self.assertEqual(len(scenarios), 400)
+        self.assertEqual(len({game["map_spec"] for game in scenarios}), 400)
 
     def test_training_and_validation_scenarios_use_only_sequential_auctions(self):
         scenarios = make_scenarios(100, 19, [500], set())

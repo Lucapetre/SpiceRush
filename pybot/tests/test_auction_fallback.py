@@ -1,20 +1,33 @@
 """Qualification fallback safety and compatibility with frozen models."""
 import json
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from spicebot.auction import AuctionManager, Round
 from spicebot.config import Settings, parse_args
 from spicebot.world import StoreInfo, World
 from spicesim.evolve import Member, breed, initial_population, native_spec, snapshot_population, write_json
-from spicesim.compare_fallback import build_population
+from spicesim.compare_fallback import build_population, main as comparison_main
 from spicesim.tournament import TRAINING
 
 
 class FallbackTests(unittest.TestCase):
+    def test_comparison_accepts_four_hundred_map_rounds(self):
+        with patch("spicesim.compare_fallback.run_comparison") as comparison:
+            self.assertEqual(comparison_main(["--games", "400"]), 0)
+            self.assertEqual(comparison.call_args.args[0].games, 400)
+            comparison.reset_mock()
+            for count in (0, 401):
+                with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error:
+                    comparison_main(["--games", str(count)])
+                self.assertEqual(error.exception.code, 2)
+            comparison.assert_not_called()
+
     def manager(self, enabled=True):
         settings = Settings(server="sim://", api_key="test", first_store_fallback=enabled, shade_bids=True)
         world = World()

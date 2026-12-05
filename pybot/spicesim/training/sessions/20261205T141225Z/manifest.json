@@ -1,0 +1,304 @@
+{
+  "started_at": "2026-12-05T14:12:25.919123+00:00",
+  "pid": 1311727,
+  "python": "3.14.10 (main, Nov  4 2026, 18:21:50) [GCC 16.2.1 20260810]",
+  "iterations": 10,
+  "games_per_iteration": 50,
+  "teams": 20,
+  "outposts": 40,
+  "weak_bots": 4,
+  "tick_list": [
+    500
+  ],
+  "seed": 20261205,
+  "auction_strategy": "SEQUENTIAL",
+  "seed_models": [
+    "seed-G10-C10-spice",
+    "seed-G09-C09-spice",
+    "seed-G10-C09-spice",
+    "seed-G09-C07-spice",
+    "seed-guard-G10-C10-spice",
+    "seed-guard-G09-C09-spice",
+    "seed-guard-G10-C09-spice",
+    "seed-guard-G09-C07-spice",
+    "seed-tuned500",
+    "seed-tuned500-guard"
+  ],
+  "workers": 12,
+  "selection": "DNQ count ascending, then qualified net worth descending",
+  "dnq_penalty": "DNQ contributes zero fitness and takes priority over net worth",
+  "controls": [
+    "spice-sniper2",
+    "evo-G10-06",
+    "seed-G10-C10-spice",
+    "seed-guard-G10-C10-spice"
+  ],
+  "fallback_pairs": [
+    {
+      "baseline": "seed-G10-C10-spice",
+      "fallback": "seed-guard-G10-C10-spice"
+    }
+  ],
+  "source_roster": [
+    {
+      "name": "spice",
+      "spec": "spice",
+      "origin": "spicebot, setari implicite",
+      "since": 0
+    },
+    {
+      "name": "delta",
+      "spec": "spice:value_haircut=0.6,safety_stock=0.25",
+      "origin": "spicebot, varianta delta",
+      "since": 0
+    },
+    {
+      "name": "evo-G10-06",
+      "spec": "evo:../playbot/trained_models/champion.json",
+      "origin": "colegi: campion antrenat",
+      "since": 0
+    },
+    {
+      "name": "evo-A3",
+      "spec": "evo:spicesim/models/evo-A3.json",
+      "origin": "imbunatatire #2: evo-mutant-A x evo-G7 (+ 1 mutatie)",
+      "since": 2
+    },
+    {
+      "name": "spice-shade2",
+      "spec": "spice:shade_bids=true,min_budget_frac=0.1,queue_patience=false,snipe_window_s=2.0",
+      "origin": "imbunatatire #3 din spice-shade (fara queue_patience, snipe 2.0s)",
+      "since": 3
+    },
+    {
+      "name": "spice-shade",
+      "spec": "spice:shade_bids=true,min_budget_frac=0.1",
+      "origin": "nou: spicebot cu licitatie pe cost de oportunitate",
+      "since": 1
+    },
+    {
+      "name": "evo-A2",
+      "spec": "evo:spicesim/models/evo-A2.json",
+      "origin": "imbunatatire #1 din evo-mutant-A (snipe 3.1s, actual_price_target=F, buffer_stock_only=F)",
+      "since": 1
+    },
+    {
+      "name": "evo-G4",
+      "spec": "evo:../playbot/trained_models/round-winners/g4.json",
+      "origin": "colegi: castigator G4",
+      "since": 0
+    },
+    {
+      "name": "evo-G6",
+      "spec": "evo:../playbot/trained_models/round-winners/g6.json",
+      "origin": "colegi: castigator G6",
+      "since": 0
+    },
+    {
+      "name": "evo-G7",
+      "spec": "evo:../playbot/trained_models/round-winners/g7.json",
+      "origin": "colegi: castigator G7",
+      "since": 0
+    },
+    {
+      "name": "evo-G9",
+      "spec": "evo:../playbot/trained_models/round-winners/g9.json",
+      "origin": "colegi: castigator G9",
+      "since": 0
+    },
+    {
+      "name": "evo-G10-15",
+      "spec": "evo:../playbot/trained_models/finalists/Continue-G10/02-G10-15-contest-timi.json",
+      "origin": "colegi: finalist G10",
+      "since": 0
+    },
+    {
+      "name": "evo-G10-07",
+      "spec": "evo:../playbot/trained_models/finalists/Continue-G10/03-G10-07-contest-timi.json",
+      "origin": "colegi: finalist G10",
+      "since": 0
+    },
+    {
+      "name": "evo-G10-04",
+      "spec": "evo:../playbot/trained_models/finalists/Continue-G10/16-G10-04-elite.json",
+      "origin": "colegi: elita G10",
+      "since": 0
+    },
+    {
+      "name": "spice-sniper",
+      "spec": "spice:base_aggression=0.35,first_store_aggression=0.8,second_store_aggression=0.3,snipe_window_s=1.2",
+      "origin": "nou: licitatie prudenta, atac tarziu",
+      "since": 0
+    },
+    {
+      "name": "evo-G6-r4",
+      "spec": "evo:spicesim/models/evo-G6-r4.json",
+      "origin": "imbunatatire #4: evo-G6 x evo-G4 (+ 1 mutatie)",
+      "since": 4
+    },
+    {
+      "name": "spice-lean",
+      "spec": "spice:safety_stock=0.0,preferred_duration=5,rating_discount=0.9",
+      "origin": "nou: stoc minim, contracte scurte",
+      "since": 0
+    },
+    {
+      "name": "spice-premium",
+      "spec": "spice:premium_step=3,safety_stock=0.2",
+      "origin": "nou: prioritate la furnizori",
+      "since": 0
+    },
+    {
+      "name": "spice-sniper2",
+      "spec": "spice:base_aggression=0.35,first_store_aggression=0.8,second_store_aggression=0.3,snipe_window_s=1.2,shade_bids=true,min_budget_frac=0.1,queue_patience=false",
+      "origin": "imbunatatire #5 din spice-sniper (cost de oportunitate, fara queue_patience)",
+      "since": 5
+    },
+    {
+      "name": "evo-mutant-B",
+      "spec": "evo:spicesim/models/evo-mutant-B.json",
+      "origin": "nou: genom evo pe monopoluri, final precis",
+      "since": 0
+    },
+    {
+      "name": "seed-G10-C10-spice",
+      "spec": "spice:base_aggression=0.497,first_store_aggression=0.5,min_budget_frac=0.168,preferred_duration=12,premium_step=1,queue_patience=true,rating_discount=0.978,safety_stock=0.0,second_store_aggression=0.3,shade_bids=true,shade_factor=1.131,snipe_window_s=2.514,value_haircut=0.936",
+      "origin": "Validated finalist G10-C10-spice; frozen parameters from 20261205T105651Z, iteration 10",
+      "training_seed": true,
+      "source_name": "G10-C10-spice",
+      "source_session": "20261205T105651Z",
+      "source_fingerprint": "69fc6f96b70970823929e3df7b7edfe684184b5d7b9b5a7c91dab549c6ec2288",
+      "training_control": true,
+      "fallback_pair": "G10-C10-spice",
+      "fallback_variant": "baseline"
+    },
+    {
+      "name": "seed-G09-C09-spice",
+      "spec": "spice:base_aggression=0.497,first_store_aggression=0.5,min_budget_frac=0.168,preferred_duration=12,premium_step=1,queue_patience=false,rating_discount=0.978,safety_stock=0.0,second_store_aggression=0.3,shade_bids=true,shade_factor=1.131,snipe_window_s=2.514,value_haircut=0.936",
+      "origin": "Validated finalist G09-C09-spice; frozen parameters from 20261205T105651Z, iteration 10",
+      "training_seed": true,
+      "source_name": "G09-C09-spice",
+      "source_session": "20261205T105651Z",
+      "source_fingerprint": "2be6d3f32f565d3ac14bec3055cf331ec3cfea6e651407e20df75e03b05965a5"
+    },
+    {
+      "name": "seed-G10-C09-spice",
+      "spec": "spice:base_aggression=0.497,first_store_aggression=0.9,min_budget_frac=0.184,preferred_duration=20,premium_step=5,queue_patience=true,rating_discount=0.978,safety_stock=0.12,second_store_aggression=0.302,shade_bids=true,shade_factor=0.727,snipe_window_s=2.478,value_haircut=0.476",
+      "origin": "Validated finalist G10-C09-spice; frozen parameters from 20261205T105651Z, iteration 10",
+      "training_seed": true,
+      "source_name": "G10-C09-spice",
+      "source_session": "20261205T105651Z",
+      "source_fingerprint": "21268039e4550eb97bdb31e3445e6cafb64ee9d6bfef8134058cc3a3731ee18e"
+    },
+    {
+      "name": "seed-G09-C07-spice",
+      "spec": "spice:base_aggression=0.497,first_store_aggression=0.504,min_budget_frac=0.168,preferred_duration=12,premium_step=1,queue_patience=true,rating_discount=0.97,safety_stock=0.152,second_store_aggression=0.302,shade_bids=true,shade_factor=0.8,snipe_window_s=2.514,value_haircut=0.936",
+      "origin": "Validated finalist G09-C07-spice; frozen parameters from 20261205T105651Z, iteration 10",
+      "training_seed": true,
+      "source_name": "G09-C07-spice",
+      "source_session": "20261205T105651Z",
+      "source_fingerprint": "74cea5e3639305101eea32cb95ebd8b1c2975a5534ccfcfaafad9fbd7028ee4a"
+    },
+    {
+      "name": "seed-guard-G10-C10-spice",
+      "spec": "spice:base_aggression=0.497,first_store_aggression=0.5,first_store_fallback=true,min_budget_frac=0.168,preferred_duration=12,premium_step=1,queue_patience=true,rating_discount=0.978,safety_stock=0.0,second_store_aggression=0.3,shade_bids=true,shade_factor=1.131,snipe_window_s=2.514,value_haircut=0.936",
+      "training_seed": true,
+      "origin": "Validated finalist with optional qualification fallback enabled",
+      "source_session": "20261205T105651Z",
+      "source_name": "guard-G10-C10-spice",
+      "source_fingerprint": "770cd26156d99682cc3075e0f02b2b03721f96ca6dfae4ec61588e7deabbba06",
+      "source_parent_fingerprint": "69fc6f96b70970823929e3df7b7edfe684184b5d7b9b5a7c91dab549c6ec2288",
+      "training_control": true,
+      "fallback_pair": "G10-C10-spice",
+      "fallback_variant": "fallback"
+    },
+    {
+      "name": "seed-guard-G09-C09-spice",
+      "spec": "spice:base_aggression=0.497,first_store_aggression=0.5,first_store_fallback=true,min_budget_frac=0.168,preferred_duration=12,premium_step=1,queue_patience=false,rating_discount=0.978,safety_stock=0.0,second_store_aggression=0.3,shade_bids=true,shade_factor=1.131,snipe_window_s=2.514,value_haircut=0.936",
+      "training_seed": true,
+      "origin": "Validated finalist with optional qualification fallback enabled",
+      "source_session": "20261205T105651Z",
+      "source_name": "guard-G09-C09-spice",
+      "source_fingerprint": "bc3ba34fc7253d334ac854105c8107428ed5528bbfc379ebf7bd8544b76b82de",
+      "source_parent_fingerprint": "2be6d3f32f565d3ac14bec3055cf331ec3cfea6e651407e20df75e03b05965a5"
+    },
+    {
+      "name": "seed-guard-G10-C09-spice",
+      "spec": "spice:base_aggression=0.497,first_store_aggression=0.9,first_store_fallback=true,min_budget_frac=0.184,preferred_duration=20,premium_step=5,queue_patience=true,rating_discount=0.978,safety_stock=0.12,second_store_aggression=0.302,shade_bids=true,shade_factor=0.727,snipe_window_s=2.478,value_haircut=0.476",
+      "training_seed": true,
+      "origin": "Validated finalist with optional qualification fallback enabled",
+      "source_session": "20261205T105651Z",
+      "source_name": "guard-G10-C09-spice",
+      "source_fingerprint": "1bae13df4cf1759cf90992a7255461e6ef6f7ee731e84aa5c475398cc504a149",
+      "source_parent_fingerprint": "21268039e4550eb97bdb31e3445e6cafb64ee9d6bfef8134058cc3a3731ee18e"
+    },
+    {
+      "name": "seed-guard-G09-C07-spice",
+      "spec": "spice:base_aggression=0.497,first_store_aggression=0.504,first_store_fallback=true,min_budget_frac=0.168,preferred_duration=12,premium_step=1,queue_patience=true,rating_discount=0.97,safety_stock=0.152,second_store_aggression=0.302,shade_bids=true,shade_factor=0.8,snipe_window_s=2.514,value_haircut=0.936",
+      "training_seed": true,
+      "origin": "Validated finalist with optional qualification fallback enabled",
+      "source_session": "20261205T105651Z",
+      "source_name": "guard-G09-C07-spice",
+      "source_fingerprint": "deeff255bf600f0d5a87b25c68376bfb696efbd2e91b0bf36106e89d5fdb9361",
+      "source_parent_fingerprint": "74cea5e3639305101eea32cb95ebd8b1c2975a5534ccfcfaafad9fbd7028ee4a"
+    },
+    {
+      "name": "seed-tuned500",
+      "spec": "spice:base_aggression=0.35,first_store_aggression=0.9,min_budget_frac=0.1,preferred_duration=50,premium_step=1,queue_patience=true,rating_discount=0.97,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.15,shade_bids=true,shade_factor=0.8,skip_ratio=0.0,snipe_window_s=2.314,value_haircut=0.8",
+      "training_seed": true,
+      "origin": "Colleague recommended 500-tick settings: skip_ratio=0, reserve_scale=0.3, duration=50",
+      "source_name": "seed-tuned500",
+      "source_fingerprint": "ff6e08dd4bb4e427edf95b58605976c34f4e6341a993a02ed9aa6365a490723d"
+    },
+    {
+      "name": "seed-tuned500-guard",
+      "spec": "spice:base_aggression=0.35,first_store_aggression=0.9,first_store_fallback=true,min_budget_frac=0.1,preferred_duration=50,premium_step=1,queue_patience=true,rating_discount=0.97,reserve_scale=0.3,safety_stock=0.12,second_store_aggression=0.15,shade_bids=true,shade_factor=0.8,skip_ratio=0.0,snipe_window_s=2.314,value_haircut=0.8",
+      "training_seed": true,
+      "origin": "Colleague recommended 500-tick settings: skip_ratio=0, reserve_scale=0.3, duration=50",
+      "source_name": "seed-tuned500-guard",
+      "source_fingerprint": "d3e94b01b70d49e52288719bc4e2796d88eca7cd3197d04673f4bec88c6d6748"
+    }
+  ],
+  "source_sha256": {
+    "playbot/bot.py": "8f4f11891ec75e7e689894b04c5910e35e001ea5a6a0b55d34543b28af9f4e19",
+    "playbot/bot_evo.py": "30120b9c27cf4f9359669311cde4ff52f81e0c184656fa80db8354749545d7e4",
+    "playbot/bot_v1.py": "fe1dfe90778e81b73363f3f6ee573f8223099421ec36a647259343c4f3777980",
+    "playbot/bot_v2.py": "2f1f517c50f461142e199945dc629994d300b9768011b915f1d62c45c408c937",
+    "playbot/bot_v3.py": "5e41cd2085ee64ce58e3ec3ca34cd50565a95241ff04e567be5543ae55aceaa4",
+    "playbot/bot_v4.py": "e5b4ffcea9f45cd81425c2c64ede9499f44d15fe4a361d6abae4bc4008341aab",
+    "playbot/strategy_common.py": "98e7c1043465dcf15150da0b29afc495062f71aaada40511d6fb49cfe774b277",
+    "pybot/spicebot/__init__.py": "fbbe84fe189bdef72a18f96a697e893a33b29cd362fee937d5b2918929c1dbb5",
+    "pybot/spicebot/__main__.py": "fa40d8d68916f331098881e19c6b90959747f67583056d4c5e0b5ea41e12ddb5",
+    "pybot/spicebot/api.py": "665412a5877d1b4de8978d6ccc8f55e3eb7d2967d4ae07f65af0d62b60812000",
+    "pybot/spicebot/auction.py": "1e6f19348c6bda61da50704fd9114ebed0182c787ee529e037a394925ae3163e",
+    "pybot/spicebot/bot.py": "5c9bc2ec3a4dedb86dacf40a3aa16b20d1619842cceba8f164ddcbf1be093332",
+    "pybot/spicebot/config.py": "a088b6e21cf20c88a0f3d93384e6ef3fe89da07e8f407e4f849bcf21f1aa869e",
+    "pybot/spicebot/model.py": "c7fd8e26e983f4b42eefbe4261b45a1bb8eccf487bd04c2f2cdb297eca762bca",
+    "pybot/spicebot/sse.py": "5a7e4830988d4c03bb0f63cdcf1d00499fa4c8947743afe85d077b778782a13c",
+    "pybot/spicebot/trader.py": "623bad64d96f648b34ea438db712e6f20ae9f637a68138df583d8e12e15f35cb",
+    "pybot/spicebot/world.py": "10ce21ad30b2e43cc7ea9e192dd106ec95bada61bbc82f523cd711af16a8e9d7",
+    "pybot/spicesim/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pybot/spicesim/compare_fallback.py": "e07a4c43630a076333f265473e12fac0c483b5166dd5ed34da8a44bd597c3b13",
+    "pybot/spicesim/distributed.py": "0b5d98159ebe23d5739cf7a928346d9c85ad88e0285c81a83450d20c0e6f7196",
+    "pybot/spicesim/engine.py": "dc64b5c21485e607567b99f8357a5042d8b38d9c8a500587aed55d9e7f963c37",
+    "pybot/spicesim/evolve.py": "0dcb93b649375b3883e364b23b522fdd03cdc1f5b535a7625867fe8081370a42",
+    "pybot/spicesim/fitness.py": "72c943b5fe13ca04ac67e44f8243c4e65a4894be9d8f83c4625f82be67e9f874",
+    "pybot/spicesim/improve.py": "855d222a5b3d017f8e487a64691fe4fc2028947a15917c2a7450db0ace4740fa",
+    "pybot/spicesim/maps.py": "84fb87dac9b2524e99fd33d3485a986e245276ca5e083ecc11242ada93312568",
+    "pybot/spicesim/match.py": "59b3cdaebfa87e05d6472da2e1edcda2e47c229dadd804dc23de4bcc2f7c4c33",
+    "pybot/spicesim/runtime.py": "6bf862c32deb6cfbd69091142c6f95d0f9db0b685161949072d18a40fe69fb9c",
+    "pybot/spicesim/tournament.py": "7de2a7fa55961c76d427ae46260639931b6b08370474bc20a8a290bd720ea376",
+    "pybot/spicesim/train.py": "bb7c8e6804a249319093e9952f49998d46b7357d0fa44cb250b852d580a463c3",
+    "pybot/spicesim/validate.py": "97518cca588f038d06a814aef6e06d39bedf500020e8ac8a55c3c15b321c3eef",
+    "pybot/spicesim/verify_live.py": "e5935a3df099d3b739ebbd8eb2934e46cd4ad0986f41e45acb9fd6289c9f2e71",
+    "pybot/spicesim/worker.py": "0a0353b7615e9784a190b16490f0ab9ecdf63c8fff229e928c11859fc1e4adbc"
+  },
+  "source_line_endings": "LF",
+  "remote": {
+    "listen": "0.0.0.0:8765",
+    "lease_seconds": 90,
+    "max_attempts": 3,
+    "worker_timeout": 0,
+    "assist_after": 30
+  }
+}
