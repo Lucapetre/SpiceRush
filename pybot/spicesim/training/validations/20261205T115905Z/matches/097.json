@@ -1,0 +1,355 @@
+{
+  "index": 97,
+  "map_spec": "tribal:140801950:40",
+  "seed": 901404894,
+  "config": {
+    "playing_ticks": 500,
+    "tick_ms": 2000,
+    "round_s": 10,
+    "poll_ms": 250,
+    "bid_cooldown_ms": 500,
+    "max_stores": 2,
+    "min_bid": 1,
+    "max_bid": 1000000,
+    "starting_balance": 100000,
+    "initial_rating": 3.0,
+    "demand_per_customer": 1.5,
+    "elasticity_k": 3.0,
+    "fulfillment_target": 0.8,
+    "fulfillment_reward_scale": 0.02,
+    "stockout_penalty_scale": 0.05,
+    "rating_delta_scale": 0.05,
+    "min_rating": 0.5,
+    "max_rating": 5.0,
+    "cancel_penalty_percent": 20,
+    "max_contract_fraction": 0.1,
+    "public_prices": true,
+    "expose_queued": false,
+    "auction_strategy": "SEQUENTIAL",
+    "max_contracts_total": 5000,
+    "max_live_contracts": 256
+  },
+  "map": "tribal-140801950",
+  "wall_s": 82.00607312000648,
+  "teams": [
+    {
+      "team": "G09-C09-spice",
+      "label": "spice[base_aggression=0.497,first_store_aggression=0.5,second_store_aggression=0.3,value_haircut=0.936,snipe_window_s=2.514,safety_stock=0.0,preferred_duration=12,rating_discount=0.978,premium_step=1,shade_factor=1.131,min_budget_frac=0.168,queue_patience=False,shade_bids=True]",
+      "score": 4832967,
+      "balance": 4820010,
+      "revenue": 10276324,
+      "inventory_value": 54,
+      "refund_value": 12903,
+      "paid_auction": 79314,
+      "stores": [
+        "Outpost 11",
+        "Outpost 15"
+      ],
+      "rank": 1,
+      "dnq": false
+    },
+    {
+      "team": "G10-C10-spice",
+      "label": "spice[base_aggression=0.497,first_store_aggression=0.5,second_store_aggression=0.3,value_haircut=0.936,snipe_window_s=2.514,safety_stock=0.0,preferred_duration=12,rating_discount=0.978,premium_step=1,shade_factor=1.131,min_budget_frac=0.168,queue_patience=True,shade_bids=True]",
+      "score": 4816485,
+      "balance": 4802914,
+      "revenue": 9914234,
+      "inventory_value": 414,
+      "refund_value": 13157,
+      "paid_auction": 74503,
+      "stores": [
+        "Outpost 03",
+        "Outpost 17"
+      ],
+      "rank": 2,
+      "dnq": false
+    },
+    {
+      "team": "G09-C07-spice",
+      "label": "spice[base_aggression=0.497,first_store_aggression=0.504,second_store_aggression=0.302,value_haircut=0.936,snipe_window_s=2.514,safety_stock=0.152,preferred_duration=12,rating_discount=0.97,premium_step=1,shade_factor=0.8,min_budget_frac=0.168,queue_patience=True,shade_bids=True]",
+      "score": 4257853,
+      "balance": 4240074,
+      "revenue": 8736133,
+      "inventory_value": 810,
+      "refund_value": 16969,
+      "paid_auction": 80049,
+      "stores": [
+        "Outpost 09",
+        "Outpost 32"
+      ],
+      "rank": 3,
+      "dnq": false
+    },
+    {
+      "team": "spice-shade",
+      "label": "spice[base_aggression=0.55,first_store_aggression=0.9,second_store_aggression=0.5,value_haircut=0.8,snipe_window_s=1.8,safety_stock=0.12,preferred_duration=12,rating_discount=0.97,premium_step=1,shade_factor=0.8,min_budget_frac=0.1,queue_patience=True,shade_bids=True]",
+      "score": 3820856,
+      "balance": 3807869,
+      "revenue": 7777134,
+      "inventory_value": 1044,
+      "refund_value": 11943,
+      "paid_auction": 12800,
+      "stores": [
+        "Outpost 08",
+        "Outpost 40"
+      ],
+      "rank": 4,
+      "dnq": false
+    },
+    {
+      "team": "G10-C09-spice",
+      "label": "spice[base_aggression=0.497,first_store_aggression=0.9,second_store_aggression=0.302,value_haircut=0.476,snipe_window_s=2.478,safety_stock=0.12,preferred_duration=20,rating_discount=0.978,premium_step=5,shade_factor=0.727,min_budget_frac=0.184,queue_patience=True,shade_bids=True]",
+      "score": 3219028,
+      "balance": 3208103,
+      "revenue": 6830643,
+      "inventory_value": 1350,
+      "refund_value": 9575,
+      "paid_auction": 79923,
+      "stores": [
+        "Outpost 27",
+        "Outpost 28"
+      ],
+      "rank": 5,
+      "dnq": false
+    },
+    {
+      "team": "spice-shade2",
+      "label": "spice[base_aggression=0.55,first_store_aggression=0.9,second_store_aggression=0.5,value_haircut=0.8,snipe_window_s=2.0,safety_stock=0.12,preferred_duration=12,rating_discount=0.97,premium_step=1,shade_factor=0.8,min_budget_frac=0.1,queue_patience=False,shade_bids=True]",
+      "score": 2865348,
+      "balance": 2854683,
+      "revenue": 5968399,
+      "inventory_value": 1044,
+      "refund_value": 9621,
+      "paid_auction": 73928,
+      "stores": [
+        "Outpost 01",
+        "Outpost 31"
+      ],
+      "rank": 6,
+      "dnq": false
+    },
+    {
+      "team": "spice-sniper2",
+      "label": "spice[base_aggression=0.35,first_store_aggression=0.8,second_store_aggression=0.3,value_haircut=0.8,snipe_window_s=1.2,safety_stock=0.12,preferred_duration=12,rating_discount=0.97,premium_step=1,shade_factor=0.8,min_budget_frac=0.1,queue_patience=False,shade_bids=True]",
+      "score": 2668749,
+      "balance": 2660728,
+      "revenue": 5355508,
+      "inventory_value": 558,
+      "refund_value": 7463,
+      "paid_auction": 76734,
+      "stores": [
+        "Outpost 06",
+        "Outpost 20"
+      ],
+      "rank": 7,
+      "dnq": false
+    },
+    {
+      "team": "evo-G9",
+      "label": "evo[model-15.json]",
+      "score": 2179052,
+      "balance": 2159152,
+      "revenue": 5287044,
+      "inventory_value": 5760,
+      "refund_value": 14140,
+      "paid_auction": 37647,
+      "stores": [
+        "Outpost 13",
+        "Outpost 30"
+      ],
+      "rank": 8,
+      "dnq": false
+    },
+    {
+      "team": "spice",
+      "label": "spice[base_aggression=0.55,first_store_aggression=0.9,second_store_aggression=0.5,value_haircut=0.8,snipe_window_s=1.8,safety_stock=0.12,preferred_duration=12,rating_discount=0.97,premium_step=1,shade_factor=0.8,min_budget_frac=0.0,queue_patience=True,shade_bids=False]",
+      "score": 1980376,
+      "balance": 1971139,
+      "revenue": 3918380,
+      "inventory_value": 1530,
+      "refund_value": 7707,
+      "paid_auction": 81220,
+      "stores": [
+        "Outpost 04",
+        "Outpost 10"
+      ],
+      "rank": 9,
+      "dnq": false
+    },
+    {
+      "team": "evo-G10-15",
+      "label": "evo[model-13.json]",
+      "score": 1850171,
+      "balance": 1837192,
+      "revenue": 3915346,
+      "inventory_value": 0,
+      "refund_value": 12979,
+      "paid_auction": 54659,
+      "stores": [
+        "Outpost 33"
+      ],
+      "rank": 10,
+      "dnq": false
+    },
+    {
+      "team": "evo-mutant-B",
+      "label": "evo[model-12.json]",
+      "score": 1774350,
+      "balance": 1765957,
+      "revenue": 3700967,
+      "inventory_value": 18,
+      "refund_value": 8375,
+      "paid_auction": 2295,
+      "stores": [
+        "Outpost 05",
+        "Outpost 21"
+      ],
+      "rank": 11,
+      "dnq": false
+    },
+    {
+      "team": "evo-G10-07",
+      "label": "evo[model-11.json]",
+      "score": 1762657,
+      "balance": 1751898,
+      "revenue": 4190680,
+      "inventory_value": 108,
+      "refund_value": 10651,
+      "paid_auction": 16101,
+      "stores": [
+        "Outpost 24",
+        "Outpost 37"
+      ],
+      "rank": 12,
+      "dnq": false
+    },
+    {
+      "team": "evo-G6",
+      "label": "evo[model-09.json]",
+      "score": 1470720,
+      "balance": 1465843,
+      "revenue": 4485447,
+      "inventory_value": 2448,
+      "refund_value": 2429,
+      "paid_auction": 65406,
+      "stores": [
+        "Outpost 26",
+        "Outpost 35"
+      ],
+      "rank": 13,
+      "dnq": false
+    },
+    {
+      "team": "spice-sniper",
+      "label": "spice[base_aggression=0.35,first_store_aggression=0.8,second_store_aggression=0.3,value_haircut=0.8,snipe_window_s=1.2,safety_stock=0.12,preferred_duration=12,rating_discount=0.97,premium_step=1,shade_factor=0.8,min_budget_frac=0.0,queue_patience=True,shade_bids=False]",
+      "score": 1373438,
+      "balance": 1366502,
+      "revenue": 2688257,
+      "inventory_value": 504,
+      "refund_value": 6432,
+      "paid_auction": 85587,
+      "stores": [
+        "Outpost 18"
+      ],
+      "rank": 14,
+      "dnq": false
+    },
+    {
+      "team": "evo-G10-06",
+      "label": "evo[model-05.json]",
+      "score": 973804,
+      "balance": 966733,
+      "revenue": 2016412,
+      "inventory_value": 216,
+      "refund_value": 6855,
+      "paid_auction": 75233,
+      "stores": [
+        "Outpost 23"
+      ],
+      "rank": 15,
+      "dnq": false
+    },
+    {
+      "team": "delta",
+      "label": "spice[base_aggression=0.55,first_store_aggression=0.9,second_store_aggression=0.5,value_haircut=0.6,snipe_window_s=1.8,safety_stock=0.25,preferred_duration=12,rating_discount=0.97,premium_step=1,shade_factor=0.8,min_budget_frac=0.0,queue_patience=True,shade_bids=False]",
+      "score": 922701,
+      "balance": 918801,
+      "revenue": 1633837,
+      "inventory_value": 1206,
+      "refund_value": 2694,
+      "paid_auction": 1063,
+      "stores": [
+        "Outpost 16",
+        "Outpost 25"
+      ],
+      "rank": 16,
+      "dnq": false
+    },
+    {
+      "team": "weak-1-idle",
+      "label": "weak[idle]",
+      "score": 100000,
+      "balance": 100000,
+      "revenue": 0,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 0,
+      "stores": [],
+      "rank": 17,
+      "dnq": true
+    },
+    {
+      "team": "weak-3-random",
+      "label": "weak[random]",
+      "score": 1,
+      "balance": 1,
+      "revenue": 2846,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 94629,
+      "stores": [
+        "Outpost 12",
+        "Outpost 38"
+      ],
+      "rank": 18,
+      "dnq": false
+    },
+    {
+      "team": "weak-4-random",
+      "label": "weak[random]",
+      "score": 0,
+      "balance": 0,
+      "revenue": 0,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 100000,
+      "stores": [
+        "Outpost 22"
+      ],
+      "rank": 19,
+      "dnq": false
+    },
+    {
+      "team": "weak-2-allin",
+      "label": "weak[allin]",
+      "score": 0,
+      "balance": 0,
+      "revenue": 0,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 100000,
+      "stores": [
+        "Outpost 29"
+      ],
+      "rank": 20,
+      "dnq": false
+    }
+  ],
+  "execution": {
+    "job_id": "0f3a80df2118a2235db0f310",
+    "worker": "coordinator-local",
+    "worker_id": "681e1b4c8f4ab7e413439099",
+    "attempt": 1,
+    "assisted": false
+  }
+}

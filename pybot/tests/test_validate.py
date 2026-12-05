@@ -118,6 +118,7 @@ class ValidationTests(unittest.TestCase):
             maps = {scenario["map_spec"] for _, scenario in jobs}
             self.assertFalse(maps & excluded)
             self.assertEqual(len(maps), 10)
+            self.assertEqual({scenario["config"]["auction_strategy"] for _, scenario in jobs}, {"SEQUENTIAL"})
             self.assertEqual(len(list((out / "matches").glob("*.json"))), 10)
             summary = json.loads((out / "summary.json").read_text())
             self.assertEqual(summary["games"], 10)

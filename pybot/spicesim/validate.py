@@ -135,6 +135,7 @@ def run_validation(args) -> Path:
                 "source_sha256": source_manifest(), "source_line_endings": "LF",
                 "field": args.field, "candidates": candidates, "primary_candidate": candidates[0],
                 "controls": controls, "games": args.games, "teams": 20, "outposts": 40,
+                "auction_strategy": "SEQUENTIAL",
                 "weak_bots": sum(member.kind == "weak" for member in population),
                 "seed": seed, "tick_list": ticks, "excluded_training_maps": sorted(excluded),
                 "metric": "mean final net worth; DNQ reported separately",

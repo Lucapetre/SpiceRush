@@ -151,7 +151,8 @@ Toate echipele pornesc cu 100.000.
 ## Antrenare evolutivă cu 20 de boți
 
 Simulatorul rulează întreaga populație pe 10–100 de hărți noi pe iterație,
-fiecare cu exact 40 de outposturi. Implicit sunt 16 strategii competitive și
+fiecare cu exact 40 de outposturi și licitații exclusiv **secvențiale**.
+Implicit sunt 16 strategii competitive și
 4 adversari intenționat slabi: unul nu licitează, unul cheltuie tot bugetul
 pe un outpost și nu mai tranzacționează, iar doi iau decizii aleatoare.
 
@@ -181,10 +182,16 @@ instalate. Comenzile următoare se rulează din `pybot`, folosind mediul
 virtual al fiecărui PC. Sunt acceptate Linux, macOS și Windows; procesele
 de simulare folosesc `spawn`. Diferențele de terminatori LF/CRLF sunt acceptate.
 
-Pe PC-ul principal pornește coordonatorul:
+Setup-ul de reluare păstrează populația inițială din `spicesim/training/roster.json`:
+20 de boți, 40 de outposturi, 4 boți slabi, 10 iterații a câte 50 de meciuri
+și 500 de tickuri pe meci. Toate licitațiile sunt **secvențiale**, automat,
+fără un flag suplimentar. Mai mulți workeri pot rula meciuri diferite simultan.
+
+Pe PC-ul principal pornește coordonatorul cu aceeași comandă ca în sesiunea
+anterioară (12 procese locale):
 
 ```bash
-python -m spicesim.evolve --listen 0.0.0.0:8765 --token TOKEN_COMUN --workers 4 --iterations 3 --games 50 --tick-list 500
+python -m spicesim.evolve --listen 0.0.0.0:8765 --token TOKEN_COMUN --workers 12 --iterations 10 --games 50 --tick-list 500
 ```
 
 Pe fiecare PC suplimentar pornește un lucrător, înlocuind IP-ul cu adresa
@@ -193,6 +200,11 @@ LAN a coordonatorului:
 ```bash
 python -m spicesim.worker --coordinator http://192.168.1.10:8765 --token TOKEN_COMUN --workers 8 --name pc-2
 ```
+
+Actualizează codul și repornește workerii pe toate PC-urile înainte de
+reluare. Fiecare pornire a coordonatorului creează o sesiune nouă. La pornire
+afișează `auctions SEQUENTIAL`; în configurația sesiunii și a fiecărui meci,
+`auction_strategy` este `SEQUENTIAL`.
 
 `--workers` este numărul de meciuri simultane pe PC-ul respectiv. Pe
 coordonator, `--workers 0` rezervă tot calculul pentru PC-urile suplimentare.
@@ -271,8 +283,9 @@ calcul exclusiv remote folosește `--workers 0` pe coordonator. Fără
 `--listen`, evaluarea rulează local cu numărul de procese din `--workers`.
 
 `--games` admite 10–1000 de meciuri, implicit 200, într-o singură evaluare
-cu populația fixă. Duratele jocurilor sunt preluate din training (500 de
-tickuri în exemplu); `--tick-list` le poate suprascrie. Toate hărțile din
+cu populația fixă și licitații exclusiv **secvențiale**. Duratele jocurilor
+sunt preluate din training (500 de tickuri în exemplu); `--tick-list` le
+poate suprascrie. Toate hărțile din
 sesiunea de training sunt excluse explicit. Același seed reproduce
 scenariile pentru aceeași sesiune și configurație.
 
@@ -290,13 +303,19 @@ meci. Sesiunea de training nu este modificată. Raportul include:
 - comparații pe aceleași meciuri între finaliști și controale, plus între
   câștigătorul trainingului și ceilalți finaliști;
 - intervale bootstrap de 95% pentru diferența medie de net worth;
-- rezultate separate după tipul licitației și vizibilitatea prețurilor.
+- rezultate separate după vizibilitatea prețurilor; grupa de licitații este `SEQUENTIAL`.
 
 `primary_candidate` este câștigătorul trainingului, fixat înainte de
 evaluare. În comparațiile lui, `positive` înseamnă că întregul interval
 este peste zero; `inconclusive` înseamnă că mai sunt compatibile cu datele
-și un avantaj, și lipsa lui. Verifică și DNQ, și rezultatele pe tipuri de
-licitație. Intervalele nu sunt ajustate pentru comparații multiple;
+și un avantaj, și lipsa lui. Verifică și DNQ. Intervalele nu sunt ajustate
+pentru comparații multiple;
 comparațiile secundare și grupele mici trebuie privite ca exploratorii.
 Nu regla parametrii după aceste hărți și apoi să le tratezi ca validare
 independentă; pentru următoarea confirmare folosește un seed nou.
+
+Sesiunile generate înainte de această corecție includeau aleator aproximativ
+25% licitații `ZONE_PARALLEL`. Aceste meciuri nu corespund configurației
+jocului; pentru rapoartele vechi folosește grupa
+`groups.auction_strategy.SEQUENTIAL`, care păstrează statisticile și
+comparațiile doar pentru meciurile secvențiale.

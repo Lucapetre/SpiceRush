@@ -200,7 +200,7 @@ PRESETS: dict[str, dict] = {
     "R3-aglomerat":  dict(map=dict(seed=303, zones=4, stores=48, mix={1: .6, 2: .3, 3: .1},
                                    supply_ratio=1.3, population=9000), game=dict(playing_ticks=40)),
     "R4-fragmentat": dict(map=dict(seed=404, zones=16, stores=40, mix={1: .55, 2: .3, 3: .15},
-                                   pop_skew=1.0), game=dict(playing_ticks=60, auction_strategy="ZONE_PARALLEL")),
+                                   pop_skew=1.0), game=dict(playing_ticks=60, auction_strategy="SEQUENTIAL")),
     "R5-penurie":    dict(map=dict(seed=505, zones=12, stores=30, mix={1: .4, 2: .3, 3: .2, 4: .1},
                                    supply_ratio=0.6), game=dict(playing_ticks=80, starting_balance=80_000)),
     "R6-validare":   dict(map=dict(seed=606, zones=10, stores=44, mix={1: .45, 2: .3, 3: .2, 4: .05}),

@@ -97,8 +97,10 @@ def make_games(n: int, seed: int, teams: int) -> list[tuple]:
     games = []
     for i in range(n):
         ticks = rng.choice([40, 50, 50, 60, 80])
+        # Preserve the map/seed sequence of saved runs after removing mode randomization.
+        rng.random()
         game = {"playing_ticks": ticks,
-                "auction_strategy": "ZONE_PARALLEL" if rng.random() < 0.25 else "SEQUENTIAL",
+                "auction_strategy": "SEQUENTIAL",
                 "public_prices": rng.random() < 0.2,
                 "starting_balance": rng.choice([80_000, 100_000, 100_000, 120_000])}
         games.append((f"tribal:{rng.randrange(10**6)}", rng.randrange(10**9), rng.randrange(teams), game))

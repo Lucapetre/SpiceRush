@@ -11,8 +11,9 @@ from unittest.mock import patch
 from spicesim.engine import GameConfig, MapData
 from spicesim.evolve import (CONTROL_NAMES, Member, breed, initial_population, make_scenarios,
                             main, native_spec, snapshot_population, summarize)
-from spicesim.maps import load_map
+from spicesim.maps import PRESETS, load_map
 from spicesim.match import parse_spec, run_match
+from spicesim.improve import make_games
 from spicesim.tournament import TRAINING
 
 
@@ -64,6 +65,18 @@ class EvolutionLeagueTests(unittest.TestCase):
         scenarios = make_scenarios(100, 19, [500], set())
         self.assertEqual(len(scenarios), 100)
         self.assertEqual(len({game["map_spec"] for game in scenarios}), 100)
+
+    def test_training_and_validation_scenarios_use_only_sequential_auctions(self):
+        scenarios = make_scenarios(100, 19, [500], set())
+        self.assertEqual({game["config"]["auction_strategy"] for game in scenarios}, {"SEQUENTIAL"})
+
+    def test_legacy_parameter_search_uses_only_sequential_auctions(self):
+        games = make_games(100, 19, 20)
+        self.assertEqual({game[-1]["auction_strategy"] for game in games}, {"SEQUENTIAL"})
+
+    def test_training_presets_use_only_sequential_auctions(self):
+        self.assertEqual({GameConfig(**preset["game"]).auction_strategy for preset in PRESETS.values()},
+                         {"SEQUENTIAL"})
 
     def test_every_iteration_has_fresh_reproducible_maps_with_exactly_forty_outposts(self):
         seen = set()

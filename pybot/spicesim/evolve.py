@@ -131,8 +131,10 @@ def make_scenarios(n: int, seed: int, ticks: list[int], seen: set[int]) -> list[
         while map_seed in seen:
             map_seed = rng.randrange(10**9)
         seen.add(map_seed)
-        cfg = GameConfig(playing_ticks=rng.choice(ticks),
-                         auction_strategy="ZONE_PARALLEL" if rng.random() < 0.25 else "SEQUENTIAL",
+        playing_ticks = rng.choice(ticks)
+        # Preserve the map/seed sequence of saved runs after removing mode randomization.
+        rng.random()
+        cfg = GameConfig(playing_ticks=playing_ticks, auction_strategy="SEQUENTIAL",
                          public_prices=rng.random() < 0.2)
         scenarios.append({"index": i + 1, "map_spec": f"tribal:{map_seed}:40",
                           "seed": rng.randrange(10**9), "config": asdict(cfg)})
@@ -212,6 +214,7 @@ def run_training(args) -> Path:
     manifest = {"started_at": started.isoformat(), "pid": os.getpid(), "python": sys.version,
                 "iterations": args.iterations, "games_per_iteration": args.games, "teams": 20,
                 "outposts": 40, "weak_bots": args.weak_bots, "tick_list": ticks, "seed": args.seed,
+                "auction_strategy": "SEQUENTIAL",
                 "workers": args.workers, "selection": "mean final net worth; DNQ reported separately",
                 "controls": list(CONTROL_NAMES), "source_roster": roster,
                 "source_sha256": source_manifest(), "source_line_endings": "LF",
@@ -223,7 +226,8 @@ def run_training(args) -> Path:
                 "total_matches": args.iterations * args.games, "pid": os.getpid()}
     write_json(directory / "progress.json", progress)
     print(f"Training directory: {directory}", flush=True)
-    print(f"{args.iterations} iterations x {args.games} maps; 20 bots, 40 outposts, {args.weak_bots} weak; ticks {ticks}", flush=True)
+    print(f"{args.iterations} iterations x {args.games} maps; 20 bots, 40 outposts, "
+          f"{args.weak_bots} weak; ticks {ticks}; auctions SEQUENTIAL", flush=True)
     seen, rounds = set(), []
     t0 = time.perf_counter()
     stack = ExitStack()
