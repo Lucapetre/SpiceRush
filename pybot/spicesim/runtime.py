@@ -234,6 +234,7 @@ class PlaybotAgent:
                               stockout_penalty=cfg.stockout_penalty_scale, rating_scale=cfg.rating_delta_scale,
                               min_rating=cfg.min_rating, max_rating=cfg.max_rating,
                               max_contracts=cfg.max_live_contracts)
+        self.fast_start_supply = False
         self.strategy = self._build(family, genome_path)
         self.strategy.automatic_ticks = False
         self.strategy.auction_seed = f"{seed}:{team}"
@@ -248,6 +249,7 @@ class PlaybotAgent:
             data = json.loads(path.read_text())
             known = set(bot_evo.Genome.__dataclass_fields__)
             genome = bot_evo.Genome(**{k: v for k, v in data.items() if k in known})
+            self.fast_start_supply = genome.fast_start_supply
             return bot_evo.build_strategy(self.client, genome)
         mod_cls = {"v1": ("bot_v1", "SurvivalStrategy"), "v2": ("bot_v2", "CompetitiveStrategy"),
                    "v3": ("bot_v3", "OptimalStrategy"), "v4": ("bot_v4", "PortfolioStrategy")}[family]
@@ -317,5 +319,6 @@ class PlaybotAgent:
         self.strategy.auction(world, now_ms=now_ms, now=now_ms / 1000)
 
     def after_tick(self, now_ms: int) -> None:
-        if self.engine.phase == "PLAYING":
+        # Match EvoRunner: only opted-in genomes get the initial tick-zero turn.
+        if self.engine.phase == "PLAYING" and (self.engine.tick > 0 or self.fast_start_supply):
             self.strategy.trade(self.view())

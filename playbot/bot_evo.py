@@ -111,7 +111,7 @@ class Genome:
     shelf_buffer_ticks: float = 0.0  # Gen 3+: extra ticks of demand to keep on shelf to bridge renewals
     actual_price_target: bool = False  # Gen 3+: compute supply target at planned price, not static eco
     fast_start_supply: bool = False  # Gen 3+: submit initial contracts at tick 0 right when PLAYING starts
-    max_markup_cap: int = 999  # Gen 3+: cap supplier markup to prevent runaway bidding wars
+    max_markup_cap: int = 999  # Cap both reactive and proactive supplier premiums
     endgame_precision: bool = False  # Gen 5+: tight endgame cutoff, cancel check & drain pricing
     margin_threshold: float = 0.90  # minimum profitability cutoff (offered effective cost < price * threshold)
     capital_synergy: bool = False  # Gen 6+: supplier-bottleneck & capital-efficiency auction adjustments
@@ -512,6 +512,12 @@ class EvoStrategy(PortfolioStrategy):
         desired = min(maximum, self.genome.contract_ticks)
         if world.rules.contract_duration_limit != desired:
             world.rules = replace(world.rules, contract_duration_limit=desired)
+
+    def update_markups(self, world: World) -> None:
+        """Apply the genome's cap to inherited reactive supplier premiums."""
+        super().update_markups(world)
+        for supplier_id in self.markups:
+            self.markups[supplier_id] = min(self.genome.max_markup_cap, self.markups[supplier_id])
 
     def _compute_proactive_markups(self, world: World, eco: Economics) -> None:
         if not self.genome.proactive_markup:

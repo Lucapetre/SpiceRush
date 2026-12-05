@@ -75,6 +75,41 @@ class EvolutionTests(unittest.TestCase):
         self.assertEqual(world.rules.duration, 5)
         self.assertEqual(world.rules.playing_ticks, 50)
 
+    def test_supplier_markup_cap_applies_to_initial_and_repeated_queue_premiums(self):
+        for proactive in (False, True):
+            for cap in (0, 1, 3):
+                with self.subTest(proactive_markup=proactive, cap=cap):
+                    world = map_world([("A", 200, [1])], {1: 300}, phase="PLAYING")
+                    supplier = world.suppliers[0]
+                    supplier["capacityPerTick"] = 100
+                    strategy = EvoStrategy(RecordingClient(), Genome(proactive_markup=proactive, max_markup_cap=cap))
+                    eco = economics(world)
+                    strategy._compute_proactive_markups(world, eco)
+                    self.assertLessEqual(strategy.offered_price(supplier), supplier["pricePerUnit"] + cap)
+                    world.contracts = [{"contractId": 1, "supplierId": supplier["id"], "status": "QUEUED",
+                                        "submittedTick": 0, "endTick": 10, "durationTicks": 10}]
+                    for tick in range(1, 5):
+                        world.tick = tick
+                        strategy._compute_proactive_markups(world, eco)
+                        self.assertLessEqual(strategy.markups[supplier["id"]], cap)
+                        self.assertLessEqual(strategy.offered_price(supplier), supplier["pricePerUnit"] + cap)
+
+    def test_capped_supplier_premium_still_decays_after_immediate_activation(self):
+        for proactive in (False, True):
+            with self.subTest(proactive_markup=proactive):
+                world = map_world([("A", 200, [1])], {1: 300}, phase="PLAYING")
+                supplier_id = world.suppliers[0]["id"]
+                strategy = EvoStrategy(RecordingClient(), Genome(proactive_markup=proactive, max_markup_cap=3))
+                strategy.markups[supplier_id] = 3
+                world.tick = 2
+                world.contracts = [{"contractId": 1, "supplierId": supplier_id, "status": "ACTIVE",
+                                    "submittedTick": 0, "startTick": 1, "endTick": 5, "durationTicks": 5}]
+                eco = economics(world)
+                strategy._compute_proactive_markups(world, eco)
+                self.assertEqual(strategy.markups[supplier_id], 2)
+                strategy._compute_proactive_markups(world, eco)
+                self.assertEqual(strategy.markups[supplier_id], 2)
+
     def test_inventory_buffer_does_not_permanently_inflate_delivery_rate(self):
         world = map_world([("A", 100, [1])], {1: 300}, ticks=1000, phase="PLAYING")
         world.stores[1]["owner"] = world.team
