@@ -1,0 +1,354 @@
+{
+  "index": 444,
+  "map_spec": "tribal:485674207:40",
+  "seed": 836627953,
+  "config": {
+    "playing_ticks": 500,
+    "tick_ms": 2000,
+    "round_s": 10,
+    "poll_ms": 250,
+    "bid_cooldown_ms": 500,
+    "max_stores": 2,
+    "min_bid": 1,
+    "max_bid": 1000000,
+    "starting_balance": 200000,
+    "initial_rating": 3.0,
+    "demand_per_customer": 1.5,
+    "elasticity_k": 3.0,
+    "fulfillment_target": 0.8,
+    "fulfillment_reward_scale": 0.02,
+    "stockout_penalty_scale": 0.05,
+    "rating_delta_scale": 0.05,
+    "min_rating": 0.5,
+    "max_rating": 5.0,
+    "cancel_penalty_percent": 20,
+    "max_contract_fraction": 0.1,
+    "public_prices": false,
+    "expose_queued": false,
+    "auction_strategy": "SEQUENTIAL",
+    "max_contracts_total": 5000,
+    "max_live_contracts": 256
+  },
+  "map_index": 89,
+  "variant": "G20-C13-spice",
+  "target": "seed-latest-base-G10-C15-spice",
+  "map": "tribal-485674207",
+  "wall_s": 21.720610452000983,
+  "teams": [
+    {
+      "team": "seed-latest-G10-C15-spice",
+      "label": "spice[base_aggression=0.762,first_store_aggression=0.919,second_store_aggression=0.15,value_haircut=0.4,snipe_window_s=2.797,safety_stock=0.12,preferred_duration=50,rating_discount=0.97,premium_step=3,shade_factor=1.061,min_budget_frac=0.168,queue_patience=True,shade_bids=True,first_store_fallback=True,reserve_scale=0.3,skip_ratio=0.0]",
+      "score": 4431185,
+      "balance": 4413034,
+      "revenue": 9248981,
+      "inventory_value": 969,
+      "refund_value": 17182,
+      "paid_auction": 184486,
+      "stores": [
+        "Outpost 32",
+        "Outpost 38"
+      ],
+      "rank": 1,
+      "dnq": false
+    },
+    {
+      "team": "seed-latest-G10-C10-spice",
+      "label": "spice[base_aggression=0.35,first_store_aggression=0.9,second_store_aggression=0.15,value_haircut=0.936,snipe_window_s=1.783,safety_stock=0.186,preferred_duration=50,rating_discount=0.941,premium_step=2,shade_factor=1.2,min_budget_frac=0.247,queue_patience=True,shade_bids=True,first_store_fallback=True,reserve_scale=0.3,skip_ratio=0.0]",
+      "score": 4127072,
+      "balance": 4110142,
+      "revenue": 8431754,
+      "inventory_value": 3876,
+      "refund_value": 13054,
+      "paid_auction": 162943,
+      "stores": [
+        "Outpost 24",
+        "Outpost 35"
+      ],
+      "rank": 2,
+      "dnq": false
+    },
+    {
+      "team": "seed-latest-G10-C16-spice",
+      "label": "spice[base_aggression=0.35,first_store_aggression=0.9,second_store_aggression=0.194,value_haircut=0.936,snipe_window_s=2.797,safety_stock=0.186,preferred_duration=50,rating_discount=0.973,premium_step=2,shade_factor=0.3,min_budget_frac=0.1,queue_patience=True,shade_bids=True,first_store_fallback=True,reserve_scale=0.3,skip_ratio=0.0]",
+      "score": 4068130,
+      "balance": 4049197,
+      "revenue": 8381811,
+      "inventory_value": 4427,
+      "refund_value": 14506,
+      "paid_auction": 191598,
+      "stores": [
+        "Outpost 12",
+        "Outpost 39"
+      ],
+      "rank": 3,
+      "dnq": false
+    },
+    {
+      "team": "seed-guard-G09-C09-spice",
+      "label": "spice[base_aggression=0.497,first_store_aggression=0.5,second_store_aggression=0.3,value_haircut=0.936,snipe_window_s=2.514,safety_stock=0.0,preferred_duration=12,rating_discount=0.978,premium_step=1,shade_factor=1.131,min_budget_frac=0.168,queue_patience=False,shade_bids=True,first_store_fallback=True]",
+      "score": 3509117,
+      "balance": 3497075,
+      "revenue": 7854860,
+      "inventory_value": 0,
+      "refund_value": 12042,
+      "paid_auction": 151455,
+      "stores": [
+        "Outpost 03",
+        "Outpost 18"
+      ],
+      "rank": 4,
+      "dnq": false
+    },
+    {
+      "team": "seed-guard-G10-C09-spice",
+      "label": "spice[base_aggression=0.497,first_store_aggression=0.9,second_store_aggression=0.302,value_haircut=0.476,snipe_window_s=2.478,safety_stock=0.12,preferred_duration=20,rating_discount=0.978,premium_step=5,shade_factor=0.727,min_budget_frac=0.184,queue_patience=True,shade_bids=True,first_store_fallback=True]",
+      "score": 3383029,
+      "balance": 3370757,
+      "revenue": 6947053,
+      "inventory_value": 1216,
+      "refund_value": 11056,
+      "paid_auction": 2078,
+      "stores": [
+        "Outpost 13",
+        "Outpost 20"
+      ],
+      "rank": 5,
+      "dnq": false
+    },
+    {
+      "team": "seed-tuned500",
+      "label": "spice[base_aggression=0.35,first_store_aggression=0.9,second_store_aggression=0.15,value_haircut=0.8,snipe_window_s=2.314,safety_stock=0.12,preferred_duration=50,rating_discount=0.97,premium_step=1,shade_factor=0.8,min_budget_frac=0.1,queue_patience=True,shade_bids=True,reserve_scale=0.3,skip_ratio=0.0]",
+      "score": 2979393,
+      "balance": 2971699,
+      "revenue": 5987992,
+      "inventory_value": 57,
+      "refund_value": 7637,
+      "paid_auction": 188778,
+      "stores": [
+        "Outpost 01"
+      ],
+      "rank": 6,
+      "dnq": false
+    },
+    {
+      "team": "seed-latest-base-G10-C16-spice",
+      "label": "spice[base_aggression=0.35,first_store_aggression=0.9,second_store_aggression=0.194,value_haircut=0.936,snipe_window_s=2.797,safety_stock=0.186,preferred_duration=50,rating_discount=0.973,premium_step=2,shade_factor=0.3,min_budget_frac=0.1,queue_patience=True,shade_bids=True,reserve_scale=0.3,skip_ratio=0.0]",
+      "score": 2683665,
+      "balance": 2669760,
+      "revenue": 5298617,
+      "inventory_value": 3686,
+      "refund_value": 10219,
+      "paid_auction": 8812,
+      "stores": [
+        "Outpost 08",
+        "Outpost 14"
+      ],
+      "rank": 7,
+      "dnq": false
+    },
+    {
+      "team": "seed-tuned500-guard",
+      "label": "spice[base_aggression=0.35,first_store_aggression=0.9,second_store_aggression=0.15,value_haircut=0.8,snipe_window_s=2.314,safety_stock=0.12,preferred_duration=50,rating_discount=0.97,premium_step=1,shade_factor=0.8,min_budget_frac=0.1,queue_patience=True,shade_bids=True,first_store_fallback=True,reserve_scale=0.3,skip_ratio=0.0]",
+      "score": 2619778,
+      "balance": 2603515,
+      "revenue": 5277777,
+      "inventory_value": 19,
+      "refund_value": 16244,
+      "paid_auction": 182966,
+      "stores": [
+        "Outpost 22"
+      ],
+      "rank": 8,
+      "dnq": false
+    },
+    {
+      "team": "seed-latest-G08-C11-spice",
+      "label": "spice[base_aggression=0.35,first_store_aggression=0.9,second_store_aggression=0.15,value_haircut=0.936,snipe_window_s=2.797,safety_stock=0.186,preferred_duration=50,rating_discount=0.973,premium_step=2,shade_factor=0.8,min_budget_frac=0.1,queue_patience=False,shade_bids=True,first_store_fallback=True,reserve_scale=0.3,skip_ratio=0.0]",
+      "score": 2401021,
+      "balance": 2391990,
+      "revenue": 5319306,
+      "inventory_value": 209,
+      "refund_value": 8822,
+      "paid_auction": 190292,
+      "stores": [
+        "Outpost 11"
+      ],
+      "rank": 9,
+      "dnq": false
+    },
+    {
+      "team": "seed-guard-G09-C07-spice",
+      "label": "spice[base_aggression=0.497,first_store_aggression=0.504,second_store_aggression=0.302,value_haircut=0.936,snipe_window_s=2.514,safety_stock=0.152,preferred_duration=12,rating_discount=0.97,premium_step=1,shade_factor=0.8,min_budget_frac=0.168,queue_patience=True,shade_bids=True,first_store_fallback=True]",
+      "score": 2214154,
+      "balance": 2204557,
+      "revenue": 4609563,
+      "inventory_value": 969,
+      "refund_value": 8628,
+      "paid_auction": 119659,
+      "stores": [
+        "Outpost 09",
+        "Outpost 10"
+      ],
+      "rank": 10,
+      "dnq": false
+    },
+    {
+      "team": "spice-shade2",
+      "label": "spice[base_aggression=0.55,first_store_aggression=0.9,second_store_aggression=0.5,value_haircut=0.8,snipe_window_s=2.0,safety_stock=0.12,preferred_duration=12,rating_discount=0.97,premium_step=1,shade_factor=0.8,min_budget_frac=0.1,queue_patience=False,shade_bids=True]",
+      "score": 2195651,
+      "balance": 2188542,
+      "revenue": 4554544,
+      "inventory_value": 171,
+      "refund_value": 6938,
+      "paid_auction": 173263,
+      "stores": [
+        "Outpost 05"
+      ],
+      "rank": 11,
+      "dnq": false
+    },
+    {
+      "team": "seed-latest-base-G10-C15-spice",
+      "label": "spice[base_aggression=0.2,first_store_aggression=0.91,second_store_aggression=0.3,value_haircut=0.618,snipe_window_s=3.0,safety_stock=0.12,preferred_duration=20,rating_discount=0.986,premium_step=1,shade_factor=1.158,min_budget_frac=0.168,queue_patience=True,shade_bids=True,first_store_fallback=True,reserve_scale=0.3,skip_ratio=0.0]",
+      "score": 2023876,
+      "balance": 2013851,
+      "revenue": 4281380,
+      "inventory_value": 323,
+      "refund_value": 9702,
+      "paid_auction": 183570,
+      "stores": [
+        "Outpost 19"
+      ],
+      "rank": 12,
+      "dnq": false
+    },
+    {
+      "team": "evo-mutant-B",
+      "label": "evo[model-14.json]",
+      "score": 1963319,
+      "balance": 1956257,
+      "revenue": 4068871,
+      "inventory_value": 19,
+      "refund_value": 7043,
+      "paid_auction": 76870,
+      "stores": [
+        "Outpost 34",
+        "Outpost 40"
+      ],
+      "rank": 13,
+      "dnq": false
+    },
+    {
+      "team": "spice-sniper2",
+      "label": "spice[base_aggression=0.35,first_store_aggression=0.8,second_store_aggression=0.3,value_haircut=0.8,snipe_window_s=1.2,safety_stock=0.12,preferred_duration=12,rating_discount=0.97,premium_step=1,shade_factor=0.8,min_budget_frac=0.1,queue_patience=False,shade_bids=True]",
+      "score": 1884769,
+      "balance": 1877214,
+      "revenue": 4243685,
+      "inventory_value": 665,
+      "refund_value": 6890,
+      "paid_auction": 155437,
+      "stores": [
+        "Outpost 30"
+      ],
+      "rank": 14,
+      "dnq": false
+    },
+    {
+      "team": "evo-G10-06",
+      "label": "evo[model-01.json]",
+      "score": 1771073,
+      "balance": 1760158,
+      "revenue": 3610044,
+      "inventory_value": 0,
+      "refund_value": 10915,
+      "paid_auction": 66005,
+      "stores": [
+        "Outpost 17",
+        "Outpost 25"
+      ],
+      "rank": 15,
+      "dnq": false
+    },
+    {
+      "team": "seed-guard-G10-C10-spice",
+      "label": "spice[base_aggression=0.497,first_store_aggression=0.5,second_store_aggression=0.3,value_haircut=0.936,snipe_window_s=2.514,safety_stock=0.0,preferred_duration=12,rating_discount=0.978,premium_step=1,shade_factor=1.131,min_budget_frac=0.168,queue_patience=True,shade_bids=True,first_store_fallback=True]",
+      "score": 1262118,
+      "balance": 1257774,
+      "revenue": 2434135,
+      "inventory_value": 266,
+      "refund_value": 4078,
+      "paid_auction": 56042,
+      "stores": [
+        "Outpost 28"
+      ],
+      "rank": 16,
+      "dnq": false
+    },
+    {
+      "team": "weak-1-idle",
+      "label": "weak[idle]",
+      "score": 200000,
+      "balance": 200000,
+      "revenue": 0,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 0,
+      "stores": [],
+      "rank": 17,
+      "dnq": true
+    },
+    {
+      "team": "weak-4-random",
+      "label": "weak[random]",
+      "score": 5,
+      "balance": 5,
+      "revenue": 1095,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 198096,
+      "stores": [
+        "Outpost 07",
+        "Outpost 36"
+      ],
+      "rank": 18,
+      "dnq": false
+    },
+    {
+      "team": "weak-3-random",
+      "label": "weak[random]",
+      "score": 0,
+      "balance": 0,
+      "revenue": 0,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 200000,
+      "stores": [
+        "Outpost 16"
+      ],
+      "rank": 19,
+      "dnq": false
+    },
+    {
+      "team": "weak-2-allin",
+      "label": "weak[allin]",
+      "score": 0,
+      "balance": 0,
+      "revenue": 0,
+      "inventory_value": 0,
+      "refund_value": 0,
+      "paid_auction": 200000,
+      "stores": [
+        "Outpost 37"
+      ],
+      "rank": 20,
+      "dnq": false
+    }
+  ],
+  "execution": {
+    "job_id": "fce1138c61e5bebbdc0980b4",
+    "worker": "coordinator-local",
+    "worker_id": "d0169bdb332f23ca02c87555",
+    "attempt": 1,
+    "assisted": false
+  }
+}

@@ -111,7 +111,8 @@ class FallbackTests(unittest.TestCase):
         params = {**parse_spec(source["spec"]).overrides, "base_aggression": 0.432123}
         params.pop("first_store_fallback", None)
         guarded = {**params, "first_store_fallback": True}
-        roster.append({"name": "seed-guarded", "training_seed": True, "spec": native_spec(guarded)})
+        # Give this fixture a slot even when the real priority seeds fill the league.
+        roster.insert(0, {"name": "seed-guarded", "training_seed": True, "spec": native_spec(guarded)})
         population = initial_population(roster, 4)
         member = next(member for member in population if member.name == "seed-guarded")
         self.assertEqual(member.params, guarded)

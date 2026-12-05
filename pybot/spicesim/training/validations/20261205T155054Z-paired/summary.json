@@ -1,0 +1,671 @@
+{
+  "manifest": {
+    "mode": "isolated_paired_validation",
+    "started_at": "2026-12-05T15:50:54.858781+00:00",
+    "source_session": "/home/luca/Desktop/hackathon/SpiceRush/pybot/spicesim/training/sessions/20261205T150835Z",
+    "source_sha256": {
+      "playbot/bot.py": "8f4f11891ec75e7e689894b04c5910e35e001ea5a6a0b55d34543b28af9f4e19",
+      "playbot/bot_evo.py": "30120b9c27cf4f9359669311cde4ff52f81e0c184656fa80db8354749545d7e4",
+      "playbot/bot_v1.py": "fe1dfe90778e81b73363f3f6ee573f8223099421ec36a647259343c4f3777980",
+      "playbot/bot_v2.py": "2f1f517c50f461142e199945dc629994d300b9768011b915f1d62c45c408c937",
+      "playbot/bot_v3.py": "5e41cd2085ee64ce58e3ec3ca34cd50565a95241ff04e567be5543ae55aceaa4",
+      "playbot/bot_v4.py": "e5b4ffcea9f45cd81425c2c64ede9499f44d15fe4a361d6abae4bc4008341aab",
+      "playbot/strategy_common.py": "98e7c1043465dcf15150da0b29afc495062f71aaada40511d6fb49cfe774b277",
+      "pybot/spicebot/__init__.py": "fbbe84fe189bdef72a18f96a697e893a33b29cd362fee937d5b2918929c1dbb5",
+      "pybot/spicebot/__main__.py": "fa40d8d68916f331098881e19c6b90959747f67583056d4c5e0b5ea41e12ddb5",
+      "pybot/spicebot/api.py": "665412a5877d1b4de8978d6ccc8f55e3eb7d2967d4ae07f65af0d62b60812000",
+      "pybot/spicebot/auction.py": "1e6f19348c6bda61da50704fd9114ebed0182c787ee529e037a394925ae3163e",
+      "pybot/spicebot/bot.py": "5c9bc2ec3a4dedb86dacf40a3aa16b20d1619842cceba8f164ddcbf1be093332",
+      "pybot/spicebot/config.py": "a088b6e21cf20c88a0f3d93384e6ef3fe89da07e8f407e4f849bcf21f1aa869e",
+      "pybot/spicebot/model.py": "c7fd8e26e983f4b42eefbe4261b45a1bb8eccf487bd04c2f2cdb297eca762bca",
+      "pybot/spicebot/sse.py": "5a7e4830988d4c03bb0f63cdcf1d00499fa4c8947743afe85d077b778782a13c",
+      "pybot/spicebot/trader.py": "623bad64d96f648b34ea438db712e6f20ae9f637a68138df583d8e12e15f35cb",
+      "pybot/spicebot/world.py": "10ce21ad30b2e43cc7ea9e192dd106ec95bada61bbc82f523cd711af16a8e9d7",
+      "pybot/spicesim/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "pybot/spicesim/compare_fallback.py": "61f096c6c1efe72479ed0703ab5c55c52898ef42879fe8925e839b323f6eecbe",
+      "pybot/spicesim/distributed.py": "0b5d98159ebe23d5739cf7a928346d9c85ad88e0285c81a83450d20c0e6f7196",
+      "pybot/spicesim/engine.py": "dc64b5c21485e607567b99f8357a5042d8b38d9c8a500587aed55d9e7f963c37",
+      "pybot/spicesim/evolve.py": "a3c9f9d7c89a445fcc8c9c0e72ab1505273b83e94af8235f669633260fa0bf1b",
+      "pybot/spicesim/fitness.py": "72c943b5fe13ca04ac67e44f8243c4e65a4894be9d8f83c4625f82be67e9f874",
+      "pybot/spicesim/improve.py": "855d222a5b3d017f8e487a64691fe4fc2028947a15917c2a7450db0ace4740fa",
+      "pybot/spicesim/maps.py": "84fb87dac9b2524e99fd33d3485a986e245276ca5e083ecc11242ada93312568",
+      "pybot/spicesim/match.py": "59b3cdaebfa87e05d6472da2e1edcda2e47c229dadd804dc23de4bcc2f7c4c33",
+      "pybot/spicesim/runtime.py": "6bf862c32deb6cfbd69091142c6f95d0f9db0b685161949072d18a40fe69fb9c",
+      "pybot/spicesim/tournament.py": "7de2a7fa55961c76d427ae46260639931b6b08370474bc20a8a290bd720ea376",
+      "pybot/spicesim/train.py": "bb7c8e6804a249319093e9952f49998d46b7357d0fa44cb250b852d580a463c3",
+      "pybot/spicesim/validate.py": "5faa864d4c0e6544ffb4052116fa11be1bf046d1f3d932bdc7e8a73fa2efb9fb",
+      "pybot/spicesim/verify_live.py": "e5935a3df099d3b739ebbd8eb2934e46cd4ad0986f41e45acb9fd6289c9f2e71",
+      "pybot/spicesim/worker.py": "0a0353b7615e9784a190b16490f0ab9ecdf63c8fff229e928c11859fc1e4adbc"
+    },
+    "validation_runner_sha256": "6cab0d67ef0ec54ad79896216c310294f899b8ad2e4b4483cafd3baaf7fd04e5",
+    "training_summary_sha256": "f10067d775421a966fb1f153df75823c0a44f8a82e1e040f77c2345e46acec7b",
+    "baseline": "seed-latest-base-G10-C15-spice",
+    "candidates": [
+      "G19-C15-spice",
+      "G19-C09-spice",
+      "G20-C13-spice",
+      "G20-C12-spice"
+    ],
+    "primary_candidate": "G19-C15-spice",
+    "teams": 20,
+    "outposts": 40,
+    "weak_bots": 4,
+    "playing_ticks": 500,
+    "auction_strategy": "SEQUENTIAL",
+    "starting_cash": [
+      50000,
+      100000,
+      200000
+    ],
+    "maps": 300,
+    "total_matches": 1500,
+    "seed": 22261205,
+    "excluded_training_maps": 2000,
+    "workers": 12,
+    "listen": "0.0.0.0:8765",
+    "metric": "DNQ first, then qualified net worth",
+    "method": "one fixed slot; same names, roster order, map, seed, cash and opponents; only target strategy changes",
+    "ci95_method": "paired percentile bootstrap, 4000 samples; no multiple-comparison adjustment"
+  },
+  "maps": 300,
+  "matches": 1500,
+  "table": [
+    {
+      "name": "G19-C09-spice",
+      "kind": "spice",
+      "fingerprint": "b67e13aaf161b6d309ee799597504cea17002fdf6b14b9e8412d74bd394cbb97",
+      "games": 300,
+      "net_worth": 3245313.77,
+      "fitness": 3245313.77,
+      "score_se": 81106.18696129257,
+      "worst_score": 558332,
+      "avg_rank": 5.233333333333333,
+      "dnq": 0,
+      "wins": 35,
+      "paid": 67908.15
+    },
+    {
+      "name": "G20-C12-spice",
+      "kind": "spice",
+      "fingerprint": "ccb33b7c03e46e7325918730a5c4b42fd85c7be08f283af325df1e62a6058df7",
+      "games": 300,
+      "net_worth": 3178447.0733333332,
+      "fitness": 3178447.0733333332,
+      "score_se": 80317.61628861989,
+      "worst_score": 676324,
+      "avg_rank": 5.4366666666666665,
+      "dnq": 0,
+      "wins": 37,
+      "paid": 55925.12666666666
+    },
+    {
+      "name": "G20-C13-spice",
+      "kind": "spice",
+      "fingerprint": "035f7c2204dd02cd5c82f585be92ede391a2e77a563fac4c4f7413ded11711a4",
+      "games": 300,
+      "net_worth": 3172277.69,
+      "fitness": 3172277.69,
+      "score_se": 91202.30633072616,
+      "worst_score": 357,
+      "avg_rank": 5.466666666666667,
+      "dnq": 0,
+      "wins": 41,
+      "paid": 96776.94666666667
+    },
+    {
+      "name": "G19-C15-spice",
+      "kind": "spice",
+      "fingerprint": "ef6a756ef782ce7b88970fff8d6d978f473656b4d01f8d092ebac9776f9c9729",
+      "games": 300,
+      "net_worth": 3084680.966666667,
+      "fitness": 3084680.966666667,
+      "score_se": 83928.45230790101,
+      "worst_score": 679757,
+      "avg_rank": 5.78,
+      "dnq": 0,
+      "wins": 41,
+      "paid": 96132.12
+    },
+    {
+      "name": "seed-latest-base-G10-C15-spice",
+      "kind": "spice",
+      "fingerprint": "ec2675b714214a354fec765717c70a47f097128313b14336db521683c6992d5c",
+      "games": 300,
+      "net_worth": 2987627.7933333335,
+      "fitness": 2987627.7933333335,
+      "score_se": 89199.44239728275,
+      "worst_score": 498646,
+      "avg_rank": 6.796666666666667,
+      "dnq": 0,
+      "wins": 35,
+      "paid": 98744.12333333334
+    }
+  ],
+  "comparisons": [
+    {
+      "candidate": "G19-C15-spice",
+      "baseline": "seed-latest-base-G10-C15-spice",
+      "games": 300,
+      "mean_difference": 97053.17333333334,
+      "improvement_pct": 3.2485028272229957,
+      "ci95": [
+        -113259.46666666666,
+        307952.9633333333
+      ],
+      "ahead": 174,
+      "behind": 126,
+      "ties": 0,
+      "evidence": "inconclusive",
+      "candidate_dnq": 0,
+      "baseline_dnq": 0,
+      "dnq_difference": 0
+    },
+    {
+      "candidate": "G19-C09-spice",
+      "baseline": "seed-latest-base-G10-C15-spice",
+      "games": 300,
+      "mean_difference": 257685.97666666665,
+      "improvement_pct": 8.625103074809838,
+      "ci95": [
+        36369.99,
+        489546.18666666665
+      ],
+      "ahead": 180,
+      "behind": 120,
+      "ties": 0,
+      "evidence": "positive",
+      "candidate_dnq": 0,
+      "baseline_dnq": 0,
+      "dnq_difference": 0
+    },
+    {
+      "candidate": "G20-C13-spice",
+      "baseline": "seed-latest-base-G10-C15-spice",
+      "games": 300,
+      "mean_difference": 184649.89666666667,
+      "improvement_pct": 6.1804853027107,
+      "ci95": [
+        -44230.37666666666,
+        417274.82
+      ],
+      "ahead": 182,
+      "behind": 118,
+      "ties": 0,
+      "evidence": "inconclusive",
+      "candidate_dnq": 0,
+      "baseline_dnq": 0,
+      "dnq_difference": 0
+    },
+    {
+      "candidate": "G20-C12-spice",
+      "baseline": "seed-latest-base-G10-C15-spice",
+      "games": 300,
+      "mean_difference": 190819.28,
+      "improvement_pct": 6.386983024652498,
+      "ci95": [
+        -29846.483333333334,
+        411397.04333333333
+      ],
+      "ahead": 176,
+      "behind": 124,
+      "ties": 0,
+      "evidence": "inconclusive",
+      "candidate_dnq": 0,
+      "baseline_dnq": 0,
+      "dnq_difference": 0
+    }
+  ],
+  "by_starting_cash": {
+    "50000": {
+      "maps": 100,
+      "matches": 500,
+      "table": [
+        {
+          "name": "G20-C12-spice",
+          "kind": "spice",
+          "fingerprint": "ccb33b7c03e46e7325918730a5c4b42fd85c7be08f283af325df1e62a6058df7",
+          "games": 100,
+          "net_worth": 3263270.19,
+          "fitness": 3263270.19,
+          "score_se": 141613.53971592145,
+          "worst_score": 1076949,
+          "avg_rank": 5,
+          "dnq": 0,
+          "wins": 15,
+          "paid": 27971.75
+        },
+        {
+          "name": "G19-C09-spice",
+          "kind": "spice",
+          "fingerprint": "b67e13aaf161b6d309ee799597504cea17002fdf6b14b9e8412d74bd394cbb97",
+          "games": 100,
+          "net_worth": 3239645.11,
+          "fitness": 3239645.11,
+          "score_se": 140568.5656754055,
+          "worst_score": 1100248,
+          "avg_rank": 5.1,
+          "dnq": 0,
+          "wins": 14,
+          "paid": 30193.93
+        },
+        {
+          "name": "G20-C13-spice",
+          "kind": "spice",
+          "fingerprint": "035f7c2204dd02cd5c82f585be92ede391a2e77a563fac4c4f7413ded11711a4",
+          "games": 100,
+          "net_worth": 3210152.12,
+          "fitness": 3210152.12,
+          "score_se": 172761.47942930413,
+          "worst_score": 357,
+          "avg_rank": 5.48,
+          "dnq": 0,
+          "wins": 17,
+          "paid": 33454.44
+        },
+        {
+          "name": "G19-C15-spice",
+          "kind": "spice",
+          "fingerprint": "ef6a756ef782ce7b88970fff8d6d978f473656b4d01f8d092ebac9776f9c9729",
+          "games": 100,
+          "net_worth": 3189561.71,
+          "fitness": 3189561.71,
+          "score_se": 165694.90138922047,
+          "worst_score": 770239,
+          "avg_rank": 5.71,
+          "dnq": 0,
+          "wins": 13,
+          "paid": 36128.56
+        },
+        {
+          "name": "seed-latest-base-G10-C15-spice",
+          "kind": "spice",
+          "fingerprint": "ec2675b714214a354fec765717c70a47f097128313b14336db521683c6992d5c",
+          "games": 100,
+          "net_worth": 2924243.77,
+          "fitness": 2924243.77,
+          "score_se": 136354.56237618445,
+          "worst_score": 758474,
+          "avg_rank": 6.36,
+          "dnq": 0,
+          "wins": 10,
+          "paid": 39030.02
+        }
+      ],
+      "comparisons": [
+        {
+          "candidate": "G19-C15-spice",
+          "baseline": "seed-latest-base-G10-C15-spice",
+          "games": 100,
+          "mean_difference": 265317.94,
+          "improvement_pct": 9.073044549907685,
+          "ci95": [
+            -110301.72,
+            641717.76
+          ],
+          "ahead": 59,
+          "behind": 41,
+          "ties": 0,
+          "evidence": "inconclusive",
+          "candidate_dnq": 0,
+          "baseline_dnq": 0,
+          "dnq_difference": 0
+        },
+        {
+          "candidate": "G19-C09-spice",
+          "baseline": "seed-latest-base-G10-C15-spice",
+          "games": 100,
+          "mean_difference": 315401.34,
+          "improvement_pct": 10.785740342023539,
+          "ci95": [
+            -47359.26,
+            673702.87
+          ],
+          "ahead": 60,
+          "behind": 40,
+          "ties": 0,
+          "evidence": "inconclusive",
+          "candidate_dnq": 0,
+          "baseline_dnq": 0,
+          "dnq_difference": 0
+        },
+        {
+          "candidate": "G20-C13-spice",
+          "baseline": "seed-latest-base-G10-C15-spice",
+          "games": 100,
+          "mean_difference": 285908.35,
+          "improvement_pct": 9.777172236225708,
+          "ci95": [
+            -132063.94,
+            692567.37
+          ],
+          "ahead": 59,
+          "behind": 41,
+          "ties": 0,
+          "evidence": "inconclusive",
+          "candidate_dnq": 0,
+          "baseline_dnq": 0,
+          "dnq_difference": 0
+        },
+        {
+          "candidate": "G20-C12-spice",
+          "baseline": "seed-latest-base-G10-C15-spice",
+          "games": 100,
+          "mean_difference": 339026.42,
+          "improvement_pct": 11.593644260375735,
+          "ci95": [
+            -31573.8,
+            699845.21
+          ],
+          "ahead": 58,
+          "behind": 42,
+          "ties": 0,
+          "evidence": "inconclusive",
+          "candidate_dnq": 0,
+          "baseline_dnq": 0,
+          "dnq_difference": 0
+        }
+      ]
+    },
+    "100000": {
+      "maps": 100,
+      "matches": 500,
+      "table": [
+        {
+          "name": "G20-C12-spice",
+          "kind": "spice",
+          "fingerprint": "ccb33b7c03e46e7325918730a5c4b42fd85c7be08f283af325df1e62a6058df7",
+          "games": 100,
+          "net_worth": 3325407.51,
+          "fitness": 3325407.51,
+          "score_se": 136055.30128954173,
+          "worst_score": 1143528,
+          "avg_rank": 4.86,
+          "dnq": 0,
+          "wins": 11,
+          "paid": 57613.14
+        },
+        {
+          "name": "G19-C09-spice",
+          "kind": "spice",
+          "fingerprint": "b67e13aaf161b6d309ee799597504cea17002fdf6b14b9e8412d74bd394cbb97",
+          "games": 100,
+          "net_worth": 3267454.06,
+          "fitness": 3267454.06,
+          "score_se": 132417.99455704293,
+          "worst_score": 1159152,
+          "avg_rank": 5.02,
+          "dnq": 0,
+          "wins": 9,
+          "paid": 63186.1
+        },
+        {
+          "name": "G20-C13-spice",
+          "kind": "spice",
+          "fingerprint": "035f7c2204dd02cd5c82f585be92ede391a2e77a563fac4c4f7413ded11711a4",
+          "games": 100,
+          "net_worth": 3135399.08,
+          "fitness": 3135399.08,
+          "score_se": 158878.72625172776,
+          "worst_score": 1018285,
+          "avg_rank": 5.79,
+          "dnq": 0,
+          "wins": 14,
+          "paid": 83006.22
+        },
+        {
+          "name": "G19-C15-spice",
+          "kind": "spice",
+          "fingerprint": "ef6a756ef782ce7b88970fff8d6d978f473656b4d01f8d092ebac9776f9c9729",
+          "games": 100,
+          "net_worth": 3127811.89,
+          "fitness": 3127811.89,
+          "score_se": 141300.48809554757,
+          "worst_score": 948889,
+          "avg_rank": 5.7,
+          "dnq": 0,
+          "wins": 15,
+          "paid": 84334.45
+        },
+        {
+          "name": "seed-latest-base-G10-C15-spice",
+          "kind": "spice",
+          "fingerprint": "ec2675b714214a354fec765717c70a47f097128313b14336db521683c6992d5c",
+          "games": 100,
+          "net_worth": 2987712.04,
+          "fitness": 2987712.04,
+          "score_se": 148526.65734560642,
+          "worst_score": 681266,
+          "avg_rank": 6.98,
+          "dnq": 0,
+          "wins": 9,
+          "paid": 85792.71
+        }
+      ],
+      "comparisons": [
+        {
+          "candidate": "G19-C15-spice",
+          "baseline": "seed-latest-base-G10-C15-spice",
+          "games": 100,
+          "mean_difference": 140099.85,
+          "improvement_pct": 4.689201908494502,
+          "ci95": [
+            -145676.27,
+            404271.72
+          ],
+          "ahead": 58,
+          "behind": 42,
+          "ties": 0,
+          "evidence": "inconclusive",
+          "candidate_dnq": 0,
+          "baseline_dnq": 0,
+          "dnq_difference": 0
+        },
+        {
+          "candidate": "G19-C09-spice",
+          "baseline": "seed-latest-base-G10-C15-spice",
+          "games": 100,
+          "mean_difference": 279742.02,
+          "improvement_pct": 9.36308507161219,
+          "ci95": [
+            -115929.61,
+            660710.05
+          ],
+          "ahead": 62,
+          "behind": 38,
+          "ties": 0,
+          "evidence": "inconclusive",
+          "candidate_dnq": 0,
+          "baseline_dnq": 0,
+          "dnq_difference": 0
+        },
+        {
+          "candidate": "G20-C13-spice",
+          "baseline": "seed-latest-base-G10-C15-spice",
+          "games": 100,
+          "mean_difference": 147687.04,
+          "improvement_pct": 4.943148403284542,
+          "ci95": [
+            -194961.44,
+            503237.23
+          ],
+          "ahead": 60,
+          "behind": 40,
+          "ties": 0,
+          "evidence": "inconclusive",
+          "candidate_dnq": 0,
+          "baseline_dnq": 0,
+          "dnq_difference": 0
+        },
+        {
+          "candidate": "G20-C12-spice",
+          "baseline": "seed-latest-base-G10-C15-spice",
+          "games": 100,
+          "mean_difference": 337695.47,
+          "improvement_pct": 11.302811833231425,
+          "ci95": [
+            -70078.49,
+            724274.18
+          ],
+          "ahead": 67,
+          "behind": 33,
+          "ties": 0,
+          "evidence": "inconclusive",
+          "candidate_dnq": 0,
+          "baseline_dnq": 0,
+          "dnq_difference": 0
+        }
+      ]
+    },
+    "200000": {
+      "maps": 100,
+      "matches": 500,
+      "table": [
+        {
+          "name": "G19-C09-spice",
+          "kind": "spice",
+          "fingerprint": "b67e13aaf161b6d309ee799597504cea17002fdf6b14b9e8412d74bd394cbb97",
+          "games": 100,
+          "net_worth": 3228842.14,
+          "fitness": 3228842.14,
+          "score_se": 149333.64714222847,
+          "worst_score": 558332,
+          "avg_rank": 5.58,
+          "dnq": 0,
+          "wins": 12,
+          "paid": 110344.42
+        },
+        {
+          "name": "G20-C13-spice",
+          "kind": "spice",
+          "fingerprint": "035f7c2204dd02cd5c82f585be92ede391a2e77a563fac4c4f7413ded11711a4",
+          "games": 100,
+          "net_worth": 3171281.87,
+          "fitness": 3171281.87,
+          "score_se": 142294.21325467527,
+          "worst_score": 817115,
+          "avg_rank": 5.13,
+          "dnq": 0,
+          "wins": 10,
+          "paid": 173870.18
+        },
+        {
+          "name": "seed-latest-base-G10-C15-spice",
+          "kind": "spice",
+          "fingerprint": "ec2675b714214a354fec765717c70a47f097128313b14336db521683c6992d5c",
+          "games": 100,
+          "net_worth": 3050927.57,
+          "fitness": 3050927.57,
+          "score_se": 177079.89748096917,
+          "worst_score": 498646,
+          "avg_rank": 7.05,
+          "dnq": 0,
+          "wins": 16,
+          "paid": 171409.64
+        },
+        {
+          "name": "G20-C12-spice",
+          "kind": "spice",
+          "fingerprint": "ccb33b7c03e46e7325918730a5c4b42fd85c7be08f283af325df1e62a6058df7",
+          "games": 100,
+          "net_worth": 2946663.52,
+          "fitness": 2946663.52,
+          "score_se": 138022.8464542557,
+          "worst_score": 676324,
+          "avg_rank": 6.45,
+          "dnq": 0,
+          "wins": 11,
+          "paid": 82190.49
+        },
+        {
+          "name": "G19-C15-spice",
+          "kind": "spice",
+          "fingerprint": "ef6a756ef782ce7b88970fff8d6d978f473656b4d01f8d092ebac9776f9c9729",
+          "games": 100,
+          "net_worth": 2936669.3,
+          "fitness": 2936669.3,
+          "score_se": 126692.37141497112,
+          "worst_score": 679757,
+          "avg_rank": 5.93,
+          "dnq": 0,
+          "wins": 13,
+          "paid": 167933.35
+        }
+      ],
+      "comparisons": [
+        {
+          "candidate": "G19-C15-spice",
+          "baseline": "seed-latest-base-G10-C15-spice",
+          "games": 100,
+          "mean_difference": -114258.27,
+          "improvement_pct": -3.745033842281612,
+          "ci95": [
+            -527069.74,
+            297575.55
+          ],
+          "ahead": 57,
+          "behind": 43,
+          "ties": 0,
+          "evidence": "inconclusive",
+          "candidate_dnq": 0,
+          "baseline_dnq": 0,
+          "dnq_difference": 0
+        },
+        {
+          "candidate": "G19-C09-spice",
+          "baseline": "seed-latest-base-G10-C15-spice",
+          "games": 100,
+          "mean_difference": 177914.57,
+          "improvement_pct": 5.831491109439875,
+          "ci95": [
+            -259928.58,
+            616593.84
+          ],
+          "ahead": 58,
+          "behind": 42,
+          "ties": 0,
+          "evidence": "inconclusive",
+          "candidate_dnq": 0,
+          "baseline_dnq": 0,
+          "dnq_difference": 0
+        },
+        {
+          "candidate": "G20-C13-spice",
+          "baseline": "seed-latest-base-G10-C15-spice",
+          "games": 100,
+          "mean_difference": 120354.3,
+          "improvement_pct": 3.944842912150812,
+          "ci95": [
+            -319348.91,
+            548225.85
+          ],
+          "ahead": 63,
+          "behind": 37,
+          "ties": 0,
+          "evidence": "inconclusive",
+          "candidate_dnq": 0,
+          "baseline_dnq": 0,
+          "dnq_difference": 0
+        },
+        {
+          "candidate": "G20-C12-spice",
+          "baseline": "seed-latest-base-G10-C15-spice",
+          "games": 100,
+          "mean_difference": -104264.05,
+          "improvement_pct": -3.417454121993463,
+          "ci95": [
+            -516604.62,
+            302550.42
+          ],
+          "ahead": 51,
+          "behind": 49,
+          "ties": 0,
+          "evidence": "inconclusive",
+          "candidate_dnq": 0,
+          "baseline_dnq": 0,
+          "dnq_difference": 0
+        }
+      ]
+    }
+  },
+  "elapsed_s": 1021.1347568659985
+}

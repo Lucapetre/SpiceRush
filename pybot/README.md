@@ -238,10 +238,27 @@ instalate. Comenzile următoare se rulează din `pybot`, folosind mediul
 virtual al fiecărui PC. Sunt acceptate Linux, macOS și Windows; procesele
 de simulare folosesc `spawn`. Diferențele de terminatori LF/CRLF sunt acceptate.
 
-Setup-ul de reluare folosește `spicesim/training/roster.json`: 20 de boți,
-40 de outposturi, 4 boți slabi, 10 iterații a câte 50 de meciuri și 500 de
-tickuri pe meci. Populația inițială promovează cei patru finaliști noi din
-sesiunea `20261205T141225Z`, cu fallback activat:
+Setup-ul de reluare folosește [roster.json](spicesim/training/roster.json):
+20 de boți, 40 de outposturi, 4 boți slabi, 20 de iterații a câte 100 de
+meciuri și 500 de tickuri pe meci, cu bugete de 50k, 100k și 200k.
+Părinții prioritari sunt acum cei doi finaliști din sesiunea
+`20261205T150835Z`, cu parametrii exacți testați în
+[validarea pereche](spicesim/training/validations/20261205T155054Z-paired/summary.json):
+
+- `seed-validated-G19-C09-spice`: cel mai mare net worth mediu observat,
+  3.245.314, +8,63% față de baseline, zero DNQ în 300 de hărți;
+- `seed-validated-G20-C12-spice`: 3.178.447, +6,39%, zero DNQ în 300 de hărți,
+  cel mai mare net worth mediu observat la 50k și 100k.
+
+Ambele modele păstrează fallback-ul **dezactivat**. Sunt părinți pentru
+căutare, cu `training_seed: true`; supraviețuirea lor ulterioară depinde
+de clasament. Avantajul nominal al lui G19-C09 are un interval de 95%
+pozitiv față de baseline, fără ajustare pentru comparații multiple;
+diferența față de ceilalți finaliști rămâne neconcludentă. Validarea nu
+justifică activarea automată a fallback-ului pentru acești doi părinți.
+
+Populația include și cei patru finaliști anteriori din sesiunea
+`20261205T141225Z`, cu fallback activat:
 
 - `seed-latest-G10-C10-spice`;
 - `seed-latest-G10-C16-spice`;
@@ -253,8 +270,7 @@ Include și variantele fără fallback `seed-latest-base-G10-C15-spice` și
 plus `seed-tuned500` și `seed-tuned500-guard`.
 Ultimele două includ recomandările colegului: `skip_ratio=0`,
 `reserve_scale=0.3`, `preferred_duration=50`, cu/fără fallback.
-Alături de ele sunt controalele `spice-sniper2` și `evo-G10-06`,
-adversarii `evo-mutant-B`, `spice-shade2` și cei
+Alături de ele sunt controalele `spice-sniper2` și `evo-G10-06` și cei
 patru boți slabi. În total: **16 strategii competitive + 4 boți slabi**.
 
 Prefixul `seed-` identifică modelele importate și evită coliziuni cu numele
@@ -262,9 +278,9 @@ copiilor generați în noua sesiune. Intrările cu `training_seed: true` au
 prioritate la formarea populației, alături de controalele `spice-sniper2`
 și `evo-G10-06`. Sunt patru controale fixe: cele două controale vechi și
 perechea `seed-latest-base-G10-C15-spice` / `seed-latest-G10-C15-spice`.
-Aceasta a arătat un câștig clar cu fallback în raportul pereche de 100 de hărți.
-Astfel, originalul
-și fallback-ul rămân comparabile pe toată durata trainingului.
+Baseline-ul fără fallback rămâne referința fixă folosită la ultima validare;
+perechea sa cu fallback este păstrată pentru monitorizare pe toată durata
+trainingului.
 Fiecare iterație salvează `fallback-comparison.json`, cu diferențe de net
 worth și numărul de DNQ. Aceasta este monitorizare în același meci;
 comanda `compare_fallback` de mai jos face verificarea izolată A/B.
@@ -272,11 +288,11 @@ comanda `compare_fallback` de mai jos face verificarea izolată A/B.
 Toate licitațiile sunt **secvențiale**, automat, fără un flag suplimentar.
 Mai mulți workeri pot rula meciuri diferite simultan.
 
-Pe PC-ul principal pornește coordonatorul cu aceeași comandă ca în sesiunea
-anterioară (12 procese locale):
+Pe PC-ul principal pornește coordonatorul cu 12 procese locale. Seed-ul nou
+folosește alte hărți decât cele din trainingul și validările salvate:
 
 ```bash
-python -m spicesim.evolve --listen 0.0.0.0:8765 --token TOKEN_COMUN --workers 12 --iterations 10 --games 50 --tick-list 500 --starting-cash 50000,100000,200000
+python -m spicesim.evolve --listen 0.0.0.0:8765 --token TOKEN_COMUN --workers 12 --iterations 20 --games 100 --tick-list 500 --starting-cash 50000,100000,200000 --seed 20261213
 ```
 
 Pe fiecare PC suplimentar pornește un lucrător, înlocuind IP-ul cu adresa
@@ -289,7 +305,9 @@ python -m spicesim.worker --coordinator http://192.168.1.10:8765 --token TOKEN_C
 Actualizează codul și repornește workerii pe toate PC-urile înainte de
 reluare. Fiecare pornire a coordonatorului creează o sesiune nouă. La pornire
 afișează `auctions SEQUENTIAL` și lista `Starting models`, în care trebuie
-să apară finaliștii `seed-latest-*`, modelele `seed-guard-*` și cele două variante `seed-tuned500*`. În configurația sesiunii
+să apară noii părinți `seed-validated-G19-C09-spice` și
+`seed-validated-G20-C12-spice`, finaliștii `seed-latest-*`, modelele
+`seed-guard-*` și cele două variante `seed-tuned500*`. În configurația sesiunii
 și a fiecărui meci, `auction_strategy` este `SEQUENTIAL`.
 
 O sesiune deja pornită are populația fixată în memorie și în snapshot-uri.
