@@ -3,16 +3,12 @@ an in-process API instead of HTTP, and direct event delivery instead of SSE.
 
 * spicebot runs unchanged: only its `time` module reference and its Api object
   are replaced, so every decision is made by the same code as in a live game.
-* The colleagues' playbot strategies (V1-V4, Evo/trained genomes) run through
-  the same calls their own offline simulator makes.
+* WeakbotAgent and RivalAgent provide offline opponents using legal game actions.
 """
 from __future__ import annotations
 
-import copy
 import logging
 import random
-import sys
-from pathlib import Path
 from typing import Any
 
 from spicebot import api as sb_api
@@ -23,8 +19,6 @@ from spicebot.api import ApiError
 from spicebot.config import Settings
 
 from .engine import Engine, GameError
-
-PLAYBOT_DIR = Path(__file__).resolve().parents[2] / "playbot"
 
 
 # ---------------------------------------------------------------- virtual time
@@ -172,198 +166,6 @@ class SpicebotAgent:
 
     def after_tick(self, now_ms: int) -> None:
         self.step(now_ms)
-
-
-# ---------------------------------------------------------------- colleagues' bots
-def _import_playbot():
-    if str(PLAYBOT_DIR) not in sys.path:
-        sys.path.insert(0, str(PLAYBOT_DIR))
-    import strategy_common  # noqa: F401
-    _install_trade_cache(strategy_common)
-    return strategy_common
-
-
-def _install_trade_cache(sc) -> None:
-    """Memoize World.zone_stores and demand_pools while a playbot strategy trades one tick.
-
-    Their trade() spends most of the simulation time recomputing these for the same stores
-    (rating_delta -> demand_pools -> zone_stores -> in_zone). Within one trade() call owners,
-    ratings and zone memberships of the World built for that tick do not change, so the cached
-    answers are identical. The cache lives on that World only (PlaybotAgent.after_tick creates
-    it): auctions and the playbot code itself are unaffected."""
-    if getattr(sc, "_trade_cache_installed", False):
-        return
-    import bot_v2, bot_v3, bot_v4, bot_evo  # noqa: E401,F401  (they import demand_pools by name)
-    zone_stores, pools = sc.World.zone_stores, sc.demand_pools
-
-    def cached_zone_stores(self, zone, owned_only=True):
-        cache = self.__dict__.get("_trade_cache")
-        if cache is None:
-            return zone_stores(self, zone, owned_only)
-        key = ("zone", zone["id"], owned_only)
-        if key not in cache:
-            cache[key] = zone_stores(self, zone, owned_only)
-        return list(cache[key])
-
-    def cached_pools(world, store, auction=False):
-        cache = world.__dict__.get("_trade_cache")
-        if cache is None:
-            return pools(world, store, auction)
-        key = ("pools", store["id"], store.get("rating", 3.0), auction)
-        if key not in cache:
-            cache[key] = pools(world, store, auction)
-        return dict(cache[key])
-
-    sc.World.zone_stores = cached_zone_stores
-    for module in (sc, bot_v2, bot_v3, bot_v4, bot_evo):
-        if getattr(module, "demand_pools", None) is pools:
-            module.demand_pools = cached_pools
-    sc._trade_cache_installed = True
-
-
-class PlaybotClient:
-    """ReplayClient equivalent: their strategies' request() served by the engine."""
-
-    def __init__(self, engine: Engine, team: str, vt: VirtualTime, latency_ms: int):
-        self.engine, self.team, self.vt = engine, team, vt
-        self.latency_ms = latency_ms
-        import threading
-        self.stopped = threading.Event()
-
-    def request(self, method: str, path: str, body: dict | None = None):
-        sc = _import_playbot()
-        eng = self.engine
-        try:
-            if method == "POST" and path == "/auction/bid":
-                eng.place_bid(self.team, int(body["roundId"]), int(body["amount"]), self.vt.ms + self.latency_ms)
-            elif method == "PUT" and path.startswith("/stores/") and path.endswith("/pricing"):
-                eng.set_price(self.team, int(path.split("/")[2]), int(body["price"]),
-                              body.get("productCategory", "PRODUCE"), body.get("qualityTier", "STANDARD"))
-            elif method == "POST" and path == "/contracts":
-                eng.submit_contract(self.team, int(body["supplierId"]), int(body["storeId"]),
-                                    int(body["quantityPerTick"]), int(body["offeredPrice"]),
-                                    int(body["durationTicks"]))
-            elif method == "DELETE" and path.startswith("/contracts/"):
-                eng.cancel_contract(self.team, int(path.rsplit("/", 1)[1]))
-            else:
-                raise AssertionError((method, path))
-        except GameError as e:
-            if e.status == 429:
-                raise sc.Deferred(429, e.code or "HTTP_ERROR", e.message) from None
-            raise sc.RequestError(e.status, e.code or "HTTP_ERROR", e.message) from None
-        return None
-
-
-class PlaybotAgent:
-    """Drives a playbot strategy the way playbot/simulation.py does."""
-    kind = "playbot"
-    auction_poll_ms = 250
-
-    def __init__(self, engine: Engine, team: str, vt: VirtualTime, family: str, genome_path: str | None,
-                 latency_ms: int = 20, seed: int = 0):
-        sc = _import_playbot()
-        self.sc = sc
-        self.engine, self.team, self.vt = engine, team, vt
-        self.client = PlaybotClient(engine, team, vt, latency_ms)
-        cfg = engine.cfg
-        self.rules = sc.Rules(cfg.playing_ticks, demand_per_customer=cfg.demand_per_customer,
-                              elasticity=cfg.elasticity_k, duration_fraction=cfg.max_contract_fraction,
-                              cancel_penalty=cfg.cancel_penalty_percent / 100,
-                              fulfillment_target=cfg.fulfillment_target,
-                              fulfillment_reward=cfg.fulfillment_reward_scale,
-                              stockout_penalty=cfg.stockout_penalty_scale, rating_scale=cfg.rating_delta_scale,
-                              min_rating=cfg.min_rating, max_rating=cfg.max_rating,
-                              max_contracts=cfg.max_live_contracts)
-        self.fast_start_supply = False
-        self.strategy = self._build(family, genome_path)
-        self.strategy.automatic_ticks = False
-        self.strategy.auction_seed = f"{seed}:{team}"
-        self.strategy.auction_rng.seed(self.strategy.auction_seed)
-        self.closed_seen: set[int] = set()
-
-    def _build(self, family: str, genome_path: str | None):
-        import json
-        if family == "evo":
-            import bot_evo
-            path = Path(genome_path) if genome_path else PLAYBOT_DIR / "trained_models" / "champion.json"
-            data = json.loads(path.read_text())
-            known = set(bot_evo.Genome.__dataclass_fields__)
-            genome = bot_evo.Genome(**{k: v for k, v in data.items() if k in known})
-            self.fast_start_supply = genome.fast_start_supply
-            return bot_evo.build_strategy(self.client, genome)
-        mod_cls = {"v1": ("bot_v1", "SurvivalStrategy"), "v2": ("bot_v2", "CompetitiveStrategy"),
-                   "v3": ("bot_v3", "OptimalStrategy"), "v4": ("bot_v4", "PortfolioStrategy")}[family]
-        mod = __import__(mod_cls[0])
-        return getattr(mod, mod_cls[1])(self.client)
-
-    def view(self, phase: str | None = None):
-        eng = self.engine
-        stores = {}
-        for s in eng.stores.values():
-            own = s.owner == self.team
-            d = {"id": s.id, "name": s.name, "shelfCapacity": s.shelf, "rating": s.rating, "owner": s.owner}
-            d["inventory"] = ([{"quantity": s.qty or 0, "productCategory": "PRODUCE", "qualityTier": "STANDARD"}]
-                              if own else [])
-            visible = own or eng.cfg.public_prices
-            d["pricing"] = (eng._pricing(s) if visible else None)
-            stores[s.id] = d
-        zones = {z.id: {"id": z.id, "name": z.name, "population": z.population} for z in eng.zones.values()}
-        memberships = {s.id: {eng.zones[z].name for z in s.zone_ids} for s in eng.stores.values()}
-        contracts = [{"contractId": c.id, "supplierId": c.supplier_id, "storeId": c.store_id,
-                      "quantityPerTick": c.q, "offeredPrice": c.price, "durationTicks": c.duration,
-                      "team": c.team, "startTick": c.start_tick, "submittedTick": c.submitted_tick,
-                      "endTick": c.end_tick, "status": c.status}
-                     for c in eng.contracts.values() if c.team == self.team and c.status in ("QUEUED", "ACTIVE")]
-        auctions = {}
-        for r in eng.open_rounds():
-            h = r.high()
-            st = eng.stores[r.store_id]
-            auctions[r.id] = {"roundId": r.id, "storeId": r.store_id, "storeName": st.name,
-                              "zoneNames": eng._zone_names(r.store_id), "shelfCapacity": st.shelf,
-                              "status": "OPEN", "currentHighBid": h.amount if h else 0,
-                              "currentLeader": h.team if h else None, "endsAtEpochMs": r.end_ms}
-        settings = eng.auction_settings()
-        suppliers = [{k: v for k, v in s.items() if k != "activeTeams"} for s in eng.suppliers_view()]
-        return self.sc.World(self.team, eng.teams[self.team].balance, self.rules, suppliers=suppliers,
-                             stores=stores, zones=zones, memberships=memberships,
-                             contracts=copy.deepcopy(contracts), auctions=auctions, settings=settings,
-                             phase=phase or eng.phase, tick=eng.tick)
-
-    def start(self) -> None:
-        self.strategy.prepare(self.view("LOBBY"))
-        self.strategy.defend_new_stores(self.view())
-
-    def deliver(self, name: str, data: dict, t_recv: float) -> None:
-        if name == "auction" and data.get("status") == "CLOSED" and data["roundId"] not in self.closed_seen:
-            self.closed_seen.add(data["roundId"])
-            r = next(x for x in self.engine.rounds if x.id == data["roundId"])
-            self.strategy.auction_closed({**data, "storeId": r.store_id}, r.store_id)
-            self.strategy.confirm_auctions(self.view())
-            self.strategy.defend_new_stores(self.view())
-
-    def step(self, now_ms: int) -> None:
-        eng = self.engine
-        if eng.phase != "AUCTION":
-            return
-        cfg = eng.cfg
-        if eng.owned_count(self.team) >= cfg.max_stores:
-            return
-        if now_ms / 1000 - self.strategy.last_bid_at < cfg.bid_cooldown_ms / 1000:
-            return
-        world = self.view()
-        if not any(a["currentLeader"] != self.team
-                   and a["endsAtEpochMs"] - now_ms > self.client.latency_ms + 25
-                   and self.strategy.bid_window(world, a, a["endsAtEpochMs"] - now_ms)
-                   for a in world.auctions.values()):
-            return
-        self.strategy.auction(world, now_ms=now_ms, now=now_ms / 1000)
-
-    def after_tick(self, now_ms: int) -> None:
-        # Match EvoRunner: only opted-in genomes get the initial tick-zero turn.
-        if self.engine.phase == "PLAYING" and (self.engine.tick > 0 or self.fast_start_supply):
-            world = self.view()
-            world._trade_cache = {}  # see _install_trade_cache
-            self.strategy.trade(world)
 
 
 class WeakbotAgent:

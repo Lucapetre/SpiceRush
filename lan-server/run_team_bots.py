@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launch up to 10 bots from a generated LAN keys JSON file (e.g. team-a-keys.json)."""
+"""Launch up to 10 spicebot instances from a generated LAN keys JSON file (e.g. team-a-keys.json)."""
 
 from __future__ import annotations
 
@@ -15,19 +15,8 @@ import threading
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
 PYBOT_DIR = REPO_ROOT / "pybot"
-PLAYBOT_DIR = REPO_ROOT / "playbot"
 DEFAULT_KEYS = SCRIPT_DIR / ".state" / "team-a-keys.json"
-
-RECOMMENDED_SPICEBOT_FLAGS = [
-    "--base-aggression", "0.35",
-    "--second-store-aggression", "0.15",
-    "--snipe-window-s", "2.314",
-    "--shade-bids",
-    "--min-budget-frac", "0.1",
-    "--skip-ratio", "0",
-    "--reserve-scale", "0.3",
-    "--preferred-duration", "50",
-]
+DEFAULT_MODEL = PYBOT_DIR / "models" / "final-sniper.json"
 
 
 def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]:
@@ -53,16 +42,10 @@ def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[
         help="Number of bots to launch (1..10; defaults to all entries in the keys file)",
     )
     parser.add_argument(
-        "--bot",
-        choices=("spicebot", "playbot-v4", "playbot-v3", "playbot-ref"),
-        default="spicebot",
-        help="Bot implementation to launch",
-    )
-    parser.add_argument(
-        "--preset",
-        choices=("recommended", "default"),
-        default="recommended",
-        help="Strategy preset for spicebot (recommended = 500-tick tuned flags)",
+        "--model",
+        type=Path,
+        default=DEFAULT_MODEL,
+        help="Model JSON profile for spicebot (e.g. final-sniper.json or final.json)",
     )
     parser.add_argument(
         "--playing-ticks",
@@ -93,61 +76,35 @@ def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[
         extra = extra[1:]
     if not args.keys.is_file():
         parser.error(f"Keys file not found: {args.keys}")
+    if not args.model.is_file():
+        parser.error(f"Model file not found: {args.model}")
     return args, extra
 
 
 def build_command(
     *,
-    bot_kind: str,
     server: str,
     api_key: str,
+    model: Path,
     playing_ticks: int,
-    preset: str,
     persist: bool,
     log_level: str,
     extra: list[str],
 ) -> tuple[list[str], dict[str, str]]:
     env = os.environ.copy()
-    if bot_kind == "spicebot":
-        existing_pp = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = f"{PYBOT_DIR}{os.pathsep}{existing_pp}" if existing_pp else str(PYBOT_DIR)
-        cmd = [
-            sys.executable, "-u", "-m", "spicebot",
-            "--server", server,
-            "--api-key", api_key,
-            "--playing-ticks", str(playing_ticks),
-            "--log-level", log_level,
-        ]
-        if preset == "recommended":
-            cmd.extend(RECOMMENDED_SPICEBOT_FLAGS)
-        if persist:
-            cmd.append("--persist")
-        cmd.extend(extra)
-        return cmd, env
-
-    playbot_level = "info" if log_level == "WARNING" else log_level.lower()
-    if bot_kind in {"playbot-v4", "playbot-v3"}:
-        script = PLAYBOT_DIR / ("bot_v4.py" if bot_kind == "playbot-v4" else "bot_v3.py")
-        cmd = [
-            sys.executable, "-u", str(script),
-            "--server", server,
-            "--api-key", api_key,
-            "--playing-ticks", str(playing_ticks),
-            "--log-level", playbot_level,
-            *extra,
-        ]
-        return cmd, env
-
-    # playbot-ref
-    contract_dur = max(1, playing_ticks // 10)
+    existing_pp = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{PYBOT_DIR}{os.pathsep}{existing_pp}" if existing_pp else str(PYBOT_DIR)
     cmd = [
-        sys.executable, "-u", str(PLAYBOT_DIR / "bot.py"),
+        sys.executable, "-u", "-m", "spicebot",
         "--server", server,
         "--api-key", api_key,
-        "--contract-dur", str(contract_dur),
-        "--log-level", playbot_level,
-        *extra,
+        "--model", str(model.resolve()),
+        "--playing-ticks", str(playing_ticks),
+        "--log-level", log_level,
     ]
+    if persist:
+        cmd.append("--persist")
+    cmd.extend(extra)
     return cmd, env
 
 
@@ -200,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
         args.log_dir.mkdir(parents=True, exist_ok=True)
 
     print(
-        f"Launching {len(selected)} bot(s) ({args.bot}, preset={args.preset}, playingTicks={playing_ticks}) -> {server}",
+        f"Launching {len(selected)} bot(s) (model={args.model.name}, playingTicks={playing_ticks}) -> {server}",
         flush=True,
     )
 
@@ -221,11 +178,10 @@ def main(argv: list[str] | None = None) -> int:
             name = str(entry["name"])
             api_key = str(entry["apiKey"])
             cmd, env = build_command(
-                bot_kind=args.bot,
                 server=server,
                 api_key=api_key,
+                model=args.model,
                 playing_ticks=int(playing_ticks),
-                preset=args.preset,
                 persist=args.persist,
                 log_level=args.log_level,
                 extra=extra,

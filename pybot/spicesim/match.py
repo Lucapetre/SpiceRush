@@ -1,13 +1,12 @@
 """Play one complete game offline: LOBBY -> AUCTION -> PLAYING -> FINISHED.
 
-    python3 -m spicesim.match --map default --ticks 50 spice spice:value_haircut=0.6 evo v4
+    python3 -m spicesim.match --map default --ticks 50 model:models/final-sniper.json rival:patient
 
 Agent specs:
   spice                     spicebot with default settings
   spice:k=v,k=v             spicebot with Settings overrides (e.g. value_haircut=0.6)
-  evo | evo:PATH.json       colleagues' evolved bot (default: trained champion genome)
-  v1 | v2 | v3 | v4         colleagues' strategy versions
-  weak:idle|allin|random     deliberately poor training opponents
+  model:PATH.json           spicebot loaded from a saved model JSON (e.g. models/final-sniper.json)
+  weak:idle|allin|random    deliberately poor training opponents
   rival:patient|late|penny|pressure|fast  LAN-inspired auction stress opponents
   NAME=SPEC                 the same, with an explicit team name
 """
@@ -23,27 +22,31 @@ import sys
 import time as wall
 from dataclasses import asdict, dataclass, field
 
+from spicebot.config import load_model
+
 from .engine import Engine, GameConfig, MapData
 from .maps import load_map
-from .runtime import AgentLogFilter, PlaybotAgent, SpicebotAgent, VirtualTime, WeakbotAgent, install_virtual_time
+from .runtime import AgentLogFilter, SpicebotAgent, VirtualTime, WeakbotAgent, install_virtual_time
 from .opponents import PROFILES, RivalAgent
+
+PYBOT_DIR = Path(__file__).resolve().parents[1]
 
 
 @dataclass
 class AgentSpec:
-    kind: str                    # "spice" | "evo" | "v1".."v4" | "weak"
+    kind: str                    # "spice" | "rival" | "weak"
     overrides: dict = field(default_factory=dict)
-    genome: str | None = None
+    model_path: str | None = None
     name: str | None = None
 
     @property
     def label(self) -> str:
         if self.kind == "spice":
+            if self.model_path:
+                return Path(self.model_path).stem
             if not self.overrides:
                 return "spice"
             return "spice[" + ",".join(f"{k}={v}" for k, v in self.overrides.items()) + "]"
-        if self.kind == "evo" and self.genome:
-            return f"evo[{Path(self.genome).name}]"
         if self.kind == "weak":
             return f"weak[{self.overrides['mode']}]"
         if self.kind == "rival":
@@ -74,8 +77,21 @@ def parse_spec(text: str) -> AgentSpec:
             k, _, v = part.partition("=")
             overrides[k.strip().replace("-", "_")] = _value(v.strip())
         return AgentSpec("spice", overrides, name=name)
-    if kind == "evo":
-        return AgentSpec("evo", genome=rest or None, name=name)
+    if kind == "model":
+        raw_path, _, extra_rest = rest.partition(",")
+        if not raw_path.strip():
+            raise ValueError("model spec requires a JSON path (e.g. model:models/final-sniper.json)")
+        path = Path(raw_path.strip())
+        if not path.is_file() and (PYBOT_DIR / path).is_file():
+            path = PYBOT_DIR / path
+        if not path.is_file():
+            raise FileNotFoundError(f"model file not found: {raw_path.strip()}")
+        overrides = load_model(path)
+        overrides.pop("playing_ticks", None)
+        for part in filter(None, extra_rest.split(",")):
+            k, _, v = part.partition("=")
+            overrides[k.strip().replace("-", "_")] = _value(v.strip())
+        return AgentSpec("spice", overrides, model_path=str(path), name=name)
     if kind == "rival":
         profile = rest or "patient"
         if profile not in PROFILES:
@@ -86,8 +102,6 @@ def parse_spec(text: str) -> AgentSpec:
         if mode not in WeakbotAgent.MODES:
             raise ValueError(f"unknown weak bot mode: {mode}")
         return AgentSpec("weak", {"mode": mode}, name=name)
-    if kind in ("v1", "v2", "v3", "v4"):
-        return AgentSpec(kind, name=name)
     raise ValueError(f"unknown agent spec: {text}")
 
 
@@ -149,7 +163,7 @@ def run_match(game_map: MapData, cfg: GameConfig, specs: list[AgentSpec], seed: 
         elif sp.kind == "weak":
             agents.append(WeakbotAgent(engine, name, vt, sp.overrides["mode"], latency_ms, seed))
         else:
-            agents.append(PlaybotAgent(engine, name, vt, sp.kind, sp.genome, latency_ms, seed))
+            raise ValueError(f"unsupported agent kind: {sp.kind}")
     _configure_logging(log_team)
 
     def dispatch(now_ms: int) -> None:
@@ -197,10 +211,6 @@ def run_match(game_map: MapData, cfg: GameConfig, specs: list[AgentSpec], seed: 
         for i in order:
             agents[i].step(now)
         now += 100
-    for a in agents:
-        if a.kind == "playbot":
-            vt.set_ms(now)
-            a.after_tick(now)
     while engine.phase == "PLAYING":
         now = next_tick
         vt.set_ms(now)
@@ -244,8 +254,6 @@ def _configure_logging(log_team: str | None) -> None:
     if _LOG_HANDLER is not None:
         root.removeHandler(_LOG_HANDLER)
         _LOG_HANDLER = None
-    for name in ("strategy_common", "bot_evo", "bot_v1", "bot_v2", "bot_v3", "bot_v4", "root"):
-        logging.getLogger(name).setLevel(logging.ERROR)
     logging.getLogger().setLevel(logging.ERROR)
     if not log_team:
         root.setLevel(logging.ERROR)

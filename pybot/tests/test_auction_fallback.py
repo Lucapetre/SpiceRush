@@ -1,33 +1,14 @@
-"""Qualification fallback safety and compatibility with frozen models."""
-import json
-from contextlib import redirect_stderr
-from io import StringIO
-from pathlib import Path
-import tempfile
+"""Qualification fallback safety tests for AuctionManager."""
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 from spicebot.auction import AuctionManager, Round
 from spicebot.config import Settings, parse_args
 from spicebot.world import StoreInfo, World
-from spicesim.evolve import Member, breed, initial_population, native_spec, snapshot_population, write_json
-from spicesim.compare_fallback import build_population, main as comparison_main
-from spicesim.tournament import TRAINING
 
 
 class FallbackTests(unittest.TestCase):
-    def test_comparison_accepts_four_hundred_map_rounds(self):
-        with patch("spicesim.compare_fallback.run_comparison") as comparison:
-            self.assertEqual(comparison_main(["--games", "400"]), 0)
-            self.assertEqual(comparison.call_args.args[0].games, 400)
-            comparison.reset_mock()
-            for count in (0, 401):
-                with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error:
-                    comparison_main(["--games", str(count)])
-                self.assertEqual(error.exception.code, 2)
-            comparison.assert_not_called()
-
     def manager(self, enabled=True):
         settings = Settings(server="sim://", api_key="test", first_store_fallback=enabled, shade_bids=True)
         world = World()
@@ -103,45 +84,6 @@ class FallbackTests(unittest.TestCase):
         manager.bot.world.participants = []
         manager.bot.settings.expected_teams = 8
         self.assertEqual(manager.cap_for(round_), 5)
-
-    def test_training_import_and_breeding_preserve_the_optional_variant(self):
-        roster = json.loads((TRAINING / "roster.json").read_text())
-        source = next(row for row in roster if row.get("training_seed"))
-        from spicesim.match import parse_spec
-        params = {**parse_spec(source["spec"]).overrides, "base_aggression": 0.432123}
-        params.pop("first_store_fallback", None)
-        guarded = {**params, "first_store_fallback": True}
-        # Give this fixture a slot even when the real priority seeds fill the league.
-        roster.insert(0, {"name": "seed-guarded", "training_seed": True, "spec": native_spec(guarded)})
-        population = initial_population(roster, 4)
-        member = next(member for member in population if member.name == "seed-guarded")
-        self.assertEqual(member.params, guarded)
-        self.assertNotEqual(member.fingerprint, Member("old", "spice", params).fingerprint)
-        table = [{"name": "seed-guarded"}] + [{"name": member.name} for member in population
-                                               if member.name != "seed-guarded"]
-        controls = [member for member in population if member.name in ("spice-sniper2", "evo-G10-06")]
-        children = breed(population, table, controls, 2, 17)
-        self.assertEqual(next(member for member in children if member.name == "seed-guarded").params, guarded)
-
-    def test_comparison_keeps_twenty_players_four_weak_and_four_matching_pairs(self):
-        population = initial_population(json.loads((TRAINING / "roster.json").read_text()), 4)
-        ranked = sorted(population, key=lambda member: (member.kind != "spice",
-                                                       member.name in ("spice-sniper2", "evo-G10-06")))
-        with tempfile.TemporaryDirectory() as temporary:
-            source = Path(temporary)
-            snapshot_population(population, source / "iteration-01")
-            snapshot_population(population, source / "iteration-02")
-            write_json(source / "progress.json", {"status": "complete"})
-            write_json(source / "summary.json", {"rounds": [{"iteration": 2, "table": [
-                {"name": member.name, "kind": member.kind} for member in ranked]}]})
-            selected, pairs = build_population(source)
-        self.assertEqual(len(selected), 20)
-        self.assertEqual(sum(member.kind == "weak" for member in selected), 4)
-        by_name = {member.name: member for member in selected}
-        self.assertEqual(len(pairs), 4)
-        for guard, base in pairs:
-            self.assertEqual(by_name[guard].params, {**by_name[base].params, "first_store_fallback": True})
-        self.assertTrue({"spice-sniper2", "evo-G10-06"} <= set(by_name))
 
     def test_regular_bid_cap_uses_actual_cash_and_server_limit(self):
         manager, round_ = self.manager(False)

@@ -3,7 +3,7 @@
 Acest director conține scripturile necesare pentru a porni un server **SpiceRush** accesibil în rețeaua locală (WiFi/LAN) — **legat pe `0.0.0.0:<PORT>`, nu pe `localhost`** — astfel încât echipa noastră și o echipă adversă să își poată conecta boții în același meci (până la **10 boți per echipă**, **maxim 20 de boți** în total).
 
 - [lan_server.py](file:///home/alex/Code/hack-2026/SpiceRush/lan-server/lan_server.py) — pornește `game-server` pe toate interfețele de rețea (`0.0.0.0`), încarcă harta cu 40 de outposturi, creează până la `10 + 10` echipe cu chei API unice, publică un meci cu licitație `SEQUENTIAL` (500 de tickuri implicit) și oferă control interactiv din terminal.
-- [run_team_bots.py](file:///home/alex/Code/hack-2026/SpiceRush/lan-server/run_team_bots.py) — lansează până la 10 boți de pe PC-ul nostru (implicit `spicebot` cu setările recomandate pentru 500 de tickuri) folosind fișierul de chei generat.
+- [run_team_bots.py](file:///home/alex/Code/hack-2026/SpiceRush/lan-server/run_team_bots.py) — lansează până la 10 boți de pe PC-ul nostru (implicit `spicebot` cu modelul [final-sniper.json](file:///home/alex/Code/hack-2026/SpiceRush/pybot/models/final-sniper.json)) folosind fișierul de chei generat.
 
 ---
 
@@ -120,7 +120,7 @@ Răspuns așteptat: `{"status":"UP"}` (sau status HTTP `200`).
 python3 lan-server/run_team_bots.py --keys lan-server/.state/team-a-keys.json
 ```
 
-Comanda pornește automat toți boții din `team-a-keys.json` (implicit 10 instanțe `spicebot` cu presetul validat pentru 500 de tickuri și licitație `SEQUENTIAL`).
+Comanda pornește automat toți boții din `team-a-keys.json` (implicit 10 instanțe `spicebot` cu modelul [final-sniper.json](file:///home/alex/Code/hack-2026/SpiceRush/pybot/models/final-sniper.json) și licitație `SEQUENTIAL`).
 
 Alte exemple utile:
 ```bash
@@ -130,8 +130,8 @@ python3 lan-server/run_team_bots.py --keys lan-server/.state/team-a-keys.json --
 # Păstrează boții porniți între mai multe meciuri consecutive (când hostul rulează comanda `new`)
 python3 lan-server/run_team_bots.py --keys lan-server/.state/team-a-keys.json --persist
 
-# Folosește Playbot V4 în loc de spicebot
-python3 lan-server/run_team_bots.py --keys lan-server/.state/team-a-keys.json --bot playbot-v4
+# Folosește modelul alternativ final.json (fără auction sniping)
+python3 lan-server/run_team_bots.py --keys lan-server/.state/team-a-keys.json --model pybot/models/final.json
 
 # Salvează logurile fiecărui bot separat
 python3 lan-server/run_team_bots.py --keys lan-server/.state/team-a-keys.json --log-dir lan-server/.state/bot-logs
@@ -140,9 +140,7 @@ python3 lan-server/run_team_bots.py --keys lan-server/.state/team-a-keys.json --
 Pentru un singur `spicebot` pornit manual:
 ```bash
 cd pybot
-python3 -m spicebot --server http://<IP_HOST>:<PORT> --api-key <UNA_DIN_CHEILE_TEAM_A> --playing-ticks 500 \
-  --base-aggression 0.35 --second-store-aggression 0.15 --snipe-window-s 2.314 \
-  --shade-bids --min-budget-frac 0.1 --skip-ratio 0 --reserve-scale 0.3 --preferred-duration 50
+python3 -m spicebot --model models/final-sniper.json --server http://<IP_HOST>:<PORT> --api-key <UNA_DIN_CHEILE_TEAM_A> --playing-ticks 500
 ```
 
 ---
