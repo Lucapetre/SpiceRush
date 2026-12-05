@@ -21,7 +21,7 @@ import sys
 import time
 
 from .distributed import Coordinator, TOKEN_ENV, make_payload, source_manifest
-from .evolve import Member, make_scenarios, play_scenario, snapshot_population, summarize, write_json
+from .evolve import Member, make_scenarios, parse_starting_cash, play_scenario, snapshot_population, summarize, write_json
 from .maps import coverage, load_map
 from .tournament import TRAINING
 
@@ -124,7 +124,9 @@ def run_validation(args) -> Path:
     ticks = ([int(value) for value in args.tick_list.split(",")] if args.tick_list
              else training["manifest"]["tick_list"])
     seed = args.seed if args.seed is not None else training["manifest"]["seed"] + 1_000_000
-    scenarios = make_scenarios(args.games, seed, ticks, seen)
+    starting_cash = (args.starting_cash if args.starting_cash is not None
+                     else training['manifest'].get('starting_cash', [100_000]))
+    scenarios = make_scenarios(args.games, seed, ticks, seen, starting_cash)
     started = datetime.now(timezone.utc)
     directory = (args.out or TRAINING / "validations" / started.strftime("%Y%m%dT%H%M%SZ")).resolve()
     directory.mkdir(parents=True, exist_ok=False)
@@ -138,6 +140,7 @@ def run_validation(args) -> Path:
                 "auction_strategy": "SEQUENTIAL",
                 "weak_bots": sum(member.kind == "weak" for member in population),
                 "seed": seed, "tick_list": ticks, "excluded_training_maps": sorted(excluded),
+                "starting_cash": starting_cash,
                 "metric": "DNQ count ascending, then qualified net worth descending; raw net worth also reported",
                 "ci95_method": "paired percentile bootstrap, 4000 samples; no multiple-comparison adjustment",
                 "workers": args.workers,
@@ -190,7 +193,7 @@ def run_validation(args) -> Path:
             results.sort(key=lambda result: result["index"])
             overall = report(results, population, candidates, controls)
             groups = {}
-            for key in ("auction_strategy", "public_prices"):
+            for key in ("auction_strategy", "public_prices", "starting_balance"):
                 groups[key] = {}
                 for value in sorted({result["config"][key] for result in results}):
                     subset = [result for result in results if result["config"][key] == value]
@@ -224,6 +227,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="mixed: finalists plus old opponents; final: unchanged final training population")
     parser.add_argument("--finalists", type=int, default=4, help="number of finalists fixed before validation")
     parser.add_argument("--games", type=int, default=200)
+    parser.add_argument("--starting-cash", type=parse_starting_cash,
+                        help="one amount or comma-separated amounts; defaults to the training session")
     parser.add_argument("--tick-list", help="comma-separated ticks; defaults to the training durations")
     parser.add_argument("--seed", type=int, help="defaults to training seed + 1000000")
     parser.add_argument("--workers", type=int, default=min(8, mp.cpu_count()))
@@ -237,6 +242,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if not 10 <= args.games <= 1000 or not 1 <= args.finalists <= 14 or args.workers < 0:
         parser.error("require 10-1000 games, 1-14 finalists and workers >= 0")
+    if args.starting_cash is not None and args.games < len(args.starting_cash):
+        parser.error("--games must be at least the number of starting cash amounts")
     if args.workers == 0 and not args.listen:
         parser.error("--workers 0 requires --listen and remote workers")
     if (not math.isfinite(args.lease_seconds) or args.lease_seconds <= 0 or args.max_attempts < 1

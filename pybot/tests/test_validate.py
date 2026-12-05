@@ -1,5 +1,6 @@
 """Frozen validation leagues, held-out maps, paired evidence and result persistence."""
 import copy
+from collections import Counter
 from contextlib import redirect_stdout, redirect_stderr
 from dataclasses import asdict
 from io import StringIO
@@ -35,10 +36,10 @@ def saved_session(directory):
         write_json(source / f"iteration-{generation:02d}" / "roster.json",
                    [{**asdict(member), "spec": "evo:/missing/on/this/pc.json"} for member in members])
         write_json(source / f"iteration-{generation:02d}" / "scenarios.json",
-                   make_scenarios(10, 41 + generation, [2], set()))
+                   make_scenarios(10, 41 + generation, [2], set(), [50000, 200000]))
     write_json(source / "summary.json", {
         "manifest": {"iterations": 2, "controls": ["spice-sniper2", "evo-G10-06"],
-                     "seed": 41, "tick_list": [2]},
+                     "seed": 41, "tick_list": [2], "starting_cash": [50000, 200000]},
         "rounds": [{"iteration": 1, "table": first_table}, {"iteration": 2, "table": final_table}]})
     write_json(source / "progress.json", {"status": "complete"})
     return source
@@ -118,11 +119,15 @@ class ValidationTests(unittest.TestCase):
             maps = {scenario["map_spec"] for _, scenario in jobs}
             self.assertFalse(maps & excluded)
             self.assertEqual(len(maps), 10)
+            self.assertEqual(Counter(scenario["config"]["starting_balance"] for _, scenario in jobs),
+                             {50000: 5, 200000: 5})
             self.assertEqual({scenario["config"]["auction_strategy"] for _, scenario in jobs}, {"SEQUENTIAL"})
             self.assertEqual(len(list((out / "matches").glob("*.json"))), 10)
             summary = json.loads((out / "summary.json").read_text())
             self.assertEqual(summary["games"], 10)
             self.assertEqual(summary["manifest"]["primary_candidate"], "new-0")
+            self.assertEqual(summary["manifest"]["starting_cash"], [50000, 200000])
+            self.assertEqual(set(summary["groups"]["starting_balance"]), {"50000", "200000"})
             self.assertTrue(summary["comparisons"])
             self.assertEqual(sum(group["games"] for group in summary["groups"]["auction_strategy"].values()), 10)
             self.assertEqual(json.loads((out / "progress.json").read_text())["status"], "complete")

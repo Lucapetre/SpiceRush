@@ -109,6 +109,7 @@ class FallbackTests(unittest.TestCase):
         source = next(row for row in roster if row.get("training_seed"))
         from spicesim.match import parse_spec
         params = {**parse_spec(source["spec"]).overrides, "base_aggression": 0.432123}
+        params.pop("first_store_fallback", None)
         guarded = {**params, "first_store_fallback": True}
         roster.append({"name": "seed-guarded", "training_seed": True, "spec": native_spec(guarded)})
         population = initial_population(roster, 4)
@@ -140,6 +141,16 @@ class FallbackTests(unittest.TestCase):
         for guard, base in pairs:
             self.assertEqual(by_name[guard].params, {**by_name[base].params, "first_store_fallback": True})
         self.assertTrue({"spice-sniper2", "evo-G10-06"} <= set(by_name))
+
+    def test_regular_bid_cap_uses_actual_cash_and_server_limit(self):
+        manager, round_ = self.manager(False)
+        manager.store_value.return_value = (1000000, 50)
+        manager.future_threshold.return_value = None
+        for balance, expected in ((1500, 0), (5000, 3000), (50000, 48000), (200000, 198000)):
+            manager.bot.balance = balance
+            self.assertEqual(manager.cap_for(round_), expected)
+        manager.bot.world.auction_settings["maxBid"] = 10000
+        self.assertEqual(manager.cap_for(round_), 10000)
 
 
 if __name__ == "__main__":

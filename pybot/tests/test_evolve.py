@@ -1,5 +1,6 @@
 """Training constraints, reproducibility, selection and deliberately weak bots."""
 from dataclasses import asdict
+from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
@@ -66,6 +67,30 @@ class EvolutionLeagueTests(unittest.TestCase):
         scenarios = make_scenarios(400, 19, [500], set())
         self.assertEqual(len(scenarios), 400)
         self.assertEqual(len({game["map_spec"] for game in scenarios}), 400)
+
+    def test_cash_levels_are_balanced_without_changing_map_or_match_seeds(self):
+        original = make_scenarios(31, 19, [500], set())
+        varied = make_scenarios(31, 19, [500], set(), [50000, 100000, 200000])
+        counts = Counter(game["config"]["starting_balance"] for game in varied)
+        self.assertEqual(set(counts), {50000, 100000, 200000})
+        self.assertLessEqual(max(counts.values()) - min(counts.values()), 1)
+        self.assertEqual(varied, make_scenarios(31, 19, [500], set(), [50000, 100000, 200000]))
+        for baseline, changed in zip(original, varied):
+            changed["config"]["starting_balance"] = 100000
+            self.assertEqual(changed, baseline)
+        self.assertEqual(original, make_scenarios(31, 19, [500], set(), [100000]))
+
+    def test_cli_accepts_cash_values_and_rejects_invalid_amounts(self):
+        with patch("spicesim.evolve.run_training") as training:
+            for text, expected in (("100000", [100000]), ("50000,100000,200000", [50000, 100000, 200000]),
+                                   ("0", [0]), ("100000,100000", [100000])):
+                self.assertEqual(main(["--starting-cash", text]), 0)
+                self.assertEqual(training.call_args.args[0].starting_cash, expected)
+            training.reset_mock()
+            for text in ("", "-1", "10.5", "100000,", "9223372036854775808"):
+                with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                    main(["--starting-cash", text])
+            training.assert_not_called()
 
     def test_training_and_validation_scenarios_use_only_sequential_auctions(self):
         scenarios = make_scenarios(100, 19, [500], set())
@@ -158,11 +183,11 @@ class EvolutionLeagueTests(unittest.TestCase):
         roster = json.loads((TRAINING / "roster.json").read_text())
         population = initial_population(roster, 4)
         by_name = {member.name: member for member in population}
-        for name in ("seed-G10-C10-spice", "seed-guard-G10-C10-spice",
+        for name in ("seed-latest-base-G10-C15-spice", "seed-latest-G10-C15-spice",
                      "seed-tuned500", "seed-tuned500-guard"):
             self.assertIn(name, set(by_name))
-        base = by_name["seed-G10-C10-spice"]
-        guard = by_name["seed-guard-G10-C10-spice"]
+        base = by_name["seed-latest-base-G10-C15-spice"]
+        guard = by_name["seed-latest-G10-C15-spice"]
         self.assertEqual(guard.params, {**base.params, "first_store_fallback": True})
         fixed_names = {row["name"] for row in roster if row.get("training_control")} | set(CONTROL_NAMES)
         controls = [member for member in population if member.name in fixed_names]
@@ -171,6 +196,8 @@ class EvolutionLeagueTests(unittest.TestCase):
         self.assertTrue(fixed_names <= {member.name for member in children})
 
     def test_training_saves_fixed_pair_comparisons_and_dnq_aware_selection(self):
+        baseline_name = next(row["name"] for row in json.loads((TRAINING / "roster.json").read_text())
+                             if row.get("training_control") and row.get("fallback_variant") == "baseline")
         class Pool:
             def __enter__(self):
                 return self
@@ -182,7 +209,7 @@ class EvolutionLeagueTests(unittest.TestCase):
                 for roster, scenario in assignments:
                     teams = []
                     for i, row in enumerate(roster):
-                        dnq = row["name"] == "seed-G10-C10-spice" and scenario["index"] == 1
+                        dnq = row["name"] == baseline_name and scenario["index"] == 1
                         teams.append({"team": row["name"], "score": 100000 if dnq else 1000000 - i,
                                       "rank": i + 1, "dnq": dnq, "paid_auction": 1})
                     yield {**scenario, "teams": teams, "wall_s": 1}
@@ -191,10 +218,12 @@ class EvolutionLeagueTests(unittest.TestCase):
             out = Path(temporary) / "run"
             with patch("spicesim.evolve.mp.get_context", return_value=SimpleNamespace(Pool=lambda n: Pool())), \
                     redirect_stdout(StringIO()):
-                self.assertEqual(main(["--games", "10", "--iterations", "2", "--out", str(out)]), 0)
+                self.assertEqual(main(["--games", "10", "--iterations", "2", "--starting-cash", "50000,200000",
+                                       "--out", str(out)]), 0)
             summary = json.loads((out / "summary.json").read_text())
             self.assertEqual(len(summary["manifest"]["controls"]), 4)
             self.assertEqual(len(summary["manifest"]["fallback_pairs"]), 1)
+            self.assertEqual(summary["manifest"]["starting_cash"], [50000, 200000])
             for generation in (1, 2):
                 comparisons = json.loads((out / f"iteration-{generation:02d}/fallback-comparison.json").read_text())
                 self.assertEqual(comparisons[0]["baseline_dnq"], 1)
@@ -202,6 +231,9 @@ class EvolutionLeagueTests(unittest.TestCase):
                 table = summary["rounds"][generation - 1]["table"]
                 dnq_counts = [row["dnq"] for row in table]
                 self.assertEqual(dnq_counts, sorted(dnq_counts))
+                cash_groups = summary["rounds"][generation - 1]["by_starting_cash"]
+                self.assertEqual({key: value["games"] for key, value in cash_groups.items()},
+                                 {"50000": 5, "200000": 5})
 
     def test_population_snapshots_preserve_models_and_native_settings(self):
         population = self.population()

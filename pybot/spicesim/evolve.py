@@ -126,7 +126,25 @@ def snapshot_population(population: list[Member], directory: Path) -> list[dict]
     return rows
 
 
-def make_scenarios(n: int, seed: int, ticks: list[int], seen: set[int]) -> list[dict]:
+def parse_starting_cash(text: str) -> list[int]:
+    try:
+        values = list(dict.fromkeys(int(value) for value in text.split(",")))
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("starting cash must be comma-separated integers") from error
+    if not values or any(value < 0 or value > 2**63 - 1 for value in values):
+        raise argparse.ArgumentTypeError("starting cash must be between 0 and 9223372036854775807")
+    return values
+
+
+def make_scenarios(n: int, seed: int, ticks: list[int], seen: set[int],
+                   starting_cash: list[int] | None = None) -> list[dict]:
+    amounts = starting_cash if starting_cash is not None else [100_000]
+    if (not amounts or any(type(value) is not int or not 0 <= value <= 2**63 - 1 for value in amounts)
+            or 0 < n < len(amounts)):
+        raise ValueError("need valid starting cash amounts and at least one match per amount")
+    cash_schedule = [amounts[i % len(amounts)] for i in range(n)]
+    # Cash assignment does not perturb existing map, auction or visibility seeds.
+    random.Random(f"{seed}:starting-cash").shuffle(cash_schedule)
     rng = random.Random(seed)
     scenarios = []
     for i in range(n):
@@ -138,6 +156,7 @@ def make_scenarios(n: int, seed: int, ticks: list[int], seen: set[int]) -> list[
         # Preserve the map/seed sequence of saved runs after removing mode randomization.
         rng.random()
         cfg = GameConfig(playing_ticks=playing_ticks, auction_strategy="SEQUENTIAL",
+                         starting_balance=cash_schedule[i],
                          public_prices=rng.random() < 0.2)
         scenarios.append({"index": i + 1, "map_spec": f"tribal:{map_seed}:40",
                           "seed": rng.randrange(10**9), "config": asdict(cfg)})
@@ -169,6 +188,14 @@ def summarize(results: list[dict], population: list[Member]) -> list[dict]:
                      "wins": sum(game["rank"] == 1 for game in games),
                      "paid": statistics.mean(game["paid_auction"] for game in games)})
     return sorted(rows, key=selection_key)
+
+
+def summarize_by_starting_cash(results: list[dict], population: list[Member]) -> dict:
+    groups = {}
+    for amount in sorted({result["config"]["starting_balance"] for result in results}):
+        games = [result for result in results if result["config"]["starting_balance"] == amount]
+        groups[str(amount)] = {"games": len(games), "table": summarize(games, population)}
+    return groups
 
 
 def breed(population: list[Member], table: list[dict], controls: list[Member], generation: int, seed: int) -> list[Member]:
@@ -228,6 +255,7 @@ def run_training(args) -> Path:
     manifest = {"started_at": started.isoformat(), "pid": os.getpid(), "python": sys.version,
                 "iterations": args.iterations, "games_per_iteration": args.games, "teams": 20,
                 "outposts": 40, "weak_bots": args.weak_bots, "tick_list": ticks, "seed": args.seed,
+                "starting_cash": args.starting_cash, "cash_assignment": "balanced across matches in each iteration",
                 "auction_strategy": "SEQUENTIAL",
                 "seed_models": [row["name"] for row in roster if row.get("training_seed")
                                 and any(member.name == row["name"] for member in population)],
@@ -244,7 +272,7 @@ def run_training(args) -> Path:
     write_json(directory / "progress.json", progress)
     print(f"Training directory: {directory}", flush=True)
     print(f"{args.iterations} iterations x {args.games} maps; 20 bots, 40 outposts, "
-          f"{args.weak_bots} weak; ticks {ticks}; auctions SEQUENTIAL", flush=True)
+          f"{args.weak_bots} weak; ticks {ticks}; cash {args.starting_cash}; auctions SEQUENTIAL", flush=True)
     print(f"Starting models: {', '.join(member.name for member in population)}", flush=True)
     seen, rounds = set(), []
     t0 = time.perf_counter()
@@ -262,7 +290,7 @@ def run_training(args) -> Path:
         for generation in range(1, args.iterations + 1):
             round_dir = directory / f"iteration-{generation:02d}"
             rows = snapshot_population(population, round_dir)
-            scenarios = make_scenarios(args.games, args.seed + generation * 1009, ticks, seen)
+            scenarios = make_scenarios(args.games, args.seed + generation * 1009, ticks, seen, args.starting_cash)
             for scenario in scenarios:
                 game_map = load_map(scenario["map_spec"])
                 write_json(round_dir / "maps" / f"{scenario['index']:02d}.json",
@@ -301,7 +329,14 @@ def run_training(args) -> Path:
                            for pair in fallback_pairs]
             if comparisons:
                 write_json(round_dir / "fallback-comparison.json", comparisons)
-            rounds.append({"iteration": generation, "table": table, "fallback_comparisons": comparisons})
+            cash_groups = summarize_by_starting_cash(results, population)
+            for amount, group in cash_groups.items():
+                games = [result for result in results if result["config"]["starting_balance"] == int(amount)]
+                group["fallback_comparisons"] = [paired_comparison(games, pair["fallback"], pair["baseline"])
+                                                   for pair in fallback_pairs]
+            write_json(round_dir / "by-starting-cash.json", cash_groups)
+            rounds.append({"iteration": generation, "table": table, "fallback_comparisons": comparisons,
+                           "by_starting_cash": cash_groups})
             best_row = next(row for row in table if row["kind"] != "weak")
             best = next(member for member in population if member.name == best_row["name"])
             write_json(directory / "best.json", {**asdict(best), "metrics": best_row, "iteration": generation})
@@ -338,6 +373,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--roster", type=Path, default=TRAINING / "roster.json")
     parser.add_argument("--iterations", type=int, default=3)
     parser.add_argument("--games", type=int, default=16)
+    parser.add_argument("--starting-cash", type=parse_starting_cash, default=[100_000],
+                        help="cash per team, or comma-separated amounts balanced across matches")
     parser.add_argument("--weak-bots", type=int, default=4)
     parser.add_argument("--tick-list", default="500")
     parser.add_argument("--workers", type=int, default=min(8, mp.cpu_count()))
@@ -352,6 +389,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.iterations < 1 or not 10 <= args.games <= 400 or not 0 <= args.weak_bots <= 5 or args.workers < 0:
         parser.error("require iterations >= 1, 10-400 games, 0-5 weak bots and workers >= 0")
+    if args.games < len(args.starting_cash):
+        parser.error("--games must be at least the number of starting cash amounts")
     if args.workers == 0 and not args.listen:
         parser.error("--workers 0 requires --listen and remote workers")
     if (not math.isfinite(args.lease_seconds) or args.lease_seconds <= 0 or args.max_attempts < 1

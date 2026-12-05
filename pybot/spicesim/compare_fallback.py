@@ -17,7 +17,7 @@ from pathlib import Path
 import time
 
 from .distributed import Coordinator, TOKEN_ENV, execute_payload, make_payload, source_manifest, validate_result
-from .evolve import (CONTROL_NAMES, Member, initial_population, make_scenarios, snapshot_population,
+from .evolve import (CONTROL_NAMES, Member, initial_population, make_scenarios, parse_starting_cash, snapshot_population,
                      summarize, write_json)
 from .fitness import paired_samples
 from .tournament import TRAINING
@@ -75,14 +75,18 @@ def play(payload):
 def run_comparison(args) -> Path:
     session = args.session.resolve()
     population, pairs = build_population(session)
+    source_manifest_data = json.loads((session / 'manifest.json').read_text())
+    starting_cash = (args.starting_cash if args.starting_cash is not None
+                     else source_manifest_data.get('starting_cash', [100_000]))
+    if args.games < len(starting_cash):
+        raise ValueError('Need at least one map per starting cash amount')
     out = (args.out or TRAINING / 'comparisons' / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ-paired-fallback')).resolve()
     out.mkdir(parents=True, exist_ok=False)
     rows = snapshot_population(population, out)
-    by_name = {row['name']: row for row in rows}
     seen = set()
     for path in session.glob('iteration-*/scenarios.json'):
         seen.update(int(row['map_spec'].split(':')[1]) for row in json.loads(path.read_text()))
-    maps = make_scenarios(args.games, args.seed, [500], seen)
+    maps = make_scenarios(args.games, args.seed, [500], seen, starting_cash)
     jobs = []
     for map_index, original in enumerate(maps, 1):
         original['config']['public_prices'] = False
@@ -97,6 +101,7 @@ def run_comparison(args) -> Path:
                 'source_sha256': source_manifest(), 'players': 20, 'outposts': 40, 'weak_bots': 4,
                 'playing_ticks': 500, 'auction_strategy': 'SEQUENTIAL', 'seed': args.seed,
                 'maps': args.games, 'total_matches': len(jobs), 'workers': args.workers,
+                'starting_cash': starting_cash,
                 'selection': 'DNQ first, then qualified net worth', 'remote': bool(args.listen)}
     write_json(out / 'manifest.json', manifest)
     write_json(out / 'scenarios.json', [job['scenario'] for job in jobs])
@@ -135,15 +140,23 @@ def run_comparison(args) -> Path:
             baseline = {row['map_index']: row for row in results if row['variant'] == 'baseline'}
             treatments = {(row['map_index'], row['target']): row for row in results if row['variant'] == 'fallback'}
             comparisons = []
+            by_cash = {}
             for guard, base in pairs:
                 a, b = [], []
                 for map_index in sorted(baseline):
                     b.append(next(team for team in baseline[map_index]['teams'] if team['team'] == base))
                     a.append(next(team for team in treatments[map_index, base]['teams'] if team['team'] == base))
                 comparisons.append(paired_samples(a, b, guard, base))
+                for amount in sorted({row['config']['starting_balance'] for row in baseline.values()}):
+                    indices = [i for i in sorted(baseline) if baseline[i]['config']['starting_balance'] == amount]
+                    original = [next(t for t in baseline[i]['teams'] if t['team'] == base) for i in indices]
+                    treatment = [next(t for t in treatments[i, base]['teams'] if t['team'] == base) for i in indices]
+                    group = by_cash.setdefault(str(amount), {'maps': len(indices), 'comparisons': []})
+                    group['comparisons'].append(paired_samples(treatment, original, guard, base))
             table = summarize(list(baseline.values()), population)
             selected = [row['name'] for row in table if row['kind'] != 'weak' and row['name'] not in CONTROL_NAMES][:4]
             write_json(out / 'summary.json', {'manifest': manifest, 'table': table, 'comparisons': comparisons,
+                                              'by_starting_cash': by_cash,
                                               'selected': selected, 'elapsed_s': time.perf_counter() - start})
         write_json(out / 'progress.json', {'status': 'complete', 'completed': len(results), 'total': len(jobs)})
     except BaseException as error:
@@ -161,6 +174,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--session', type=Path, default=TRAINING / 'sessions/20261205T105651Z')
     parser.add_argument('--games', type=int, default=20, help='1-400 fresh maps; five full matches per map')
+    parser.add_argument('--starting-cash', type=parse_starting_cash,
+                        help='one amount or a comma-separated list; defaults to the training session')
     parser.add_argument('--workers', type=int, default=min(8, mp.cpu_count()))
     parser.add_argument('--seed', type=int, default=20261212)
     parser.add_argument('--out', type=Path)
@@ -173,6 +188,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not 1 <= args.games <= 400 or args.workers < 0 or (not args.listen and args.workers == 0):
         parser.error('require 1-400 maps and positive workers, or --listen for remote-only execution')
+    if args.starting_cash is not None and args.games < len(args.starting_cash):
+        parser.error('--games must be at least the number of starting cash amounts')
     if (not math.isfinite(args.lease_seconds) or args.lease_seconds <= 0 or args.max_attempts < 1
             or not math.isfinite(args.worker_timeout) or args.worker_timeout < 0
             or not math.isfinite(args.assist_after) or (args.assist_after < 0 and args.assist_after != -1)):
