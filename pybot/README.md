@@ -242,3 +242,61 @@ lucrătorii conectați se opresc. Un lucrător deconectat continuă implicit
 să aștepte reconectarea. Actualizează codul și repornește toate PC-urile
 împreună înainte de o sesiune nouă; protocolul și hash-urile surselor trebuie
 să coincidă.
+
+## Validare pe hărți noi, cu mai multe PC-uri
+
+Validarea păstrează parametrii fixați pe toată durata evaluării. Implicit,
+`spicesim.validate` ia primii 4 finaliști din ultima iterație, păstrează cele
+două controale și completează până la 16 strategii cu cei mai bine clasați
+adversari din prima iterație. Adaugă cei 4 boți slabi originali: în sesiunea
+de mai jos sunt **4 finaliști noi + 12 boți vechi + 4 boți slabi**, pe hărți
+cu 40 de outposturi. Parametrii sunt citiți din snapshot-urile sesiunii,
+chiar dacă modelele curente sau componența de training s-au schimbat.
+
+Pe coordonator, din `pybot`:
+
+```bash
+python -m spicesim.validate --session spicesim/training/sessions/20261205T105651Z --games 200 --seed 20261206 --listen 0.0.0.0:8765 --token TOKEN_COMUN --workers 12
+```
+
+Pe fiecare PC suplimentar, comanda este aceeași ca la training:
+
+```bash
+python -m spicesim.worker --coordinator http://IP_COORDONATOR:8765 --token TOKEN_COMUN --workers 8 --name pc-2
+```
+
+Actualizează codul pe toate PC-urile înainte de pornire. Numărul de workeri,
+reconectarea și ajutorul între PC-uri funcționează ca la training. Pentru
+calcul exclusiv remote folosește `--workers 0` pe coordonator. Fără
+`--listen`, evaluarea rulează local cu numărul de procese din `--workers`.
+
+`--games` admite 10–1000 de meciuri, implicit 200, într-o singură evaluare
+cu populația fixă. Duratele jocurilor sunt preluate din training (500 de
+tickuri în exemplu); `--tick-list` le poate suprascrie. Toate hărțile din
+sesiunea de training sunt excluse explicit. Același seed reproduce
+scenariile pentru aceeași sesiune și configurație.
+
+Pentru evaluare cu **întreaga populație finală originală**, folosește
+`--field final` în locul amestecului implicit `--field mixed`. Rezultatele
+celor două componențe se interpretează separat: adversarii schimbă
+profitabilitatea. `--finalists N` schimbă numărul de finaliști urmăriți
+(implicit 4); în componența mixtă schimbă și numărul de locuri pentru boții vechi.
+
+Rezultatele ajung într-un director nou din `spicesim/training/validations/`:
+`summary.json`, progres, configurație, componență fixă, hărți și fiecare
+meci. Sesiunea de training nu este modificată. Raportul include:
+
+- net worth mediu, victorii, loc mediu și descalificări pentru fiecare bot;
+- comparații pe aceleași meciuri între finaliști și controale, plus între
+  câștigătorul trainingului și ceilalți finaliști;
+- intervale bootstrap de 95% pentru diferența medie de net worth;
+- rezultate separate după tipul licitației și vizibilitatea prețurilor.
+
+`primary_candidate` este câștigătorul trainingului, fixat înainte de
+evaluare. În comparațiile lui, `positive` înseamnă că întregul interval
+este peste zero; `inconclusive` înseamnă că mai sunt compatibile cu datele
+și un avantaj, și lipsa lui. Verifică și DNQ, și rezultatele pe tipuri de
+licitație. Intervalele nu sunt ajustate pentru comparații multiple;
+comparațiile secundare și grupele mici trebuie privite ca exploratorii.
+Nu regla parametrii după aceste hărți și apoi să le tratezi ca validare
+independentă; pentru următoarea confirmare folosește un seed nou.
