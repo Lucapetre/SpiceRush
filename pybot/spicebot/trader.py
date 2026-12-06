@@ -78,6 +78,9 @@ class Actions:
 
 
 class Trader:
+    # Price solver; the simulator's field opponents swap in a scheduled-price variant.
+    problem_cls = PriceProblem
+
     def __init__(self, bot: "Bot"):
         self.bot = bot
         self.reset()
@@ -266,6 +269,18 @@ class Trader:
         g = s.rating_discount
         annuity = g * (1 - g ** remaining) / (1 - g) if g < 1 else float(remaining)
         return 0.8 * margin * dcust * annuity * (0.4 if shelf_bound else 1.0) * scale
+
+    def cash_guarded(self, rv: float, volume: float, unit_cost: float, duration: int, cash: float) -> float:
+        """Scale the rating value down while free cash covers less than rating_cash_guard
+        restock contracts of `volume` units/tick. Units sold cheaply for rating are cash
+        missing for the next contract; while capital is short its growth is worth more."""
+        guard = self.bot.settings.rating_cash_guard
+        if guard <= 0 or rv <= 0:
+            return rv
+        need = guard * volume * unit_cost * max(1, duration)
+        if need <= 0 or cash >= need:
+            return rv
+        return rv * max(0.0, cash) / need
 
     def supply_options(self, t: int, last_tick: int):
         """(offered price, unit cost, supplier) for suppliers with free capacity."""
@@ -474,11 +489,15 @@ class Trader:
 
         # Unconstrained optimum: the price and volume we want to supply for.
         rv = self.rating_value(zones, r, t, d, res, plan_cost, p_ref, False)
-        unc = PriceProblem(zones, rules, d, res, r, rv, stock=None, unit_cost=plan_cost)
+        unc = self.problem_cls(zones, rules, d, res, r, rv, stock=None, unit_cost=plan_cost)
         pu, qu, _ = unc.best()
         if qu >= 0.95 * b.shelf:
             rv = self.rating_value(zones, r, t, d, res, plan_cost, pu, True)
             unc.rating_value = rv
+            pu, qu, _ = unc.best()
+        guarded = self.cash_guarded(rv, min(qu, b.shelf), plan_cost, d_use, cash)
+        if guarded != rv:
+            rv = unc.rating_value = guarded
             pu, qu, _ = unc.best()
         b.pu, b.qu = pu, min(qu, b.shelf)
 
@@ -487,8 +506,8 @@ class Trader:
         keep_cap = max(0, b.shelf - sched.get(t + 2, 0))
 
         def problem(stock: int) -> PriceProblem:
-            return PriceProblem(zones, rules, d, res, r, rv, stock=stock,
-                                leftover_value=v, keep_cap=keep_cap)
+            return self.problem_cls(zones, rules, d, res, r, rv, stock=stock,
+                                    leftover_value=v, keep_cap=keep_cap)
 
         # Cancel trick: a contract's last delivery costs keep_fraction * (1 + queue delay)
         # ticks of its price in lost refund. Take the refund unless those units earn more.

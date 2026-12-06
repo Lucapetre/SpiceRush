@@ -23,6 +23,15 @@ jocurile următoare).
 
 ## Modele salvate
 
+- [models/final-sniper-v3.json](models/final-sniper-v3.json) — **cea mai nouă versiune**
+  (**spice-lan-sniper-v3**): `final-sniper-v2` cu `rating_discount=0.998`,
+  `rating_cash_guard=0.5`, `premium_step=1` (licitația rămâne identică cu v2). Meciurile de
+  antrenament din `../logs/` arată că echipele țin prețul la ≈0,5 R până pe la tickul 300 și
+  termină cu rating 4–5; v2 ține ≈0,6 R tot jocul și ratingul îi scade spre 2. v3 investește
+  în rating după ce are capital de lucru (`rating_cash_guard` îl oprește să vândă stocul
+  aproape gratis imediat după licitație). Validare paired vs v2, câte 32 de jocuri, 0 DNQ:
+  `+493,322` (31–1) contra adversarilor `field:*`, `+433,103` (32–0) într-un câmp mixt
+  `field:*`/`model:*`/`rival:*`, `+142,768` (27–5) în câmpul standard fără `field:*` pe hărți tribal.
 - [models/final-sniper-v2.json](models/final-sniper-v2.json) — versiunea rafinată pe baza logurilor LAN
   (**spice-lan-sniper-v2**), care adaugă `queue_max_wait=3` peste `final-sniper`
   (`+35,723` holdout, 0 DNQ).
@@ -71,6 +80,18 @@ cd pybot
 python3 -m spicesim.match --map tribal:42:40 --ticks 500 \
   S1=model:models/final-sniper-v2.json S2=model:models/final-sniper.json \
   R1=rival:patient R2=rival:late W1=weak:random
+```
+
+Adversari calibrați pe meciurile de antrenament înregistrate (`../logs/`), cu
+stilurile lor de licitație și traseul lor de preț (≈0,5 R până pe la tickul 300,
+apoi urcare spre ≈0,65 R): `field:diana`, `field:stefan`, `field:ladder`,
+`field:penny`, `field:fixed` (detalii în [spicesim/fieldbots.py](spicesim/fieldbots.py)).
+
+```bash
+python3 -m spicesim.match --map tribal:7:40 --ticks 500 \
+  V3=model:models/final-sniper-v3.json V2=model:models/final-sniper-v2.json \
+  D1=field:diana D2=field:diana D3=field:diana S1=field:stefan S2=field:stefan \
+  L1=field:ladder L2=field:ladder P1=field:penny F1=field:fixed R1=rival:late
 ```
 
 Rulează suita de teste unitare și de paritate cu serverul Java:

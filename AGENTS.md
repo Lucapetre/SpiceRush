@@ -24,7 +24,7 @@ Guidance for anyone (people or coding agents) changing the bot, simulator, or LA
 | `game-server/` | The game server (Java, Spring Boot): the source of truth for the rules. Not changed for strategy work. |
 | `docs/GAME_MANUAL.md` | Game rules. |
 | `pybot/spicebot/` | The main Python bot (`final-sniper.json` and `final.json` under `pybot/models/`). |
-| `pybot/spicesim/` | Offline simulator (`engine.py`, `maps.py`, `runtime.py`, `match.py`, `opponents.py`). |
+| `pybot/spicesim/` | Offline simulator (`engine.py`, `maps.py`, `runtime.py`, `match.py`, `opponents.py`, `fieldbots.py`). |
 | `lan-server/` | LAN server launcher (`lan_server.py`), team bot launcher (`run_team_bots.py`), and Romanian setup guide. |
 | `playbot/tests/fixtures/simulation_parity.json` | Golden parity fixtures shared between `game-server/` and `pybot/tests/test_sim_parity.py`. |
 
@@ -41,5 +41,9 @@ cd game-server && mvn test -Dtest=OfflineSimulationParityTest # Java simulation 
   in `pybot/models/` only override some keys; unlisted keys use the code defaults. Add any new
   strategy option with a neutral default (old behaviour) and enable it via a flag or model JSON.
 - **Simulations are deterministic for a given seed.** Keep `spicesim` runs reproducible.
-- **Evaluate a change with paired games** against a mixed field (`rival:*`, `model:*`, `weak:*`),
-  SEQUENTIAL auctions, and check DNQ first before net worth.
+- **Evaluate a change with paired games** against a mixed field (`rival:*`, `model:*`, `field:*`,
+  `weak:*`), SEQUENTIAL auctions, and check DNQ first before net worth.
+- **Include `field:*` opponents** (`diana`, `stefan`, `ladder`, `penny`, `fixed`). They copy the
+  teams in the recorded practice games: their auction styles, and prices near 0.5 R that rise
+  only after tick ~300 to build rating. A field of our own models prices a flat ~0.6 R, so a
+  change that only wins there can still lose against the real teams.

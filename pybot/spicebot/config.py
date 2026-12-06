@@ -67,6 +67,7 @@ class Settings:
     endgame_harvest_ticks: int = 0     # final ticks to harvest profit instead of defending rating (0 = off)
     endgame_rating_scale: float = 0.0  # multiplier on rating_value during endgame_harvest_ticks
     queue_max_wait: int = 0            # ticks to wait before cancelling unactivated queued contract (0 = old rule)
+    rating_cash_guard: float = 0.0     # scale rating value down while cash < this many restock contracts (0 = off)
 
     persist: bool = False              # keep running for the next game after FINISHED
     log_level: str = "INFO"
@@ -82,7 +83,7 @@ AUCTION_FIELDS = ("base_aggression", "first_store_aggression", "second_store_agg
                   "uncontested_pickup", "alt_rank_scale", "snipe_end_fraction")
 TRADING_FIELDS = ("safety_stock", "preferred_duration", "cancel_trick", "rating_discount", "explore",
                   "queue_patience", "premium_step", "endgame_harvest_ticks", "endgame_rating_scale",
-                  "queue_max_wait")
+                  "queue_max_wait", "rating_cash_guard")
 HELP = {
     "auction_sniping": "open cheaply and reserve the bid cooldown for a final counterbid",
     "snipe_lead_ms": "milliseconds before the transport/clock safety boundary to send the final bid",
@@ -112,6 +113,9 @@ HELP = {
     "snipe_end_fraction": "ramp sniper jump fraction up toward this value on late or contested rounds (0 = off)",
     "queue_max_wait": "ticks to wait before cancelling an unactivated queued contract when queue_patience "
                       "is disabled (0 = legacy 2-tick / low-headroom rule)",
+    "rating_cash_guard": "while free cash covers less than this many full restock contracts, scale the "
+                         "value of rating down in proportion: grow working capital first, buy rating "
+                         "with low prices later (0 = off)",
 }
 
 

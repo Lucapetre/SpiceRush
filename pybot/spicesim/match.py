@@ -8,6 +8,8 @@ Agent specs:
   model:PATH.json           spicebot loaded from a saved model JSON (e.g. models/final-sniper.json)
   weak:idle|allin|random    deliberately poor training opponents
   rival:patient|late|penny|pressure|fast  LAN-inspired auction stress opponents
+  field:diana|stefan|ladder|penny|fixed   opponents calibrated on the recorded practice games
+                            (logs/): their auction styles and their low-then-rising prices
   NAME=SPEC                 the same, with an explicit team name
 """
 from __future__ import annotations
@@ -27,6 +29,7 @@ from spicebot.config import load_model
 from .engine import Engine, GameConfig, MapData
 from .maps import load_map
 from .runtime import AgentLogFilter, SpicebotAgent, VirtualTime, WeakbotAgent, install_virtual_time
+from .fieldbots import PROFILES as FIELD_PROFILES, FieldAgent
 from .opponents import PROFILES, RivalAgent
 
 PYBOT_DIR = Path(__file__).resolve().parents[1]
@@ -34,7 +37,7 @@ PYBOT_DIR = Path(__file__).resolve().parents[1]
 
 @dataclass
 class AgentSpec:
-    kind: str                    # "spice" | "rival" | "weak"
+    kind: str                    # "spice" | "rival" | "field" | "weak"
     overrides: dict = field(default_factory=dict)
     model_path: str | None = None
     name: str | None = None
@@ -51,6 +54,8 @@ class AgentSpec:
             return f"weak[{self.overrides['mode']}]"
         if self.kind == "rival":
             return f"rival[{self.overrides['profile']}]"
+        if self.kind == "field":
+            return f"field[{self.overrides['profile']}]"
         return self.kind
 
 
@@ -97,6 +102,11 @@ def parse_spec(text: str) -> AgentSpec:
         if profile not in PROFILES:
             raise ValueError(f"unknown rival profile: {profile}")
         return AgentSpec("rival", {"profile": profile}, name=name)
+    if kind == "field":
+        profile = rest or "diana"
+        if profile not in FIELD_PROFILES:
+            raise ValueError(f"unknown field profile: {profile}")
+        return AgentSpec("field", {"profile": profile}, name=name)
     if kind == "weak":
         mode = rest or "random"
         if mode not in WeakbotAgent.MODES:
@@ -160,6 +170,8 @@ def run_match(game_map: MapData, cfg: GameConfig, specs: list[AgentSpec], seed: 
             agents.append(SpicebotAgent(engine, name, vt, dict(sp.overrides), latency_ms))
         elif sp.kind == "rival":
             agents.append(RivalAgent(engine, name, vt, sp.overrides["profile"], latency_ms))
+        elif sp.kind == "field":
+            agents.append(FieldAgent(engine, name, vt, sp.overrides["profile"], latency_ms, seed))
         elif sp.kind == "weak":
             agents.append(WeakbotAgent(engine, name, vt, sp.overrides["mode"], latency_ms, seed))
         else:
