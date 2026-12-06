@@ -254,12 +254,18 @@ class Trader:
         remaining = self.bot.T - (t + 1)
         if remaining <= 0:
             return 0.0
+        s = self.bot.settings
+        scale = 1.0
+        if s.endgame_harvest_ticks > 0 and remaining < s.endgame_harvest_ticks:
+            if s.endgame_rating_scale <= 0.0:
+                return 0.0
+            scale = s.endgame_rating_scale
         margin = d * demand_fraction(p_ref, res) * max(0.0, p_ref - cost)
         dcust = sum(z.population * z.others_rating / (r + z.others_rating) ** 2
                     for z in zones if z.others_rating > 0)
-        g = self.bot.settings.rating_discount
+        g = s.rating_discount
         annuity = g * (1 - g ** remaining) / (1 - g) if g < 1 else float(remaining)
-        return 0.8 * margin * dcust * annuity * (0.4 if shelf_bound else 1.0)
+        return 0.8 * margin * dcust * annuity * (0.4 if shelf_bound else 1.0) * scale
 
     def supply_options(self, t: int, last_tick: int):
         """(offered price, unit cost, supplier) for suppliers with free capacity."""
@@ -451,6 +457,8 @@ class Trader:
                     # served first come, first served). Give up only when it can no
                     # longer deliver anything useful.
                     stuck = sup is None or no_future
+                elif s.queue_max_wait > 0:
+                    stuck = t - c.submitted >= s.queue_max_wait or sup is None or no_future
                 else:
                     stuck = t - c.submitted >= 2 or sup is None or sup.headroom < c.q or no_future
                 if stuck:

@@ -52,6 +52,9 @@ class Settings:
     auction_sniping: bool = False      # opt-in: cheap opening, then one deadline-aware counterbid
     snipe_lead_ms: int = 120           # extra time above transport/clock safety for the final bid
     snipe_cap_fraction: float = 1.0    # share of remaining economic cap used for the final jump
+    uncontested_pickup: bool = False   # opt-in: bid minBid in snipe window on uncontested profitable stores
+    alt_rank_scale: float = 0.0        # opt-in: shift future_threshold rank by share of rival slots
+    snipe_end_fraction: float = 0.0    # opt-in: ramp snipe fraction up to this under urgency/contention
 
     # --- trading strategy ---
     safety_stock: float = 0.12         # stock buffer as a share of forecast sales
@@ -61,6 +64,9 @@ class Settings:
     explore: bool = True               # tiny price dither to identify the demand curve
     queue_patience: bool = True        # keep a not-yet-activated contract while it can still deliver
     premium_step: int = 1              # supplier offer increase after a failed activation
+    endgame_harvest_ticks: int = 0     # final ticks to harvest profit instead of defending rating (0 = off)
+    endgame_rating_scale: float = 0.0  # multiplier on rating_value during endgame_harvest_ticks
+    queue_max_wait: int = 0            # ticks to wait before cancelling unactivated queued contract (0 = old rule)
 
     persist: bool = False              # keep running for the next game after FINISHED
     log_level: str = "INFO"
@@ -72,9 +78,11 @@ GAME_FIELDS = ("playing_ticks", "demand_per_customer", "elasticity_k", "fulfillm
 AUCTION_FIELDS = ("base_aggression", "first_store_aggression", "second_store_aggression", "value_haircut",
                   "bid_safety_ms", "snipe_window_s", "shade_bids", "shade_factor",
                   "min_budget_frac", "skip_ratio", "reserve_scale", "first_store_fallback",
-                  "auction_sniping", "snipe_lead_ms", "snipe_cap_fraction")
+                  "auction_sniping", "snipe_lead_ms", "snipe_cap_fraction",
+                  "uncontested_pickup", "alt_rank_scale", "snipe_end_fraction")
 TRADING_FIELDS = ("safety_stock", "preferred_duration", "cancel_trick", "rating_discount", "explore",
-                  "queue_patience", "premium_step")
+                  "queue_patience", "premium_step", "endgame_harvest_ticks", "endgame_rating_scale",
+                  "queue_max_wait")
 HELP = {
     "auction_sniping": "open cheaply and reserve the bid cooldown for a final counterbid",
     "snipe_lead_ms": "milliseconds before the transport/clock safety boundary to send the final bid",
@@ -94,6 +102,16 @@ HELP = {
                      "(below about 0.2 the bot runs short of working capital in long games)",
     "preferred_duration": "contract length when the server cap allows it; longer contracts make the "
                           "cancel trick cheaper per unit",
+    "endgame_harvest_ticks": "final ticks in which rating defense is scaled down to harvest maximum profit "
+                             "(0 = off)",
+    "endgame_rating_scale": "multiplier on rating_value during endgame_harvest_ticks (0.0 = ignore rating)",
+    "uncontested_pickup": "bid minBid in the snipe window on uncontested profitable stores even when "
+                          "selectivity/shading set cap=0",
+    "alt_rank_scale": "shift future_threshold rank down by round(alt_rank_scale * other_slots) to account "
+                      "for rival demand (0 = off)",
+    "snipe_end_fraction": "ramp sniper jump fraction up toward this value on late or contested rounds (0 = off)",
+    "queue_max_wait": "ticks to wait before cancelling an unactivated queued contract when queue_patience "
+                      "is disabled (0 = legacy 2-tick / low-headroom rule)",
 }
 
 

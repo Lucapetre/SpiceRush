@@ -32,7 +32,7 @@ python3 lan-server/lan_server.py --port 8080 --team-a-bots 10 --team-b-bots 10
 
 La pornire, scriptul:
 1. Pornește `game-server` pe `--server.address=0.0.0.0` și `--server.port=<PORT>` (inclusiv actuatorul `/health` pe același port).
-2. Încarcă harta implicită de competiție ([random-forty-outposts-seed-42.zip](file:///home/alex/Code/hack-2026/SpiceRush/maps/random-forty-outposts-seed-42.zip) — 40 de outposturi).
+2. Folosește harta built-in `Default` a serverului (sau încarcă o arhivă custom dacă pasezi `--map /cale/catre/harta.zip`).
 3. Creează chei unice pentru `OurTeam-01..10` și `RivalTeam-01..10`.
 4. Salvează cheile în `lan-server/.state/` (director ignorat de Git):
    - `lan-server/.state/team-a-keys.json` — doar cheile echipei noastre;
@@ -54,7 +54,7 @@ La pornire, scriptul:
 | `--tick-ms` | `2000` | Intervalul dintre tickuri (ms). `500 × 2000 ms ≈ 16.7 min` + licitația. |
 | `--auction-seconds` | `10` | Durata unei runde de licitație secvențială (secunde). |
 | `--starting-balance` | `100000` | Bugetul de start pentru fiecare bot. |
-| `--map` | `maps/random-forty-outposts-seed-42.zip` | Arhiva ZIP a hărții (40 outposturi pentru 20 boți × 2 magazine). |
+| `--map` | `None` (built-in `Default`) | Arhivă `.zip` opțională de urcat pe server (ex: `--map /cale/harta.zip`). |
 | `--auto-start` | oprit | Pornește automat licitația când toți boții așteptați sunt conectați. |
 | `--verbose` | oprit | Afișează și logurile Spring Boot direct în consolă. |
 | `--offline` | oprit | Trimite `-o` la `mvn` (folosește doar cache-ul local `~/.m2`). |

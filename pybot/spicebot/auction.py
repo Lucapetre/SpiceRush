@@ -141,25 +141,27 @@ class AuctionManager:
                     ids.add(sid)
         return ids
 
-    def scarcity(self) -> float:
-        """Store slots rivals can still fill per store still to be auctioned.
-        Below 1 there are more stores than rival demand: we can be picky."""
+    def other_slots(self) -> int:
+        """Total remaining store slots across all rival teams."""
         bot = self.bot
         w = bot.world
         teams = len(w.participants) or (bot.settings.expected_teams or 10)
         max_s = self.max_stores()
-        closed = self._closed_store_ids()
-        owned_by: dict[str, int] = {}
-        for st in w.stores.values():
-            if st.owner:
-                owned_by[st.owner] = owned_by.get(st.owner, 0) + 1
         if w.participants:
-            other_slots = sum(max(0, max_s - owned_by.get(t, 0)) for t in w.participants
-                              if t != bot.team_name)
-        else:
-            other_slots = (teams - 1) * max_s
-        remaining = max(1, len(w.stores) - len(closed))
-        return other_slots / remaining
+            owned_by: dict[str, int] = {}
+            for st in w.stores.values():
+                if st.owner:
+                    owned_by[st.owner] = owned_by.get(st.owner, 0) + 1
+            return sum(max(0, max_s - owned_by.get(t, 0)) for t in w.participants
+                       if t != bot.team_name)
+        return (teams - 1) * max_s
+
+    def scarcity(self) -> float:
+        """Store slots rivals can still fill per store still to be auctioned.
+        Below 1 there are more stores than rival demand: we can be picky."""
+        closed = self._closed_store_ids()
+        remaining = max(1, len(self.bot.world.stores) - len(closed))
+        return self.other_slots() / remaining
 
     def others_fraction(self) -> float:
         """Probability that another store we have not seen closed ends up owned."""
@@ -238,9 +240,12 @@ class AuctionManager:
         if not unseen:
             return None
         known = [self.store_value(st.id)[0] for st in unseen if st.zone_ids]
+        alt_scale = self.bot.settings.alt_rank_scale
         if len(known) == len(unseen):
             known.sort(reverse=True)
-            return known[min(slots, len(known)) - 1]
+            shift = round(alt_scale * self.other_slots()) if alt_scale > 0 else 0
+            idx = min(len(known) - 1, max(0, slots - 1 + shift))
+            return known[idx]
         sample = known + [self.store_value(w.store_by_name[n])[0] for n in seen if n in w.store_by_name]
         shelf = self.average_shelf()
         for zid in w.zones:
@@ -250,7 +255,8 @@ class AuctionManager:
         if not sample:
             return None
         sample.sort()
-        q = 1.0 - slots / (remaining_after + 1.0)
+        effective_slots = slots + (alt_scale * self.other_slots() if alt_scale > 0 else 0.0)
+        q = max(0.0, 1.0 - effective_slots / (remaining_after + 1.0))
         return sample[min(len(sample) - 1, int(q * len(sample)))]
 
     def price_ratio(self) -> float:
@@ -280,8 +286,13 @@ class AuctionManager:
 
     def cap_for(self, r: Round) -> int:
         cap = self._regular_cap_for(r)
+        if cap > 0:
+            return cap
+        pickup = self._uncontested_pickup_cap(r)
+        if pickup > 0:
+            return pickup
         bot = self.bot
-        if (not bot.settings.first_store_fallback or cap > 0 or bot.my_stores
+        if (not bot.settings.first_store_fallback or bot.my_stores
                 or r.high > 0 or r.leader):
             return cap
         if any(other.leader == bot.team_name for other in self.open_rounds()):
@@ -308,6 +319,45 @@ class AuctionManager:
         if value > minimum and budget >= minimum and maximum >= minimum:
             return minimum
         return cap
+
+    def _uncontested_pickup_cap(self, r: Round) -> int:
+        """Bid minBid in the snipe window on an uncontested profitable store when
+        shading/selectivity zeroed out our cap and better stores are scarce."""
+        bot = self.bot
+        s = bot.settings
+        if not s.uncontested_pickup or r.high > 0 or r.leader:
+            return 0
+        if r.ends_at > 0 and (r.ends_at - bot.clock.server_now()) > self.snipe_target_s(r):
+            return 0
+        w = bot.world
+        sid = w.store_by_name.get(r.store_name)
+        if sid is None:
+            return 0
+        owned = list(bot.my_stores)
+        slots = self.max_stores() - len(owned)
+        leading = [x for x in self.open_rounds() if x.leader == bot.team_name and x.id != r.id]
+        free_slots = slots - len(leading)
+        if free_slots <= 0:
+            return 0
+        minimum = int(self.settings.get("minBid") or 1)
+        maximum = int(self.settings.get("maxBid") or 1_000_000)
+        value, _ = self.store_value(sid)
+        leading_ids = [w.store_by_name[x.store_name] for x in leading if x.store_name in w.store_by_name]
+        cash = bot.balance - sum(x.high for x in leading)
+        budget = cash - self.reserve_for(owned + leading_ids + [sid])
+        if owned and s.min_budget_frac > 0:
+            budget = max(budget, s.min_budget_frac * cash)
+        if value <= minimum or budget < minimum or maximum < minimum:
+            return 0
+        seen = {x.store_name for x in self.rounds.values()}
+        remaining_after = max(0, len(w.stores) - len(seen))
+        if remaining_after <= 0:
+            return minimum
+        unseen = [st for st in w.stores.values() if st.name not in seen and st.id != sid]
+        better_remaining = sum(1 for st in unseen if st.zone_ids and self.store_value(st.id)[0] > value)
+        if better_remaining < self.other_slots() + free_slots:
+            return minimum
+        return 0
 
     def _regular_cap_for(self, r: Round) -> int:
         bot = self.bot
@@ -372,7 +422,21 @@ class AuctionManager:
             if not r.opening_attempted and not r.high and not r.leader and time_left > room:
                 return minimum if minimum <= cap else None
             return None
-        fraction = min(1.0, max(0.0, self.bot.settings.snipe_cap_fraction))
+        f0 = min(1.0, max(0.0, self.bot.settings.snipe_cap_fraction))
+        f1 = min(1.0, max(0.0, self.bot.settings.snipe_end_fraction))
+        fraction = f0
+        if f1 > f0:
+            total = max(1, len(self.bot.world.stores))
+            remaining_after = max(0, total - len({x.store_name for x in self.rounds.values()}))
+            slots = max(1, self.max_stores() - len(self.bot.my_stores))
+            if remaining_after <= slots:
+                u = 1.0
+            else:
+                progress_u = max(0.0, (0.5 - remaining_after / total) / 0.5)
+                scarcity_u = min(1.0, max(0.0, self.scarcity() - 0.6) / 0.6)
+                contention_u = 0.7 if cap > 0 and r.high >= 0.3 * cap else 0.0
+                u = min(1.0, max(progress_u, scarcity_u, contention_u))
+            fraction = f0 + (f1 - f0) * u
         amount = max(minimum, r.high + max(1, math.ceil((cap - r.high) * fraction)))
         return min(amount, cap, int(self.bot.balance)) if cap > r.high and cap >= minimum else None
 

@@ -27,7 +27,6 @@ from zipfile import ZipFile
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
 GAME_SERVER_DIR = REPO_ROOT / "game-server"
-DEFAULT_MAP_ZIP = REPO_ROOT / "maps" / "random-forty-outposts-seed-42.zip"
 DEFAULT_STATE_DIR = SCRIPT_DIR / ".state"
 SPECTATOR_KEY = "spectator00000000000000000000000"
 
@@ -438,7 +437,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--team-b-name", default="RivalTeam", help="Prefix for the rival team's bots")
     parser.add_argument("--team-a-bots", type=int, default=10, help="Number of bot slots for our team (1-10)")
     parser.add_argument("--team-b-bots", type=int, default=10, help="Number of bot slots for rival team (1-10)")
-    parser.add_argument("--map", type=Path, default=DEFAULT_MAP_ZIP, help="Map ZIP file to upload")
+    parser.add_argument(
+        "--map",
+        type=Path,
+        default=None,
+        help="Optional map ZIP file to upload (uses built-in Default map if omitted)",
+    )
     parser.add_argument("--playing-ticks", type=int, default=500, help="Playing ticks per match")
     parser.add_argument("--tick-ms", type=int, default=2000, help="Milliseconds per playing tick")
     parser.add_argument("--auction-seconds", type=int, default=10, help="Seconds per sequential auction round")
@@ -478,7 +482,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     if args.team_a_name.casefold() == args.team_b_name.casefold():
         parser.error("--team-a-name and --team-b-name must be distinct")
 
-    if not args.map.is_file():
+    if args.map is not None and not args.map.is_file():
         parser.error(f"Map file not found: {args.map}")
 
     if args.admin_secret is not None:
@@ -784,8 +788,16 @@ def main(argv: list[str] | None = None) -> int:
         if stopping.is_set():
             return 0
 
-        map_name = read_map_name(args.map)
-        map_id = upload_map(local_url, args.admin_secret, args.map)
+        if args.map is not None:
+            map_name = read_map_name(args.map)
+            map_id = upload_map(local_url, args.admin_secret, args.map)
+        else:
+            maps = admin_request(local_url, args.admin_secret, "GET", "/admin/maps") or []
+            if not maps:
+                raise RuntimeError("Server has no built-in maps available; pass --map <archive.zip>.")
+            selected = next((m for m in maps if m.get("name") == "Default"), maps[0])
+            map_id = int(selected["id"])
+            map_name = str(selected.get("name") or "Default")
 
         team_a_names = [f"{args.team_a_name}-{i:02d}" for i in range(1, args.team_a_bots + 1)]
         team_b_names = [f"{args.team_b_name}-{i:02d}" for i in range(1, args.team_b_bots + 1)]

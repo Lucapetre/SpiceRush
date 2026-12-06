@@ -23,11 +23,19 @@ jocurile următoare).
 
 ## Modele salvate
 
+- [models/final-sniper-v2.json](models/final-sniper-v2.json) — versiunea rafinată pe baza logurilor LAN
+  (**spice-lan-sniper-v2**), care adaugă `queue_max_wait=3` peste `final-sniper`
+  (`+35,723` holdout, 0 DNQ).
 - [models/final-sniper.json](models/final-sniper.json) — modelul recomandat
   (**spice-lan-sniper**), cu `auction_sniping=true`, `bid_safety_ms=40`,
   `snipe_lead_ms=120`, `snipe_cap_fraction=0.2` și `playing_ticks=500`.
 - [models/final.json](models/final.json) — reperul **G19-C15-spice**, fără
   auction sniping (`bid_safety_ms=350`, `playing_ticks=500`).
+
+Documentația completă a arhitecturii și strategiilor se află în
+[../docs/BOT_DOCUMENTATION.md](../docs/BOT_DOCUMENTATION.md), iar schița de
+prezentare pentru finală în
+[../docs/PRESENTATION_OUTLINE.md](../docs/PRESENTATION_OUTLINE.md).
 
 Opțiunile explicite din linia de comandă au prioritate față de profil. De exemplu,
 `--playing-ticks 250` suprascrie durata din model, `--queue-patience` reactivează
@@ -60,8 +68,8 @@ Rulează o simulare completă offline (`LOBBY -> AUCTION -> PLAYING -> FINISHED`
 
 ```bash
 cd pybot
-python3 -m spicesim.match --map random-forty-outposts-seed-42 --ticks 500 \
-  S1=model:models/final-sniper.json S2=model:models/final.json \
+python3 -m spicesim.match --map tribal:42:40 --ticks 500 \
+  S1=model:models/final-sniper-v2.json S2=model:models/final-sniper.json \
   R1=rival:patient R2=rival:late W1=weak:random
 ```
 
