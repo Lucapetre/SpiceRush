@@ -5,14 +5,14 @@ These bots copy the observed behaviour; they are not the other teams' code.
 
 Auction styles (amounts as a share of the starting cash):
 
-* diana   - one jump 0.14-1.1 s before close: big store 0.80-0.92, then a small store
-            0.03-0.14 (Diana, Ioan, Byte M3 Pro, alpha-zeta, Octabot).
-* stefan  - one bid 0.02-0.11 s before close straight to a target: big store 0.69-0.80,
+* jump     - one jump 0.14-1.1 s before close: big store 0.80-0.92, then a small store
+             0.03-0.14 (the most common style among the strong teams).
+* lastshot - one bid 0.02-0.11 s before close straight to a target: big store 0.69-0.80,
             then a small store 0.15-0.25.
-* ladder  - opens near the start of the round and raises 25-50 % every ~0.5 s until about
-            7 s before close; sometimes one late bid (Andrei, alpha, beta, g5, the Houses).
-* penny   - opens at 50 with small raises and low caps (Echipa 13/14, Q Jumper).
-* fixed   - fixed round amounts 0.3-1.5 s before close (pi, gamma, phi, Mace, Bot 2/3/5).
+* ladder   - opens near the start of the round and raises 25-50 % every ~0.5 s until about
+            7 s before close; sometimes one late bid.
+* penny    - opens at 50 with small raises and low caps.
+* fixed    - fixed round amounts 0.3-1.5 s before close.
 
 Big two-zone stores sold for 45-95k, small ones for 1-10k. Top teams spent 75-96k:
 one big store at 85-90k plus one cheap store.
@@ -37,8 +37,8 @@ from spicebot.model import PriceProblem
 from .runtime import SpicebotAgent
 
 PROFILES = {
-    "diana": dict(mode="jump", window=(0.14, 1.10), big=(0.80, 0.92), small=(0.03, 0.14), late_p=0.0),
-    "stefan": dict(mode="jump", window=(0.02, 0.11), big=(0.69, 0.80), small=(0.15, 0.25), late_p=0.0),
+    "jump": dict(mode="jump", window=(0.14, 1.10), big=(0.80, 0.92), small=(0.03, 0.14), late_p=0.0),
+    "lastshot": dict(mode="jump", window=(0.02, 0.11), big=(0.69, 0.80), small=(0.15, 0.25), late_p=0.0),
     "ladder": dict(mode="ladder", window=(0.24, 0.50), big=(0.55, 0.88), small=(0.15, 0.33), late_p=0.3,
                    raise_=(1.25, 1.5), stop_s=7.0, open_=(300, 4500)),
     "penny": dict(mode="ladder", window=(0.15, 0.40), big=(0.30, 0.55), small=(0.05, 0.10), late_p=0.5,
@@ -143,7 +143,7 @@ def schedule_fraction(t: int, T: int, lo: float, hi: float, knee: float) -> floa
 class FieldAgent(SpicebotAgent):
     kind = "field"
 
-    def __init__(self, engine, team, vt, profile: str = "diana", latency_ms: int = 20, seed: int = 0):
+    def __init__(self, engine, team, vt, profile: str = "jump", latency_ms: int = 20, seed: int = 0):
         super().__init__(engine, team, vt, dict(TRADE), latency_ms)
         bot = self.bot
         bot.auction = FieldAuction(bot, profile, seed, team)

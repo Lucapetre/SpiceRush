@@ -8,7 +8,7 @@ Agent specs:
   model:PATH.json           spicebot loaded from a saved model JSON (e.g. models/final-sniper.json)
   weak:idle|allin|random    deliberately poor training opponents
   rival:patient|late|penny|pressure|fast  LAN-inspired auction stress opponents
-  field:diana|stefan|ladder|penny|fixed   opponents calibrated on the recorded practice games
+  field:jump|lastshot|ladder|penny|fixed  opponents calibrated on the recorded practice games
                             (logs/): their auction styles and their low-then-rising prices
   NAME=SPEC                 the same, with an explicit team name
 """
@@ -103,7 +103,7 @@ def parse_spec(text: str) -> AgentSpec:
             raise ValueError(f"unknown rival profile: {profile}")
         return AgentSpec("rival", {"profile": profile}, name=name)
     if kind == "field":
-        profile = rest or "diana"
+        profile = rest or "jump"
         if profile not in FIELD_PROFILES:
             raise ValueError(f"unknown field profile: {profile}")
         return AgentSpec("field", {"profile": profile}, name=name)

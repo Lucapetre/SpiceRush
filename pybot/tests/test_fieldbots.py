@@ -47,7 +47,7 @@ class FieldBotTests(unittest.TestCase):
 
     def test_match_is_deterministic(self):
         cfg = GameConfig(playing_ticks=30, tick_ms=1000, round_s=2, max_contract_fraction=0.5)
-        specs = ["A=field:diana", "B=field:stefan", "C=field:ladder", "D=field:penny", "E=field:fixed"]
+        specs = ["A=field:jump", "B=field:lastshot", "C=field:ladder", "D=field:penny", "E=field:fixed"]
 
         def scores():
             res = run_match(two_zone_map(), cfg, [parse_spec(s) for s in specs], seed=3)

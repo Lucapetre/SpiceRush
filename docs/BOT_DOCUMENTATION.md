@@ -1,6 +1,6 @@
 # Documentația Boților SpiceRush (`spicebot` & `spicesim`)
 
-Acest document explică arhitectura, mecanica matematică și strategiile boților noștri pentru competiția **The Spice Rush** (`pybot/spicebot/`), simulatorul offline cu paritate 1:1 (`pybot/spicesim/`), modelele salvate (`final.json`, `final-sniper.json`, `final-sniper-v2.json`) și operarea în competiție.
+Acest document explică arhitectura, mecanica matematică și strategiile boților noștri pentru competiția **The Spice Rush** (`pybot/spicebot/`), simulatorul offline cu paritate 1:1 (`pybot/spicesim/`), modelele salvate (`final.json`, `final-sniper.json`, `final-sniper-v2.json` — modelul final — și experimentul `final-sniper-v3.json`) și operarea în competiție.
 
 ---
 
@@ -8,27 +8,27 @@ Acest document explică arhitectura, mecanica matematică și strategiile boțil
 
 Botul este scris în Python și proiectat pe o arhitectură **deterministă, reactivă la evenimente SSE și rezilientă la erori de rețea**:
 
-- **Buclă principală single-threaded (`Bot.run` în [`bot.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/bot.py#L288-L329))**: toată logica de decizie rulează pe un singur fir de execuție fără lock-uri complicate. Singurul fir secundar este cititorul SSE (`SseClient` din [`sse.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/sse.py)), care pune evenimentele (`tick`, `auction`, `market`, `contracts`, `zone-stats`, `CONNECTED`, `DISCONNECTED`) într-o coadă thread-safe (`queue.Queue`).
+- **Buclă principală single-threaded (`Bot.run` în [`bot.py`](../pybot/spicebot/bot.py#L288-L329))**: toată logica de decizie rulează pe un singur fir de execuție fără lock-uri complicate. Singurul fir secundar este cititorul SSE (`SseClient` din [`sse.py`](../pybot/spicebot/sse.py)), care pune evenimentele (`tick`, `auction`, `market`, `contracts`, `zone-stats`, `CONNECTED`, `DISCONNECTED`) într-o coadă thread-safe (`queue.Queue`).
 - **Izolarea excepțiilor (`Bot._safely`)**: niciun timeout REST sau payload neașteptat nu oprește botul în timpul meciului; erorile sunt logate și reîncercate controlat.
-- **Descoperire dinamică a hărții ([`world.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/world.py))**: nimic nu este hardcodat — zonele, populațiile, outpost-urile, apartenențele multiple (1–4 triburi pe outpost), capacitățile de raft și furnizorii sunt reconstruite la runtime din `/game/state`, `/game/map`, `/suppliers` și evenimentele `auction` / `zone-stats`.
-- **Sincronizarea ceasului cu serverul (`ClockSync` în [`api.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/api.py#L28-L80))**: menține un interval strict `[low, high]` pentru diferența `server_time - local_time` folosind:
+- **Descoperire dinamică a hărții ([`world.py`](../pybot/spicebot/world.py))**: nimic nu este hardcodat — zonele, populațiile, outpost-urile, apartenențele multiple (1–4 triburi pe outpost), capacitățile de raft și furnizorii sunt reconstruite la runtime din `/game/state`, `/game/map`, `/suppliers` și evenimentele `auction` / `zone-stats`.
+- **Sincronizarea ceasului cu serverul (`ClockSync` în [`api.py`](../pybot/spicebot/api.py#L28-L80))**: menține un interval strict `[low, high]` pentru diferența `server_time - local_time` folosind:
   1. header-ul HTTP `Date` (rezoluție 1 s) la fiecare răspuns;
   2. limita inferioară din momentul deschiderii rundei de licitație (`endsAtEpochMs - roundDurationSeconds`);
   3. RTT-ul măsurat (`api.rtt`) pentru calculul ferestrei sigure la sniping.
-- **Sondarea limitei de contracte (`Trader.probe_contract_cap` în [`trader.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/trader.py#L175-L191))**: la începutul fazei `PLAYING`, trimite un contract sondă respins gratuit (HTTP 400) cu durată `100_001` pentru a citi din mesaj exact `dmax` (`limit of N ticks`) și a deduce automat `T` (`playing_ticks`) dacă nu a fost dat explicit.
+- **Sondarea limitei de contracte (`Trader.probe_contract_cap` în [`trader.py`](../pybot/spicebot/trader.py#L175-L191))**: la începutul fazei `PLAYING`, trimite un contract sondă respins gratuit (HTTP 400) cu durată `100_001` pentru a citi din mesaj exact `dmax` (`limit of N ticks`) și a deduce automat `T` (`playing_ticks`) dacă nu a fost dat explicit.
 
 ### Harta modulelor
 
 | Modul | Responsabilitate principală |
 |---|---|
-| [`spicebot/bot.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/bot.py) | Bucla principală, tranzițiile `LOBBY → AUCTION → PLAYING → FINISHED`, rutarea evenimentelor SSE |
-| [`spicebot/auction.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/auction.py) | Evaluarea magazinelor (`store_value`), anti-DNQ, cost de oportunitate (`shaded_cap`), sniping la deadline |
-| [`spicebot/trader.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/trader.py) | Observarea vânzărilor, calibrare, optimizarea prețului, contracte, Cancel Trick, gestionarea cozii |
-| [`spicebot/model.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/model.py) | Aritmetica exactă a serverului Java (`jround`), `PriceProblem`, `DemandCalibrator`, `contract_refund` |
-| [`spicebot/world.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/world.py) | Reprezentarea dinamică a hărții, echipelor, prețurilor publice și furnizorilor |
-| [`spicebot/api.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/api.py) | Sesiuni REST keep-alive per thread, retry-uri idempotente, backoff 429, `ClockSync` |
-| [`spicebot/config.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/config.py) | Structura `Settings`, încărcarea modelelor `--model`, suprascriere prin CLI flags |
-| [`spicesim/`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicesim/) | Simulator offline 1:1 cu serverul (`engine.py`), hărți (`maps.py`), runtime (`runtime.py`), rivali (`opponents.py`), runner (`match.py`) |
+| [`spicebot/bot.py`](../pybot/spicebot/bot.py) | Bucla principală, tranzițiile `LOBBY → AUCTION → PLAYING → FINISHED`, rutarea evenimentelor SSE |
+| [`spicebot/auction.py`](../pybot/spicebot/auction.py) | Evaluarea magazinelor (`store_value`), anti-DNQ, cost de oportunitate (`shaded_cap`), sniping la deadline |
+| [`spicebot/trader.py`](../pybot/spicebot/trader.py) | Observarea vânzărilor, calibrare, optimizarea prețului, contracte, Cancel Trick, gestionarea cozii |
+| [`spicebot/model.py`](../pybot/spicebot/model.py) | Aritmetica exactă a serverului Java (`jround`), `PriceProblem`, `DemandCalibrator`, `contract_refund` |
+| [`spicebot/world.py`](../pybot/spicebot/world.py) | Reprezentarea dinamică a hărții, echipelor, prețurilor publice și furnizorilor |
+| [`spicebot/api.py`](../pybot/spicebot/api.py) | Sesiuni REST keep-alive per thread, retry-uri idempotente, backoff 429, `ClockSync` |
+| [`spicebot/config.py`](../pybot/spicebot/config.py) | Structura `Settings`, încărcarea modelelor `--model`, suprascriere prin CLI flags |
+| [`spicesim/`](../pybot/spicesim/) | Simulator offline 1:1 cu serverul (`engine.py`), hărți (`maps.py`), runtime (`runtime.py`), rivali (`opponents.py`), runner (`match.py`) |
 
 ---
 
@@ -40,10 +40,10 @@ Toate profilele competitive țintesc jocuri standard de **500 tick-uri**, licita
 
 | Model | Descriere | Validare înregistrată | DNQ | Recomandare |
 |---|---|---|---|---|
-| [`models/final-sniper-v3.json`](../pybot/models/final-sniper-v3.json) | `final-sniper-v2` + `rating_discount=0.998`, `rating_cash_guard=0.5`, `premium_step=1` (derivat din meciurile de antrenament din `logs/`; licitația identică cu `v2`) | Paired vs `v2`, câte 32 de jocuri: contra `field:*` **`+493,322`** (`+28%`), **31–1**, loc mediu 8.6 → 3.1; câmp mixt **`+433,103`** (32–0); câmp standard fără `field:*` (hărți tribal) **`+142,768`** (27–5) | `0` | **Cel mai nou** |
-| [`models/final-sniper-v2.json`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/models/final-sniper-v2.json) | `spice-lan-sniper` + `queue_max_wait=3` (derivat din analiza logurilor LAN) | Holdout (12 scenarii paired vs `final-sniper`): **`+35,723`** (`+0.74%`), CI 95% `[+2,034, +76,571]`, scor **9–3–0** | `0` | Recomandat când furnizorii sunt aglomerați |
-| [`models/final-sniper.json`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/models/final-sniper.json) | `spice-lan-sniper` — sniping agresiv lângă deadline (`bid_safety_ms=40`, `snipe_lead_ms=120`, `snipe_cap_fraction=0.2`) | Mixed (40 jocuri paired vs baseline): **`+981,039`** (`+23.36%`), CI 95% `[+433,286, +1,614,801]`, **28–12–0**, rank mediu **1.825**; LAN (40 jocuri): **`+434,623`** (`+15.69%`), **22–18–0** | `0` | Model principal de referință & script oficial |
-| [`models/final.json`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/models/final.json) | `G19-C15-spice` — licitare clasică în ferestre fără `auction_sniping` (`bid_safety_ms=350`) | Paired (300 jocuri): scor mediu `3,096,109` | `0` | Fallback conservator fără sniping |
+| [`models/final-sniper-v2.json`](../pybot/models/final-sniper-v2.json) | `spice-lan-sniper` + `queue_max_wait=3` (derivat din analiza logurilor LAN) | Holdout (12 scenarii paired vs `final-sniper`): **`+35,723`** (`+0.74%`), CI 95% `[+2,034, +76,571]`, scor **9–3–0** | `0` | **Modelul final** (recomandat) |
+| [`models/final-sniper.json`](../pybot/models/final-sniper.json) | `spice-lan-sniper` — sniping agresiv lângă deadline (`bid_safety_ms=40`, `snipe_lead_ms=120`, `snipe_cap_fraction=0.2`) | Mixed (40 jocuri paired vs baseline): **`+981,039`** (`+23.36%`), CI 95% `[+433,286, +1,614,801]`, **28–12–0**, rank mediu **1.825**; LAN (40 jocuri): **`+434,623`** (`+15.69%`), **22–18–0** | `0` | Modelul implicit al scripturilor de pornire |
+| [`models/final.json`](../pybot/models/final.json) | `G19-C15-spice` — licitare clasică în ferestre fără `auction_sniping` (`bid_safety_ms=350`) | Paired (300 jocuri): scor mediu `3,096,109` | `0` | Fallback conservator fără sniping |
+| [`models/final-sniper-v3.json`](../pybot/models/final-sniper-v3.json) | `final-sniper-v2` + `rating_discount=0.998`, `rating_cash_guard=0.5`, `premium_step=1` (derivat din meciurile de antrenament din `logs/`; licitația identică cu `v2`) | Paired vs `v2`, câte 32 de jocuri: contra `field:*` **`+493,322`** (`+28%`), **31–1**, loc mediu 8.6 → 3.1; câmp mixt **`+433,103`** (32–0); câmp standard fără `field:*` (hărți tribal) **`+142,768`** (27–5) | `0` | Experimental, nefolosit ca model final |
 
 ### Parametrii cheie ai configurației `final-sniper` / `final-sniper-v2`
 
@@ -110,7 +110,7 @@ Când `auction_sniping=true`:
 În fiecare tick $t$, `Trader.on_tick(t)` parcurge o buclă în 4 pași pentru fiecare magazin (în ordinea descrescătoare a volumului `qu`):
 
 ### 4.1 Paritate matematică exactă cu `game-server`
-[`model.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/model.py) replică exact aritmetica serverului Java (inclusiv `jround(x) = floor(x + 0.5)` în locul rotunjirii Python):
+[`model.py`](../pybot/spicebot/model.py) replică exact aritmetica serverului Java (inclusiv `jround(x) = floor(x + 0.5)` în locul rotunjirii Python):
 - Alocarea clienților per zonă: `round(population * rating / sum(ratings))`.
 - Cererea dispusă să cumpere la prețul `p`: `round(round(customers * d) * max(0, 1 - p / R))`.
 - Evoluția rating-ului din onorarea cererii (`fulfillment_delta`, prag `0.8`, recompensă `0.02`, penalizare stockout `0.05`) + comparația de preț față de media ponderată a rivalilor din zonă (`rating_delta_scale=0.05`).
@@ -136,7 +136,7 @@ Botul exploatează calculul de refund al serverului (`ContractRefundCalculator`)
 - Astfel, un contract de `D = 20` tick-uri livrează `18` tranșe la un cost net de `20 - 2 × 0.8 = 18.4` tick-uri → factor de cost efectiv **`18.4 / 18 ≈ 1.0222×`** (doar ~2.22% peste prețul spot al furnizorului!), în loc de `20 / 19 ≈ 1.0526×`.
 - **Contracte de final de joc**: dacă `end_tick > T`, contractul continuă livrările până la `T`, iar valoarea sa de anulare la `T` rămâne inclusă în `score` (net worth), fără a plăti penalizare de anulare.
 
-### 4.5 Concurența la furnizori și lecția din `v2` (`queue_max_wait=3`)
+### 4.5 Concurența la furnizori și îmbunătățirea din `v2` (`queue_max_wait=3`)
 - `free_capacity` scade un buffer adaptiv (`margin`) bazat pe capacitatea furnizorului, viteza EMA a cererii (`pressure`) și cererile din coadă.
 - Dacă un contract rămâne `QUEUED` la un tick după trimitere, `premium[sup_id]` crește cu `premium_step=5` (și scade treptat cu `-1` la fiecare 5 tick-uri fără eșecuri).
 - **Îmbunătățirea din `final-sniper-v2.json`**: analiza logurilor reale LAN a arătat că anularea prea rapidă a contractelor `QUEUED` (la `t - submitted >= 2`) arunca penalizarea de 20% pe contracte care s-ar fi activat un tick mai târziu. Creșterea la `queue_max_wait=3` a adus un câștig validat pe holdout de `+35,723` (`9/3/0`).
@@ -145,10 +145,10 @@ Botul exploatează calculul de refund al serverului (`ContractRefundCalculator`)
 
 ## 5. Simulatorul offline (`spicesim`), validare și ipoteze respinse
 
-- **Paritate 1:1 cu serverul Java**: [`spicesim/engine.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicesim/engine.py) implementează exact logica de licitație secvențială, shopping, rating, contracte și refund din `game-server/`, verificată automat prin testele [`test_sim_parity.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/tests/test_sim_parity.py) pe fișierul de referință `playbot/tests/fixtures/simulation_parity.json`.
+- **Paritate 1:1 cu serverul Java**: [`spicesim/engine.py`](../pybot/spicesim/engine.py) implementează exact logica de licitație secvențială, shopping, rating, contracte și refund din `game-server/`, verificată automat prin testele [`test_sim_parity.py`](../pybot/tests/test_sim_parity.py) pe fișierul de referință `playbot/tests/fixtures/simulation_parity.json`.
 - **Evaluare paired strictă**: toate modificările sunt testate pe exact aceleași hărți, seed-uri și poziții de start, măsurând mai întâi `DNQ`, apoi diferența medie de net worth cu interval de încredere bootstrap 95%.
-- **Lecția din meciurile de antrenament (`v3`)**: în `logs/` aproape toate echipele țin prețul la 0,42–0,55 R până pe la tickul 300, apoi urcă spre 0,63 R, și termină cu rating 4–5. Echipele cu preț fix ≈0,65 R (ca `v2`) termină cu rating 1–2 și scoruri de 0,75–0,9M. Ratingul împarte clienții zonei, iar efectul de preț nu depinde de volum, deci o diferență de preț susținută mută clienții pe tot restul jocului. Adversarii [`spicesim/fieldbots.py`](../pybot/spicesim/fieldbots.py) (`field:diana|stefan|ladder|penny|fixed`) copiază stilurile de licitație și traseul de preț. Contra lor, `v2` pierde rating de la 3,0 la ~2,0. Cu `rating_discount=0.998` botul ajunge la ~0,51 R la mijlocul jocului și la rating ~3,8. Singur, însă, un `rating_discount` mare duce la faliment în unele jocuri: imediat după licitație, cu cash ~300, botul vindea stocul la prețul 1 pentru rating și nu mai avea bani de contracte. `rating_cash_guard=0.5` scade valoarea ratingului proporțional cât timp cash-ul nu acoperă jumătate dintr-un contract complet de aprovizionare. Rezultat: 0 falimente.
-- **Exemplu de ipoteză testată și respinsă riguros (`endgame_harvest_ticks`)**: am implementat opțiunea de a ignora apărarea rating-ului în ultimele $N$ tick-uri pentru a vinde mai scump (`endgame_harvest_ticks` / `endgame_rating_scale` din [`config.py`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/spicebot/config.py#L67-L68)). Benchmark-ul paired împotriva `final-sniper` pe 500 tick-uri a ieșit negativ/neconcludent (pierderea clienților din cauza scăderii de rating costă mai mult decât câștigul pe unitate în ultimele tick-uri), așa că a fost păstrată dezactivată implicit (`0`).
+- **Experiment pe baza meciurilor de antrenament (`v3`, nefolosit ca model final)**: în `logs/` aproape toate echipele țin prețul la 0,42–0,55 R până pe la tickul 300, apoi urcă spre 0,63 R, și termină cu rating 4–5. Echipele cu preț fix ≈0,65 R (ca `v2`) termină cu rating 1–2 și scoruri de 0,75–0,9M. Ratingul împarte clienții zonei, iar efectul de preț nu depinde de volum, deci o diferență de preț susținută mută clienții pe tot restul jocului. Adversarii [`spicesim/fieldbots.py`](../pybot/spicesim/fieldbots.py) (`field:jump|lastshot|ladder|penny|fixed`) copiază stilurile de licitație și traseul de preț. Contra lor, `v2` pierde rating de la 3,0 la ~2,0. Cu `rating_discount=0.998` botul ajunge la ~0,51 R la mijlocul jocului și la rating ~3,8. Singur, însă, un `rating_discount` mare duce la faliment în unele jocuri: imediat după licitație, cu cash ~300, botul vindea stocul la prețul 1 pentru rating și nu mai avea bani de contracte. `rating_cash_guard=0.5` scade valoarea ratingului proporțional cât timp cash-ul nu acoperă jumătate dintr-un contract complet de aprovizionare. Rezultat: 0 falimente.
+- **Exemplu de ipoteză testată și respinsă riguros (`endgame_harvest_ticks`)**: am implementat opțiunea de a ignora apărarea rating-ului în ultimele $N$ tick-uri pentru a vinde mai scump (`endgame_harvest_ticks` / `endgame_rating_scale` din [`config.py`](../pybot/spicebot/config.py#L67-L68)). Benchmark-ul paired împotriva `final-sniper` pe 500 tick-uri a ieșit negativ/neconcludent (pierderea clienților din cauza scăderii de rating costă mai mult decât câștigul pe unitate în ultimele tick-uri), așa că a fost păstrată dezactivată implicit (`0`).
 
 ---
 
@@ -158,7 +158,7 @@ Botul exploatează calculul de refund al serverului (`ContractRefundCalculator`)
 ```bash
 python3 connect_official.py --server http://SERVER_OFICIAL:8080 --api-key CHEIA_ECHIPEI --name NumeEchipa
 ```
-*(Implicit folosește [`pybot/models/final-sniper.json`](file:///home/alex/Code/hack-2026/SpiceRush/pybot/models/final-sniper.json) și `playing_ticks=500`; cu `--model pybot/models/final-sniper-v2.json` rulează varianta v2).*
+*(Implicit folosește [`pybot/models/final-sniper.json`](../pybot/models/final-sniper.json) și `playing_ticks=500`; pentru modelul final dă explicit `--model pybot/models/final-sniper-v2.json`).*
 
 ### Rulare directă `spicebot` (suprascriere setări anunțate de organizatori)
 ```bash
@@ -169,5 +169,5 @@ Setări de verificat cu organizatorii înainte de start: `--playing-ticks`, `--m
 
 ### Pornirea a 10 boți simultan / Test LAN
 - 10 boți pe un server existent: `cd pybot && python3 run_final_bots.py --server http://HOST:8080 --keys-file keys.json`
-- Server LAN local 10v10: `python3 lan-server/lan_server.py --port 8080 --team-a-bots 10 --team-b-bots 10` (vezi [`lan-server/README.md`](file:///home/alex/Code/hack-2026/SpiceRush/lan-server/README.md)).
+- Server LAN local 10v10: `python3 lan-server/lan_server.py --port 8080 --team-a-bots 10 --team-b-bots 10` (vezi [`lan-server/README.md`](../lan-server/README.md)).
 - Teste unitare și paritate: `cd pybot && python3 -m pytest -q tests`.

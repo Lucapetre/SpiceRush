@@ -2,8 +2,8 @@
 
 Acest director conține scripturile necesare pentru a porni un server **SpiceRush** accesibil în rețeaua locală (WiFi/LAN) — **legat pe `0.0.0.0:<PORT>`, nu pe `localhost`** — astfel încât echipa noastră și o echipă adversă să își poată conecta boții în același meci (până la **10 boți per echipă**, **maxim 20 de boți** în total).
 
-- [lan_server.py](file:///home/alex/Code/hack-2026/SpiceRush/lan-server/lan_server.py) — pornește `game-server` pe toate interfețele de rețea (`0.0.0.0`), încarcă harta cu 40 de outposturi, creează până la `10 + 10` echipe cu chei API unice, publică un meci cu licitație `SEQUENTIAL` (500 de tickuri implicit) și oferă control interactiv din terminal.
-- [run_team_bots.py](file:///home/alex/Code/hack-2026/SpiceRush/lan-server/run_team_bots.py) — lansează până la 10 boți de pe PC-ul nostru (implicit `spicebot` cu modelul [final-sniper.json](file:///home/alex/Code/hack-2026/SpiceRush/pybot/models/final-sniper.json)) folosind fișierul de chei generat.
+- [lan_server.py](../lan-server/lan_server.py) — pornește `game-server` pe toate interfețele de rețea (`0.0.0.0`), încarcă harta cu 40 de outposturi, creează până la `10 + 10` echipe cu chei API unice, publică un meci cu licitație `SEQUENTIAL` (500 de tickuri implicit) și oferă control interactiv din terminal.
+- [run_team_bots.py](../lan-server/run_team_bots.py) — lansează până la 10 boți de pe PC-ul nostru (implicit `spicebot` cu modelul [final-sniper.json](../pybot/models/final-sniper.json)) folosind fișierul de chei generat.
 
 ---
 
@@ -120,7 +120,7 @@ Răspuns așteptat: `{"status":"UP"}` (sau status HTTP `200`).
 python3 lan-server/run_team_bots.py --keys lan-server/.state/team-a-keys.json
 ```
 
-Comanda pornește automat toți boții din `team-a-keys.json` (implicit 10 instanțe `spicebot` cu modelul [final-sniper.json](file:///home/alex/Code/hack-2026/SpiceRush/pybot/models/final-sniper.json) și licitație `SEQUENTIAL`).
+Comanda pornește automat toți boții din `team-a-keys.json` (implicit 10 instanțe `spicebot` cu modelul [final-sniper.json](../pybot/models/final-sniper.json) și licitație `SEQUENTIAL`).
 
 Alte exemple utile:
 ```bash

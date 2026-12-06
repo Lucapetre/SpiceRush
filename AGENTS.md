@@ -43,7 +43,7 @@ cd game-server && mvn test -Dtest=OfflineSimulationParityTest # Java simulation 
 - **Simulations are deterministic for a given seed.** Keep `spicesim` runs reproducible.
 - **Evaluate a change with paired games** against a mixed field (`rival:*`, `model:*`, `field:*`,
   `weak:*`), SEQUENTIAL auctions, and check DNQ first before net worth.
-- **Include `field:*` opponents** (`diana`, `stefan`, `ladder`, `penny`, `fixed`). They copy the
+- **Include `field:*` opponents** (`jump`, `lastshot`, `ladder`, `penny`, `fixed`). They copy the
   teams in the recorded practice games: their auction styles, and prices near 0.5 R that rise
   only after tick ~300 to build rating. A field of our own models prices a flat ~0.6 R, so a
   change that only wins there can still lose against the real teams.

@@ -2,7 +2,7 @@
 
 In the Spice Basin, each team is a house. Stores are outposts, suppliers are drills, and zone populations are tribes. The single product appears as Spice in the console; the API uses the identifiers `PRODUCE` and `STANDARD`.
 
-Write a **bot** — a program that connects to the server, reads game state, and acts automatically — to compete. You can also practice by hand using the [Player Console](../README.md#8-play-by-hand-player-console). The simulation runs in real time (2-second ticks by default); react to server events rather than a fixed clock of your own.
+Write a **bot** — a program that connects to the server, reads game state, and acts automatically — to compete. You can also practice by hand using the [Player Console](../SERVER_README.md#8-play-by-hand-player-console). The simulation runs in real time (2-second ticks by default); react to server events rather than a fixed clock of your own.
 
 ---
 
@@ -15,18 +15,18 @@ You get two things to develop against:
 
 **For local practice, start from the [Player Console](http://localhost:8080/player/index.html):**
 
-1. Start the server with the `local` profile using the [README setup instructions](../README.md#1-start-the-server-local).
+1. Start the server with the `local` profile using the [README setup instructions](../SERVER_README.md#1-start-the-server-local).
 2. Open **http://localhost:8080/player/index.html**, enter a team key such as `alpha-key-0000000100000000000000`, and select **Connect to game**.
 3. Connect any opponents or reference bots with distinct team keys before starting.
 4. In the Player Console, open **Organizer controls**, enter `changeme-local` (or your `ADMIN_SECRET` override) in **Organizer secret**, and select **Start default game**. This creates and publishes a local game if needed, then starts the auction immediately. PLAYING begins automatically when the auction ends.
 
-Use the Player Console to bid, manage your stores, order supply and set prices. The [admin lobby](http://localhost:8080/admin/lobby.html) is for organizers to monitor readiness and manage a configured game. For custom maps or settings, follow the [README running order](../README.md#running-order-important). **On competition day** the organizers run the authoritative server and choose its game configuration.
+Use the Player Console to bid, manage your stores, order supply and set prices. The [admin lobby](http://localhost:8080/admin/lobby.html) is for organizers to monitor readiness and manage a configured game. For custom maps or settings, follow the [README running order](../SERVER_README.md#running-order-important). **On competition day** the organizers run the authoritative server and choose its game configuration.
 
-Local and hosted games use the same engine. Organizers can configure balances, timing, auction strategy, demand, ratings, contract limits, visibility, map and roster. Numbers below are server defaults unless marked as examples. The Player Console's **Start default game** shares Game Management's [local practice defaults](../README.md#local-practice-preset): **50 ticks at 2 seconds (100 seconds of PLAYING), 10-second auction rounds**, and the default demand, rating and contract settings used below. A previously published game keeps its own settings. The organizers provide the settings for your competition; use those values in the formulas. Request and stream budgets are server settings. Read effective auction values from `auctionSettings` in `GET /game/state` during LOBBY/AUCTION/PLAYING and obtain other game settings from the organizers.
+Local and hosted games use the same engine. Organizers can configure balances, timing, auction strategy, demand, ratings, contract limits, visibility, map and roster. Numbers below are server defaults unless marked as examples. The Player Console's **Start default game** shares Game Management's [local practice defaults](../SERVER_README.md#local-practice-preset): **50 ticks at 2 seconds (100 seconds of PLAYING), 10-second auction rounds**, and the default demand, rating and contract settings used below. A previously published game keeps its own settings. The organizers provide the settings for your competition; use those values in the formulas. Request and stream budgets are server settings. Read effective auction values from `auctionSettings` in `GET /game/state` during LOBBY/AUCTION/PLAYING and obtain other game settings from the organizers.
 
 **Do not hardcode the map.** The local Default map comes from `game-server/src/main/resources/config` (`zones.yaml`, `stores.yaml`, `suppliers.yaml`). Organizers can upload and select a different map. Discover zones, populations, stores, shelf capacities and suppliers at runtime (`GET /game/state`, `GET /stores/{id}`, `GET /suppliers`).
 
-To run the server and reference bot, follow the project [README](../README.md).
+To run the server and reference bot, follow the project [README](../SERVER_README.md).
 
 ---
 
@@ -40,7 +40,7 @@ X-Api-Key: <your-api-key>
 
 URL credentials (`?apiKey=`) are **rejected** (400). Use the header for the SSE stream too.
 
-**Organizers and local testing:** Open **House Management** (`/admin/teams.html`) to create up to **30 houses with specific names**, one per line; blank lines are ignored. Names use the same validation as individual creation, with up to 40 characters each. An invalid or duplicate name rejects the whole batch. Keys are shown only after creation: save them using **Show all / Copy all**, then select the houses in **Game Management** when configuring a game. Individual creation and random batches are also available; see the [README](../README.md) for organizer setup.
+**Organizers and local testing:** Open **House Management** (`/admin/teams.html`) to create up to **30 houses with specific names**, one per line; blank lines are ignored. Names use the same validation as individual creation, with up to 40 characters each. An invalid or duplicate name rejects the whole batch. Keys are shown only after creation: save them using **Show all / Copy all**, then select the houses in **Game Management** when configuring a game. Individual creation and random batches are also available; see the [README](../SERVER_README.md) for organizer setup.
 
 ---
 
@@ -305,7 +305,7 @@ The basin is divided into **zones**, each with a population and a set of stores;
 
 ## API Reference (per phase)
 
-The tables below cover player APIs. See the [README API reference](../README.md#rest-api-quick-reference) for the complete catalog, including organizer, health and metrics endpoints.
+The tables below cover player APIs. See the [README API reference](../SERVER_README.md#rest-api-quick-reference) for the complete catalog, including organizer, health and metrics endpoints.
 
 Send `X-Api-Key` on every call. Bot action IDs and numeric body fields require JSON integers; wrong phase → 409 `WRONG_PHASE`, bad key → 401, non-participant/classified team → 403, not-owner → 400. Display-name updates in the wrong phase return 409 without a game-rule code.
 

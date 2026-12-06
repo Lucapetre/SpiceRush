@@ -17,7 +17,7 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=local"
 
 The button starts an already published game or creates one with shared defaults: **50 ticks at 2 seconds, 10-second auction rounds**, all player teams and the first available map. The auction starts immediately; PLAYING begins automatically when it ends.
 
-To watch only, connect with `spectator00000000000000000000000`. For custom games and bot setup, see the [project README](../README.md).
+To watch only, connect with `spectator00000000000000000000000`. For custom games and bot setup, see the [project README](../SERVER_README.md).
 
 ## Playing
 
