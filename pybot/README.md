@@ -23,6 +23,10 @@ jocurile următoare).
 
 ## Modele salvate
 
+- [models/final-sniper-v2-rating.json](models/final-sniper-v2-rating.json) — copie de v2 pentru
+  prioritate mai mare la rating și volum: `rating_discount=0.998`, `rating_cash_guard=0.5`,
+  `premium_step=1` (aceleași setări de trading ca v3, licitația identică cu v2, 500 de tickuri).
+  Validarea rapidă paired este în profil; rezultatele live depind de hartă și adversari.
 - [models/final-sniper-v2.json](models/final-sniper-v2.json) — **modelul final**
   (**spice-lan-sniper-v2**), rafinat pe baza logurilor LAN: adaugă `queue_max_wait=3` peste
   `final-sniper` (`+35,723` holdout, 0 DNQ).

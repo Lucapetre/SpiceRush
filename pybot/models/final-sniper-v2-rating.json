@@ -1,0 +1,152 @@
+{
+  "name": "spice-lan-sniper-v2-rating",
+  "kind": "spice",
+  "params": {
+    "playing_ticks": 500,
+    "demand_per_customer": 1.5,
+    "elasticity_k": 3.0,
+    "fulfillment_target": 0.8,
+    "fulfillment_reward_scale": 0.02,
+    "stockout_penalty_scale": 0.05,
+    "rating_delta_scale": 0.05,
+    "min_rating": 0.5,
+    "max_rating": 5.0,
+    "cancel_penalty_percent": 20,
+    "max_contract_fraction": 0.1,
+    "expected_teams": null,
+    "bid_safety_ms": 40,
+    "first_store_fallback": false,
+    "cancel_trick": true,
+    "explore": true,
+    "base_aggression": 0.2,
+    "first_store_aggression": 0.849,
+    "second_store_aggression": 0.327,
+    "value_haircut": 0.4,
+    "snipe_window_s": 3.0,
+    "safety_stock": 0.0,
+    "preferred_duration": 20,
+    "rating_discount": 0.998,
+    "premium_step": 1,
+    "shade_factor": 0.594,
+    "min_budget_frac": 0.3,
+    "queue_patience": false,
+    "shade_bids": true,
+    "reserve_scale": 0.3,
+    "skip_ratio": 0.0,
+    "auction_sniping": true,
+    "snipe_lead_ms": 120,
+    "snipe_cap_fraction": 0.2,
+    "queue_max_wait": 3,
+    "rating_cash_guard": 0.5
+  },
+  "settings": {},
+  "source": {
+    "base_model": "models/final-sniper-v2.json",
+    "change": "Rating/volume attack based on v2: rating_discount 0.978 -> 0.998, premium_step 5 -> 1, rating_cash_guard 0 -> 0.5. Uses the rating-focused v3 trading settings; all v2 auction settings and server rules remain unchanged. The more extreme discount 1.0 with safety_stock 0.1 lost score in both preliminary paired games and was rejected."
+  },
+  "validation": {
+    "status": "limited paired smoke evaluation; not a guarantee of live wins",
+    "playing_ticks": 500,
+    "auction_strategy": "SEQUENTIAL",
+    "teams": 20,
+    "roster": [
+      "field:jump",
+      "field:lastshot",
+      "field:ladder",
+      "field:penny",
+      "field:fixed",
+      "field:jump",
+      "field:lastshot",
+      "field:ladder",
+      "field:penny",
+      "field:fixed",
+      "rival:patient",
+      "rival:late",
+      "rival:pressure",
+      "rival:fast",
+      "model:models/final-sniper-v2.json",
+      "model:models/final-sniper.json",
+      "model:models/final.json",
+      "weak:random",
+      "weak:allin"
+    ],
+    "paired_games": [
+      {
+        "map": "tribal:7:40",
+        "seed": 7,
+        "baseline": {
+          "score": 2009009,
+          "dnq": false,
+          "rank": 9,
+          "revenue": 4378486,
+          "stores": [
+            "Outpost 21",
+            "Outpost 22"
+          ],
+          "paid_auction": 91020,
+          "units_sold": 120582,
+          "mean_rating": 2.659722569915765,
+          "final_ratings": [
+            2.163517450571209,
+            3.207009507344609
+          ]
+        },
+        "candidate": {
+          "score": 2463715,
+          "dnq": false,
+          "rank": 3,
+          "revenue": 6152273,
+          "stores": [
+            "Outpost 21",
+            "Outpost 22"
+          ],
+          "paid_auction": 91020,
+          "units_sold": 189642,
+          "mean_rating": 3.836730642784789,
+          "final_ratings": [
+            3.8338275353783984,
+            4.912745008078465
+          ]
+        }
+      },
+      {
+        "map": "tribal:42:40",
+        "seed": 42,
+        "baseline": {
+          "score": 6897123,
+          "dnq": false,
+          "rank": 1,
+          "revenue": 10857650,
+          "stores": [
+            "Outpost 01",
+            "Outpost 26"
+          ],
+          "paid_auction": 69548,
+          "units_sold": 179910,
+          "mean_rating": 2.9039200880888196,
+          "final_ratings": [
+            3.4236734358857928,
+            2.6014717920254062
+          ]
+        },
+        "candidate": {
+          "score": 6843462,
+          "dnq": false,
+          "rank": 1,
+          "revenue": 10545571,
+          "stores": [
+            "Outpost 01",
+            "Outpost 26"
+          ],
+          "paid_auction": 69548,
+          "units_sold": 172051,
+          "mean_rating": 2.7995889793744144,
+          "final_ratings": [
+            3.4148103188077052,
+            2.8558828719283786
+          ]
+        }
+      }
+    ]
+  }
+}
